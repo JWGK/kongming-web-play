@@ -1,3 +1,4 @@
+import {imperialCrossroadsPicture} from "./story/imperial-crossroads-still.mjs?v=0.73.106-crossroads";
 import {baidiRouteTownOrigin,loadBaidiRouteTownData,createBaidiRouteTownSession,isBaidiRouteTownProfile,baidiRouteStocks,replayBaidiRouteTrade} from "./story/baidi-route-town.mjs?v=0.73.98-baidi-route";
 const baidiExteriorCarryByView=new WeakMap();
 // Qualified original 5:1:0→12 story jump, not a manufactured Map44 battle result.
@@ -37955,6 +37956,78 @@ async function loadStorySlot(slot,raw){
     if(x.row.isCurrent()){const e=j("entry-error");e.hidden=false;e.textContent="未能完成此存檔；請先核對記錄欄位，再決定是否重試。";}
    }finally{x.busy=false;}
   }
+  // Apply the shared in-scene presentation without replacing the original Imperial codec.
+  let imperialCrossroadsPanel=null;
+  function exactImperialCrossroads(view=A.view){
+    return view?.sourceCursor?.join(":")==="4:2:1:0:73"&&
+      view.nativeManualMarker===1&&!!checkImperialManualWarmN21(view);
+  }
+  function currentImperialCrossroads(panel){
+    return !!panel&&panel===imperialCrossroadsPanel&&panel.row.isCurrent()===true&&
+      Te===null&&exactImperialCrossroads()&&checkImperialManualWarmN21(A.view)===panel.bank;
+  }
+  function newImperialCrossroadsPanel(){
+   if(!p3())return false;
+   const view=A.view,scope=A.chapter4PostQishanSourceView,host=u.session.qishanMap33Host,root=A,revision=A.revision,display=Se,epoch=host?.ownershipEpoch,identity=u.session.sessionIdentity;
+   const bank=checkImperialManualWarmN21(view);
+   if(!bank||!scope||!host)return false;
+   const current=()=>!Le&&!ot&&!cs&&!un&&ue&&$e&&A===root&&A.revision===revision&&Se===display&&u.session.sessionIdentity===identity&&u.session.qishanMap33Host===host&&host.ownershipEpoch===epoch&&A.chapter4PostQishanSourceView===scope;
+   const row=host.readImperialWarmManualN21(scope,current),token=Object.freeze({});
+   if(!row?.isCurrent())return false;
+   bank.register(token,row);
+   const slots=T.displaySlots().map(entry=>{
+    const native=readImperialPreludeColdN21(b.getItem(ga(entry.slot)));
+    return native?{...entry,meta:{...entry.meta,labelJa:native.meta.labelJa}}:entry;
+   });
+   return {bank,host,row,token,phase:"slots",slots,busy:false};
+  }
+  function imperialCrossroadsView(view){
+    const panel=currentImperialCrossroads(imperialCrossroadsPanel)?imperialCrossroadsPanel:null;
+    const next=commonInlineManualView(view,panel);
+    // Keep the question visible instead of only inside the collapsed story transcript.
+    next.promptJa=next.textJa||null;
+    if(!panel&&view.releaseNoticeZhHant)next.releaseNoticeZhHant=view.releaseNoticeZhHant;
+    return next;
+  }
+  function chooseImperialCrossroads(key){
+    if(!p3()||!exactImperialCrossroads())return;
+    let panel=currentImperialCrossroads(imperialCrossroadsPanel)?imperialCrossroadsPanel:null;
+    if(panel?.busy)return;
+    const phase=panel?.phase??"prompt",next=storyManualBankAction(phase,key);
+    if(next===phase)return;
+    if(next==="continue"){imperialCrossroadsPanel=null;return Cv("no");}
+    try{
+      if(!panel){
+        panel=newImperialCrossroadsPanel();
+        if(!panel)return;
+        imperialCrossroadsPanel=panel;
+      }
+      if(!currentImperialCrossroads(panel))return;
+      if(next==="write"){
+        const slot=Number(key.slice(5)),raw=b.getItem(ga(slot));
+        return confirmSlotMutation(slot,raw!==null,"記錄 "+slot+" 已有資料，要覆寫嗎？",
+          confirmed=>void writeImperialCrossroads(panel,slot,raw,confirmed));
+      }
+      panel.phase=next;Cn();
+    }catch(error){ma(error);}
+  }
+  async function writeImperialCrossroads(panel,slot,raw,confirmed){
+    const current=()=>currentImperialCrossroads(panel)&&panel.phase==="slots"&&!u.inspect().confirmationOpen;
+    if(panel.busy||!current()||b.getItem(ga(slot))!==raw)return;
+    panel.busy=true;
+    try{
+      await panel.bank.save({promptToken:panel.token,slot,expectedPrevious:raw,confirmedOverwrite:confirmed,isCurrent:current,
+        preparePublication(next,{isCurrent}){
+          return {publish(){
+            if(!isCurrent())return false;
+            return panel.host.publishImperialWarmManualN21(panel.row,next,
+              ()=>p3()&&I7("choose","no",D=>A.choose("no",D)));
+          },rollback(){/* The stock paired source operation owns publication rollback. */}};
+        }});
+      if(imperialCrossroadsPanel===panel)imperialCrossroadsPanel=null;
+    }catch(error){if(panel.row.isCurrent())ma(error);else console.warn("Imperial story save did not finish",error);}
+    finally{panel.busy=false;}
+  }
   let automaticWeiRiverStart=false;
   function releaseAutomaticWeiRiverStart(){
     if(!automaticWeiRiverStart)return;
@@ -38082,6 +38155,12 @@ async function loadStorySlot(slot,raw){
   }
   n(vT, "refreshPostQishanSourcePresentation");
   function Iv() {
+    // The authored still already owns these settled Imperial screens. Do not
+    // start the legacy Map34 canvas/decode gate to repaint a save panel.
+    if(imperialCrossroadsPicture(A.view)){
+      if(Ct){Ct.destroy();Ct=null;st=null;Ee=null;mn=null;}
+      return {active:false,canvasActive:false};
+    }
     if (cs) return {
       active: !1,
       canvasActive: !0
@@ -41740,7 +41819,8 @@ function __kmPlainStockManualDisplayR22(raw){
     const activeButton = t.activeElement;
     const entryButton = activeButton?.matches?.("button") && j("entry-content").contains(activeButton) ? activeButton : null;
     let Kt = A.view, pn = fL(), hr = !1;
-    if(exactPursuitManual(Kt))Kt=pursuitManualBankView(Kt);
+    if(exactImperialCrossroads(Kt))Kt=imperialCrossroadsView(Kt);
+    else if(exactPursuitManual(Kt))Kt=pursuitManualBankView(Kt);
     else if(exactOriginalModeOneBank(Kt))Kt=commonInlineManualView(Kt,currentOriginalModeOneBank(originalModeOnePanel)?originalModeOnePanel:null);
     else if(exactMap33Manual(Kt))Kt=commonInlineManualView(Kt,map33ManualPanelCurrent(map33ManualPanel)?map33ManualPanel:null);
     else if(exactWugongNativeBank(Kt))Kt=commonInlineManualView(Kt,wugongNativePanelCurrent(wugongNativeBankPanel)?wugongNativeBankPanel:null);
@@ -41791,7 +41871,7 @@ function __kmPlainStockManualDisplayR22(raw){
       sn && u.render();
       return;
     }
-    const staticScene=(Kt.disputeExterior?Kt.screen:null)??chengduDefensePicture(Kt)??finaleBaxiPicture(Kt)??baidiRoutePicture(Kt)??weiCoupPicture(Kt)??secondChanganPicture(Kt)??wugongPicture(Kt)??changanPicture(Kt)??wuzhangPicture(Kt)??huluguPicture(Kt)??weiRiverPicture(Kt)??qishanMap33Picture(Kt)??qishanDisputePicture(Kt)??pursuitAftermathPicture(Kt)??pursuitIngressPicture(Kt)??qishanCampStill(Kt)??chencangStaticPicture(Kt)??chencangDeparturePicture(Kt), showSourceCanvas=pn.canvasActive&&!staticScene;
+    const staticScene=(Kt.disputeExterior?Kt.screen:null)??imperialCrossroadsPicture(Kt)??chengduDefensePicture(Kt)??finaleBaxiPicture(Kt)??baidiRoutePicture(Kt)??weiCoupPicture(Kt)??secondChanganPicture(Kt)??wugongPicture(Kt)??changanPicture(Kt)??wuzhangPicture(Kt)??huluguPicture(Kt)??weiRiverPicture(Kt)??qishanMap33Picture(Kt)??qishanDisputePicture(Kt)??pursuitAftermathPicture(Kt)??pursuitIngressPicture(Kt)??qishanCampStill(Kt)??chencangStaticPicture(Kt)??chencangDeparturePicture(Kt), showSourceCanvas=pn.canvasActive&&!staticScene;
     let Tt = staticScene ?? i(Kt.screen, Kt), Ye = Tt?.activeBattleField === !0;
     (j("entry-field-canvas").hidden = !Ye && !showSourceCanvas, j("entry-image").hidden = Ye || showSourceCanvas, showSourceCanvas && nt !== null && (ce(nt), nt = null), Ye && (nt !== null && ce(nt), nt = null, he = null, u.paintStoryField(j("entry-field-canvas"), A.getBattleSave())));
     let bt = j("entry-image-overlay");
@@ -42009,6 +42089,7 @@ function __kmPlainStockManualDisplayR22(raw){
             if(xt.id==="resume"&&imperialTitleRawN20){if(imperialTitleRawN20===imperialSelectedWnN20(Kt))void imperialTitleContinueN20(Kt,imperialTitleRawN20);else Cn();return;}
             if(xt.id==="resume"&&__map46TitleW32(Kt)) { void __openMap46GenericW32(Kt); return; }
             if(Kt?.standaloneTitle===true&&Kt.stage==="loadSlots"&&__map46ManualRawW32(xt.slot)) {void __openMap46ManualW32(xt.slot);return;}
+            if(exactImperialCrossroads(Kt)){chooseImperialCrossroads(xt.id);return;}
             if(exactPursuitManual(Kt)){choosePursuitManual(xt.id);return;}
             if(exactOriginalModeOneBank(Kt)){chooseOriginalModeOneBank(xt.id);return;}
             if(exactMap33Manual(Kt)){chooseMap33InlineManual(xt.id);return;}
@@ -42138,7 +42219,7 @@ function __kmPlainStockManualDisplayR22(raw){
           // The common town host accepts a direct choice. A native focus
           // publication here can replace the very button being tapped.
           if((Kt.hosted===true||Kt.coreStage==="town-hub")&&(Kt.chapterId==="chapter5-section2-town"||__baidiTownCurrentW24()))return;
-          if(Kt.jianglingCampMenu||Kt.disputeExterior||Kt.chapterId==="chapter5-kongming-return"&&Kt.disputeTownMenu||Kt.chapterId==="chapter5-baxi-return"&&["hub","choice","readiness-confirm"].includes(Kt.coreStage)&&Kt.sourceCursor?.slice(0,3).join(":")==="5:1:9"||xt.id==="dispute-city:enter"||sourcePreparation||exactPursuitManual(Kt)||exactOriginalModeOneBank(Kt)||exactMap33Manual(Kt)||exactWugongNativeBank(Kt)||u.deploymentConfirmationPending?.()||Kt.stage==="hub"&&["chapter5-wugong-selection","chapter5-changan-return"].includes(Kt.chapterId))return;
+          if(Kt.jianglingCampMenu||Kt.disputeExterior||Kt.chapterId==="chapter5-kongming-return"&&Kt.disputeTownMenu||Kt.chapterId==="chapter5-baxi-return"&&["hub","choice","readiness-confirm"].includes(Kt.coreStage)&&Kt.sourceCursor?.slice(0,3).join(":")==="5:1:9"||xt.id==="dispute-city:enter"||sourcePreparation||exactImperialCrossroads(Kt)||exactPursuitManual(Kt)||exactOriginalModeOneBank(Kt)||exactMap33Manual(Kt)||exactWugongNativeBank(Kt)||u.deploymentConfirmationPending?.()||Kt.stage==="hub"&&["chapter5-wugong-selection","chapter5-changan-return"].includes(Kt.chapterId))return;
           if (typeof xt.selected === "boolean" || Kt.chapterId==="qishan-dispute-source") {
             if (event.type === "pointerenter") deploymentTouch = event.pointerType === "touch";
             if (deploymentTouch && (event.type === "pointerenter" || !qt.matches(":focus-visible"))) return;
@@ -43548,7 +43629,7 @@ function __kmPlainStockManualDisplayR22(raw){
     if (!(j("entry-next").hidden || j("entry-next").disabled || un)) return __baidiMayPrepareW24() ? __baidiPrepareW24() : A.chapterId === "chapter5-chengdu-defense-return" && A.view.stage === "held-after-manual" && A.canContinueChapter5Jianning ? Xa() : A.chapterId === "chapter5-kongming-return" && A.view.stage === "held-before-battle" && A.canContinueChapter5Baxi ? Pm() : A.chapterId === "chapter5-kongming-return" && A.view.stage === "held-before-battle" && A.canContinueChapter5ChengduDefense ? a3() : A.chapterId === "chapter5-wugong-selection" && A.view.stage === "held-before-departure" ? Nc() : A.chapterId === "chapter5-changan-return" && A.view.stage === "held-after-manual" ? Kc() : A.chapterId === "chapter5-jianning" && ["held-block5", "held-block14"].includes(A.view.stage) || (A.chapterId === "chapter5-jiangling-return" && A.view.stage === "held-after-manual" || A.chapterId === "chapter5-jiangling-aftermath" && A.view.stage === "held-before-next-story" || A.chapterId === "chapter5-wei-coup" && A.view.stage === "held-after-manual") && A.canContinueChapter5JianningSource ? Pa() : (__kmBaidiWeiW24(__baidiCurrentW24()) || A.chapterId === "chapter5-baxi" && ["held-block8", "held-block12", "held-block14"].includes(A.view.stage)) ? yf() : A.chapterId === "chapter5-chengdu-defense" && A.view.stage === "held-block18" ? $l() : A.chapterId === "chapter5-changan-siege" && A.view.stage === "held-block13" ? O5() : A.chapterId === "chapter5-wugong" && ["held-block8", "held-block12"].includes(A.view.stage) ? Pt() : A.chapterId === "chapter5-changan" && A.view.stage === "held-block4" ? Lt() : A.chapterId === "chapter4-wuzhang" && A.view.stage === "held-block14" ? gt() : A.chapterId === "chapter5-wugong-aftermath" && A.view.stage === "held-after-manual" ? Be() : (["chapter5-jianning-route", "chapter5-jianning-return"].includes(A.chapterId) && A.view.stage === "held-before-preparation" || A.chapterId === "chapter5-section2-town" && A.view.stage === "held-before-battle") && A.canPrepareChapter5Jianning ? ki() : ["chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source"].includes(A.chapterId) ? !Rl() || Ln.reveal() ? void 0 : qs("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-baxi-source" ? !bn() || Ln.reveal() ? void 0 : yl("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-chengdu-defense-source" ? !Jn() || Ln.reveal() ? void 0 : hf("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-changan-siege-source" ? !Fn() || Ln.reveal() ? void 0 : Pd("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-wugong-selection" ? !jh() || Ln.reveal() ? void 0 : Ag("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-kongming-return" ? !Xe() || Ln.reveal() ? void 0 : wr("advance", void 0, x => A.advance(x)) : w5(A.chapterId) && !__baidiTownCurrentW24() && !__baidiPostCurrentW24() ? !ep() || Ln.reveal() ? void 0 : Ds("advance", void 0, x => A.advance(x)) : dg(A.chapterId) || __baidiTownCurrentW24() || __baidiPostCurrentW24() ? !er() || Ln.reveal() ? void 0 : Bd("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-chengdu-defense-return" ? !dr() || Ln.reveal() ? void 0 : ld("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-changan-return" ? !kr() || Ln.reveal() ? void 0 : k5("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-wugong-aftermath" ? !ss() || Ln.reveal() ? void 0 : G1("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-wugong-source" ? !ip() || Ln.reveal() ? void 0 : Pg("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter5-changan-source" ? !jg() || Ln.reveal() ? void 0 : s3("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter4-hulugu" && A.view.stage === "held-block10" ? LS() : A.chapterId === "chapter4-wuzhang-source" ? !P2() || Ln.reveal() ? void 0 : cp("advance", void 0, x => A.advance(x)) : A.chapterId === "chapter4-post-qishan" && A.view.stage === "held-block6" ? Dm() : A.chapterId === "chapter4-hulugu-source" ? !C7() || Ln.reveal() ? void 0 : zh("advance", void 0, x => A.advance(x)) : A.chapterId === "qishan-map33" && A.view.stage === "held-next-section" ? vv() : A.chapterId === "chapter4-post-qishan-source" ? !p3() || Ln.reveal() ? void 0 : I7("advance", void 0, x => A.advance(x)) : A.chapterId === "qishan-dispute" && A.view.stage === "held-block6" ? KS() : A.chapterId === "qishan-map33-source" ? !L0() || Ln.reveal() ? void 0 : S7("advance", void 0, x => A.advance(x)) : A.chapterId === "qishan-pursuit" && ["held-block5", "held-block14"].includes(A.view.stage) ? h3() : A.chapterId === "qishan-dispute-source" ? !g3() || Ln.reveal() ? void 0 : N4("advance", void 0, x => A.advance(x)) : A.chapterId === "qishan-root4-departure" ? Ln.reveal() ? void 0 : Ll("advance", void 0, () => A.advance()) : Ic(() => {
       nt !== null ? (Zr(), Ln.reveal()) : Ln.reveal() || A.advance();
     });
-  }), j("entry-skip").addEventListener("click", () => Ic(() => A.skipBoot())), j("entry-back").addEventListener("click", () => exactPursuitManual()?choosePursuitManual("back"):exactOriginalModeOneBank()?chooseOriginalModeOneBank("back"):exactMap33Manual()?chooseMap33InlineManual("back"):exactWugongNativeBank()?chooseWugongNativeBank("back"):A.view.jianglingCampMenu?(A.chapterId==="chapter5-jianning-return"?ep()&&sc("jiangling-camp:back"):er()&&fv("jiangling-camp:back")):A.view.disputeExterior?A.view.canBack&&currentQishanTownChoice("dispute-city:back"):isQishanTownChapter(A.chapterId)&&A.view.disputeTownMenu?currentQishanTownAvailable()&&A.view.canBack&&currentQishanTownChoice("dispute-town:back"):__baidiTownCurrentW24() ? er("back") && A.view.canBack ? Bd("back",void 0,x=>A.back(x)) : false : A.chapterId === "chapter5-section2-town" ? ep() && A.view.canBack ? Ds("back", void 0, x => A.back(x)) : false : Ic(() => A.back())), j("entry-resume").addEventListener("click", () => {
+  }), j("entry-skip").addEventListener("click", () => Ic(() => A.skipBoot())), j("entry-back").addEventListener("click", () => exactImperialCrossroads()?chooseImperialCrossroads("back"):exactPursuitManual()?choosePursuitManual("back"):exactOriginalModeOneBank()?chooseOriginalModeOneBank("back"):exactMap33Manual()?chooseMap33InlineManual("back"):exactWugongNativeBank()?chooseWugongNativeBank("back"):A.view.jianglingCampMenu?(A.chapterId==="chapter5-jianning-return"?ep()&&sc("jiangling-camp:back"):er()&&fv("jiangling-camp:back")):A.view.disputeExterior?A.view.canBack&&currentQishanTownChoice("dispute-city:back"):isQishanTownChapter(A.chapterId)&&A.view.disputeTownMenu?currentQishanTownAvailable()&&A.view.canBack&&currentQishanTownChoice("dispute-town:back"):__baidiTownCurrentW24() ? er("back") && A.view.canBack ? Bd("back",void 0,x=>A.back(x)) : false : A.chapterId === "chapter5-section2-town" ? ep() && A.view.canBack ? Ds("back", void 0, x => A.back(x)) : false : Ic(() => A.back())), j("entry-resume").addEventListener("click", () => {
     if (__map46EntryW31?.isActive()) return __map46EntryW31.resume();
     if (No && ["chapter5-changan-return", "chapter5-kongming-return"].includes(A.chapterId) && !qn() || ["chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-changan-return", "chapter5-changan-siege"].includes(A.chapterId) && (ot || u.session.chapter5ChanganSiegeNeedsPublicationRecovery || Qp || dc || dd)) return;
     if (Si?.status === "saved") return gf();
