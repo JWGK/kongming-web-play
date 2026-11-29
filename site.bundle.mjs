@@ -105,7 +105,7 @@ function beginLateSaveNotice(stage, isCurrent) {
     else status.textContent = previous;
   };
 }
-import {createCampaignStorage} from "./campaign-storage.mjs?v=0.73.31";
+import {createCampaignStorage} from "./campaign-storage.mjs?v=0.73.114-suspend-parity";
 import {createCampaignBattleRecords} from "./campaign-battle-record.mjs?v=0.73.33";
 const __ordinaryRecordV31 = createCampaignBattleRecords({
   wrap: input => UVe(input), unwrap: text => qr(text),
@@ -61128,12 +61128,19 @@ ${Jn}`
     } catch {}
     let hl = Ao(r);
     (wi.setTerrainOverlay(hl.terrainOverlay), wi.setOverlay(hl.overlay));
-    let yi;
+    let yi, transferStorage;
     try {
-      yi = createCampaignStorage(window.localStorage, {
+      const local = window.localStorage;
+      const options = {
         compress(text) { F$(); return oB(text).wire; },
         expand(wire) { F$(); return iB(wire).text; },
         checksum(text) { return wne(text); }
+      };
+      transferStorage = createCampaignStorage(local, options);
+      yi = createCampaignStorage(local, {
+        ...options,
+        onManualSaveSuspendRetired: () => imperialWnInvalidateN20?.(),
+        onSuspendCleanupError: () => console.warn("Manual save suspend cleanup could not be verified")
       });
     } catch {}
     let Id = b.find(Xe => Xe.id === "nanan-tianshui")?.hostRuntime ?? null, vi = BE();
@@ -61618,7 +61625,7 @@ ${Jn}`
     let __map46TransferW32=null,__map46TransferEpochW32=0;
     (ket({
       document:uT,
-      storage:yi,
+      storage:transferStorage,
       createInspector:(...args)=>(raw,channel)=>{
        if(__ordinaryRecordV31.claims(raw)){
         const row=__map46TransferW32;
