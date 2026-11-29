@@ -106,17 +106,17 @@ const __ordinaryRecordV31 = createCampaignBattleRecords({
   compress: text => { F$(); return oB(text).wire; }, expand: wire => { F$(); return iB(wire).text; }
 });
 import {configureImperialB6Battle as configureImperialB6BattleN23} from "./imperial-baidi/battle.mjs?v=0.73.33";
-import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.15-shared-branches-imperial-post-bank";
+import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.109-imperial-story";
 let __b6StockWnN23=null,__b6ColdWnN23=null;
 const __b6WnActionN23=new WeakMap(),__b6WnRawByOwnerN23=new WeakMap();
 
 let __b5StockWnN22=null,__b5ColdWnN22=null;
 const __b5WnActionN22=new WeakMap(),__b5WnRawByOwnerN22=new WeakMap();
 import {configureImperialB5Battle as configureImperialB5BattleN22} from "./imperial-yangping/battle.mjs?v=0.73.33";
-import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.15-shared-branches-imperial-post-bank";
+import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.109-imperial-story";
 const __b5SessionTicketsN22=new WeakMap(),__b5VictoryPortsN22=new WeakMap();
 const __b6SessionTicketsN23=new WeakMap(),__b6VictoryPortsN23=new WeakMap();
-import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.15-shared-branches-imperial-post-bank";
+import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.109-imperial-story";
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.75-imperial-post-still";
 let imperialRetirementN21=null;
 const storyManualMagic = "KONGMING-STORY-MANUAL/1\n";
@@ -30120,12 +30120,15 @@ function renderDeploymentCard(document, button, {name, required=false, selected=
   row.className="preparation-unit";
   portrait.width=64;portrait.height=64;portrait.alt="";
   if(paintPortrait)paintPortrait(portrait);else if(portraitUrl)portrait.src=portraitUrl;
+  updateDeploymentCardButton(button,{name,required,selected});
+  row.append(portrait,button);
+  return row;
+}
+function updateDeploymentCardButton(button,{name,required=false,selected=false,atCapacity=false}) {
   button.type="button";
   button.setAttribute("aria-pressed",String(required||selected));
   o4(button,`${name}　${required?"必須":selected?"已選擇":"未選擇"}`);
-  if(required)button.disabled=true;
-  row.append(portrait,button);
-  return row;
+  if(required||atCapacity)button.disabled=true;
 }
 function jKe({document:e,node:t,preparation:r,resolveCharacter:a=n(()=>null,"resolveCharacter"),hint:o=null}){let i=n((l,f)=>{let p=e.createElement(l);return f!==void 0&&(p.textContent=f),p},"make");if(t.replaceChildren(),t.hidden=!r,!r)return;let s=r,c=s.selectedSlots.filter(l=>l!==null);t.append(i("h3","\u51FA\u9663\u6E96\u5099"),i("p",`\u51FA\u9663\u4EBA\u6578\uFF1A${s.requiredDefinitions.length+c.length} / ${s.maxParticipants}`));let d=i("div");d.className="entry-required-units";for(let l of s.requiredDefinitions){let f=a(l),p=i("div");if(f?.portraitAsset){let m=i("img");m.src=qd(`./${f.portraitAsset}`),m.alt="",m.width=40,m.height=40,p.append(m)}p.append(i("span",`\u5FC5\u9808\u51FA\u9663\uFF1A${f?.nameJa??"\u672A\u8FA8\u8B58\u6B66\u5C07"}`)),d.append(p)}t.append(d,i("p",typeof o=="string"?o:"\u4E0B\u65B9\u52FE\u9078\u53EF\u9078\u6B66\u5C07\uFF0C\u518D\u6309\u300C\u6C7A\u5B9A\u300D\u3002\u672A\u9078\u6EFF\u6642\u4ECD\u53EF\u4F9D\u539F\u4F5C\u898F\u5247\u51FA\u9663\u3002"))}var Kye,Xye,AKe=Me(()=>{e5();n(jKe,"renderStoryPreparation");Kye=n((e,t)=>typeof e?.selected=="boolean"?e.selected:t===e?.id,"storyOptionPressed"),Xye=n(e=>typeof e.selected=="boolean"?`${e.selected?"\u2713":"\u25CB"} ${e.labelJa}`:e.slot&&e.occupied?`${e.slot}\uFF1A${e.labelJa}`:e.labelJa,"storyOptionLabel")});function PKe({document:e,translate:t=n(s=>s,"translate"),translateDialogue:r,resolveCharacter:a=n(()=>null,"resolveCharacter"),setTimer:o=setTimeout,clearTimer:i=clearTimeout}){let s=n(w=>e.getElementById(w),"$"),c=null,d="",l=0,f=null,p=!1,m=!1,y=!1,h=n(()=>{f!==null&&i(f),f=null},"stop");function g(){o4(s("entry-dialogue-text"),Array.from(d).slice(0,l).join(""))}n(g,"paint");function u(){f=null,!(y||m||!p)&&(l=Math.min(Array.from(d).length,l+2),g(),l<Array.from(d).length&&(f=o(u,24)))}n(u,"tick");function b(w,z,{pause:N=!1}={}){m=!!N;let J=!!w&&typeof w.textJa=="string";if(s("entry-dialogue").hidden=!J,p=J,!p){h(),c=null,d="",l=0;return}let M=JSON.stringify([z,w.speakerDefinition,w.textJa]);if(c!==M){h(),c=M,d=r?r(w).textJa:t(w.textJa),l=0;let U=a(w.speakerDefinition),B=w.speakerNameJa??U?.nameJa??"",E=w.portraitAsset??U?.portraitAsset??null;s("entry-dialogue-speaker").textContent=B,s("entry-dialogue-portrait").hidden=!E,E&&(s("entry-dialogue-portrait").src=qd(E.startsWith("./")?E:`./${E}`),s("entry-dialogue-portrait").alt=B),o4(s("entry-announcement"),d),g()}m?h():f===null&&l<Array.from(d).length&&u()}n(b,"update");function _(){return!p||l>=Array.from(d).length?!1:(h(),l=Array.from(d).length,g(),!0)}n(_,"reveal");function v(){let w={currentKey:c,text:d,count:l,visible:p,paused:m};return()=>{h(),{currentKey:c,text:d,count:l,visible:p,paused:m}=w,s("entry-dialogue").hidden=!p,g(),!m&&p&&l<Array.from(d).length&&(f=o(u,24))}}return n(v,"capturePresentation"),Object.freeze({update:b,reveal:_,capturePresentation:v,pause(w=!0){m=!!w,m?h():f===null&&p&&l<Array.from(d).length&&u()},destroy(){y=!0,h()},inspect:n(()=>({visible:p,paused:m,revealed:l,text:d,complete:l>=Array.from(d).length}),"inspect")})}var BKe=Me(()=>{e5();GN();n(PKe,"createStoryDialogue")});function KN({data:e,onBattle:t=n(()=>{},"onBattle"),onCampaignStart:r=n(({adopt:s})=>s(),"onCampaignStart"),onRequest:a=n(()=>{},"onRequest"),onChange:o=n(()=>{},"onChange"),getSave:i=n(()=>null,"getSave")}={}){if(!e||e.schemaVersion!=="1.0.0"||!e.sequences||!Array.isArray(e.routes))throw new TypeError("Verified entry data required");let s=100,c={version:$N,stage:"boot",index:0,sequence:null,seal:null,strategy:null,revision:0,selection:null},d=new Set([o]),l=n((w,z)=>{try{return i(w,z,void 0,c.stage==="menu"?"title-presence":["loadSlots","deleteSlots"].includes(c.stage)?"title-records":void 0)||null}catch{return null}},"saveMeta");
 function availableRecord(metadata) {
@@ -41147,7 +41150,25 @@ async function loadStorySlot(slot,raw){
         finally{globalThis.URL.revokeObjectURL(url);}
       },
       stockCampaignOperations:{applyAuthorizedCampaignEntityOperation:wl,completeCampaignRecord:Yh,unlockCampaignRecordSlot:_3},
-      renderStockPreparation:jKe,resolveCharacter:id=>{const ch=u.characterPresentation?.(id);return ch?{...ch,nameJa:r(ch.nameJa)}:null;},
+      readSlotMetadata:()=>T.displaySlots().map(entry=>{
+        const raw=b.getItem(ga(entry.slot)),prelude=readImperialPreludeColdN21(raw);
+        if(prelude)return {...entry,meta:{...entry.meta,labelJa:prelude.meta.labelJa}};
+        const story=__imperialYangpingStoryN22?.metadata(raw);
+        const label=story?.chapterId==="chapter4-imperial-chengdu-continuation"?"第四章・成都宮殿":
+          story?.chapterId==="chapter4-imperial-yangping-wu-trial"?"第四章・陽平關戰後":
+          story?.chapterId==="chapter4-imperial-baidi-wei-trial"?"第四章・白帝城戰後":
+          __imperialAftermathN21?.claims(raw)?"第四章・成都防衛戰戰後":null;
+        if(!label)return entry;
+        const turns=story?.turns??__kmLuoyangStockW34.forSession(u.session).decodeOuter(raw).turns;
+        return {...entry,meta:{...entry.meta,labelJa:label+"　累計回合："+(turns??"未記錄")+"（待核對）"}};
+      }),
+      confirmOverwrite:(slot,run)=>confirmSlotMutation(slot,true,"記錄 "+slot+" 已有資料，要覆寫嗎？",run),
+      renderStockPreparation:jKe,renderRosterCard:renderDeploymentCard,updateRosterCard:updateDeploymentCardButton,
+      confirmDeployment:approved=>u.confirmDeployment(approved),
+      resolveCharacter:id=>{
+        const ch=Pe(id,A.view)??u.characterPresentation?.(id),asset=campaignPreparationPortrait(id)??ch?.portraitAsset;
+        return ch?{...ch,nameJa:r(ch.nameJa),portraitAsset:asset,portraitUrl:asset?qd(`./${asset}`):null}:null;
+      },
       validateCampaign:stock.validateCampaign,validateSettings:stock.validateSettings,
       performBattleHandoff:stock.performBattleHandoff,afterDurableSave:stock.afterStoryDurableSave,baidi:stock.baidi??null,
       reportError(e,status){const el=j("entry-error");el.hidden=false;el.textContent=status?.cleanupWarning?

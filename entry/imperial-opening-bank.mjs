@@ -6,8 +6,17 @@ function isOpeningPrompt(view) {
     view.sourceCursor?.join(":") === "4:2:4:0:16" && !view.presentation;
 }
 
+const continuationStops = new Set(["4:2:4:4:14","4:2:4:4:29","4:2:4:16:31"]);
+export function isImperialPalaceSave(view) {
+  return view?.chapterId === "chapter4-imperial-chengdu-continuation" &&
+    view.stage === "manual-prompt" && view.nativeManualMarker === 1 &&
+    Array.isArray(view.sourceCursor) && view.sourceCursor.length === 5 &&
+    continuationStops.has(view.sourceCursor.join(":")) && !view.presentation;
+}
+const isScopedPrompt = view => isOpeningPrompt(view) || isImperialPalaceSave(view);
+
 export function projectImperialOpeningBank(view, phase, readAll, readRaw) {
-  if (!isOpeningPrompt(view)) return view;
+  if (!isScopedPrompt(view)) return view;
   const rows = phase === "slots" ? readAll() : null;
   const read = slot => readRaw(slot) === null ? null : rows?.find(row => row.slot === slot)?.meta ?? {labelJa:slot + "：已有記錄"};
   return Object.freeze({...view,canBack: phase !== "prompt",
@@ -25,7 +34,7 @@ export function projectImperialOpeningBank(view, phase, readAll, readRaw) {
 }
 
 export function imperialOpeningBankAction({view,row,key,render,continueStory,chooseSlot}) {
-  if (!isOpeningPrompt(view)) return false;
+  if (!isScopedPrompt(view)) return false;
   const previous = row.picker;
   const phase = previous?.phase ?? "prompt";
   const next = storyManualBankAction(phase,key);
