@@ -13,7 +13,13 @@ export function isImperialPalaceSave(view) {
     Array.isArray(view.sourceCursor) && view.sourceCursor.length === 5 &&
     continuationStops.has(view.sourceCursor.join(":")) && !view.presentation;
 }
-const isScopedPrompt = view => isOpeningPrompt(view) || isImperialPalaceSave(view);
+export function isImperialYangpingTrialSave(view) {
+  return view?.chapterId === "chapter4-imperial-yangping-wu-trial" &&
+    view.stage === "manual-prompt" && view.nativeManualMarker === 1 &&
+    Array.isArray(view.sourceCursor) && view.sourceCursor.length === 5 &&
+    view.sourceCursor.join(":") === "4:2:7:0:28" && !view.presentation;
+}
+const isScopedPrompt = view => isOpeningPrompt(view) || isImperialPalaceSave(view) || isImperialYangpingTrialSave(view);
 
 export function projectImperialOpeningBank(view, phase, readAll, readRaw) {
   if (!isScopedPrompt(view)) return view;
