@@ -41021,11 +41021,15 @@ async function loadStorySlot(slot,raw){
     const revision = A.revision, screen = Se, root = A;
     const current = () => u.session === session && session.sessionIdentity === identity && session.epoch === epoch &&
       A === root && A.revision === revision && screen === Se && selectedOrdinaryRaw(A.view) === raw;
-    const error = j("entry-error");
+    const error = j("entry-error"), saveStatus = j("game-save-status");
     ordinaryTitleBusy = true;
+    const progress = "正在還原戰場…";
     const prompt = j("entry-prompt"), previousPrompt = {hidden:prompt.hidden, text:prompt.textContent};
+    const previousStatus = saveStatus.textContent;
+    error.hidden = true;
     prompt.hidden = false;
-    prompt.textContent = "正在還原戰場…";
+    prompt.textContent = progress;
+    saveStatus.textContent = progress;
     try {
       await new Promise(resolve => setTimeout(resolve, 0));
       const record = await __ordinaryRecordV31.decode(raw);
@@ -41040,11 +41044,16 @@ async function loadStorySlot(slot,raw){
         catch (cause) { console.warn("Could not activate the historical Wuzhang ending", cause); }
       }
     } catch (cause) {
-      if (current()) { error.textContent = "未能還原這份中斷記錄。你可以返回標題，或匯入備份再試。"; error.hidden = false; }
+      if (current()) {
+        error.textContent = "未能還原這份中斷記錄。原有記錄未有更改。";
+        error.hidden = false;
+        saveStatus.textContent = "未能還原中斷記錄。可以改為讀取另一個記錄。";
+      }
       console.warn("Campaign battle resume failed", cause);
     } finally {
       ordinaryTitleBusy = false;
-      if (prompt.textContent === "正在還原戰場…") {
+      if (saveStatus.textContent === progress) saveStatus.textContent = previousStatus;
+      if (prompt.textContent === progress) {
         prompt.hidden = previousPrompt.hidden;
         prompt.textContent = previousPrompt.text;
       }
@@ -58733,10 +58742,18 @@ ${Jn}`
     if(phase&&__map46ProbeW32.inspect()?.settled===__map46StatusW32.settled)Vr(__kmHuashanStorageW32.message(phase));
    });
   }else{
+  // This format is owned by the ordinary-campaign resume path, not the old
+  // synchronous suspend inspector. A header match is only a routing hint.
+  let ordinarySuspend = false;
+  try { ordinarySuspend = __ordinaryRecordV31.claims(j?.getItem(Wn)); } catch {}
+  if (ordinarySuspend) {
+    Vr("已找到中斷記錄。選擇「從中斷處繼續」後核對。");
+  } else {
   let Uu = pt.inspectSave();
   Vr(Uu.exists ? Uu.valid ? "\u4FDD\u5B58\u30C7\u30FC\u30BF\u304C\u3042\u308A\u307E\u3059\u3002\u300C\u7D9A\u304D\u304B\u3089\u300D\u3067\u518D\u958B\u3067\u304D\u307E\u3059\u3002" : "\u5BFE\u5FDC\u3057\u306A\u3044\u304B\u3001\u7834\u640D\u3057\u305F\u4FDD\u5B58\u30C7\u30FC\u30BF\u304C\u3042\u308A\u307E\u3059\u3002\u300C\u306F\u3058\u3081\u304B\u3089\u300D\u3067\u958B\u59CB\u3067\u304D\u307E\u3059\u3002" : void 0);
   }
 
+  }
   }
   }
   }  function Ql() {
