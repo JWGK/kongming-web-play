@@ -5,7 +5,12 @@ const chunkSize = 196608;
 const transportLimit = 2000550;
 const gameKey = /^kongming-first-battle\.(?:suspend\.v1|slot\.v1\.[1-5])$/;
 
-export function createCampaignStorage(storage, { compress, expand, checksum }) {
+const manualKey = /^kongming-first-battle\.slot\.v1\.[1-5]$/;
+const suspendKey = "kongming-first-battle.suspend.v1";
+
+export function createCampaignStorage(storage, {
+  compress, expand, checksum, onManualSaveSuspendRetired, onSuspendCleanupError
+}) {
   if (!storage || typeof storage.getItem !== "function") return storage;
   const cache = new Map();
 
@@ -74,9 +79,31 @@ export function createCampaignStorage(storage, { compress, expand, checksum }) {
           throw new DOMException("The save slot changed during compression", "InvalidStateError");
         }
       }
+      // Only the campaign writer opts in. Imports and title inspection must not
+      // change another record. Native saves retire the single suspend regardless
+      // of chapter, but only after the selected ordinary record is durable.
+      const retire = typeof onManualSaveSuspendRetired === "function" && manualKey.test(key);
+      let suspendBefore;
+      if (retire) {
+        try { suspendBefore = storage.getItem(suspendKey); }
+        catch (error) { try { onSuspendCleanupError?.(error); } catch {} }
+      }
       const result = storage.setItem(key, physical);
       if (physical !== text) cache.set(key, { physical, text });
       else cache.delete(key);
+      if (retire && typeof suspendBefore === "string") {
+        try {
+          if (storage.getItem(key) === physical && storage.getItem(suspendKey) === suspendBefore) {
+            storage.removeItem(suspendKey);
+            cache.delete(suspendKey);
+            if (storage.getItem(suspendKey) !== null) throw new Error("Suspend retirement could not be verified");
+            onManualSaveSuspendRetired();
+          }
+        } catch (error) {
+          // The verified manual write is still valid; never report it as failed.
+          try { onSuspendCleanupError?.(error); } catch {}
+        }
+      }
       return result;
     },
     removeItem(key) {
