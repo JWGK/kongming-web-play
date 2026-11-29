@@ -1,3 +1,4 @@
+import {preserveDialoguePosition} from "./story/preserve-dialogue-position.mjs?v=0.73.112-speaker-scroll";
 import {createImperialAftermathStills} from "./story/imperial-aftermath-recovered-stills.mjs";
 import {imperialPreludePicture,imperialPreludeDialogue,prepareImperialPreludePictures} from "./story/imperial-prelude-recovered-stills.mjs?v=imperial-prelude-local-1";
 import {imperialCrossroadsPicture} from "./story/imperial-crossroads-still.mjs?v=0.73.106-crossroads";
@@ -43620,53 +43621,12 @@ function __kmPlainStockManualDisplayR22(raw){
     if (__map46EntryW31?.hanguSceneNext?.()) { event.stopImmediatePropagation();event.preventDefault();return; }
     if (__map46FieldW31?.isActive() && __map46FieldW31.sceneNext()) { event.stopImmediatePropagation();event.preventDefault(); }
   },true),
-  // Keep the visible game frame in place across a tap on Next, without
-  // undoing new gestures, zoom/viewport changes, or a chapter exit.
-  (() => {
-    let pending=null,pressed=null;
-    const cancel=()=>{pressed=null;if(pending){pending.observer?.disconnect();clearTimeout(pending.timer);pending=null;}};
-    const visual=window.visualViewport;
-    const nextButton=e=>e.target?.closest?.("#entry-next,#scene-next");
-    const sample=(frame)=>({top:window.scrollY,position:frame?.getBoundingClientRect().top,offset:visual?.offsetTop??0,scale:visual?.scale??1});
-    const frameFor=button=>button?.id==="entry-next"?j("entry-image").closest(".entry-viewport"):null;
-    for(const name of ["pointerdown","touchstart","mousedown"])t.addEventListener(name,event=>{
-      const button=nextButton(event);
-      if(button&&pressed?.button===button&&performance.now()-pressed.time<500)return;
-      cancel();
-      if(button)pressed={button,sample:sample(frameFor(button)),time:performance.now()};
-    },{capture:true,passive:true});
-    for(const name of ["wheel","keydown"])t.addEventListener(name,cancel,{capture:true,passive:true});
-    window.addEventListener("resize",cancel,{passive:true});
-    visual?.addEventListener("resize",cancel,{passive:true});
-    t.addEventListener("click",event=>{
-      const button=nextButton(event);
-      if(!button||button.disabled||button.closest("[hidden], [inert]"))return;
-      const view=A.view;
-      if(button.id==="entry-next"&&!(["dialogue","narration","item-notice"].includes(view?.coreStage??view?.stage)||view?.presentation?.kind==="caption"))return;
-      const shell=button.closest("#entry-content,#battle-view"), frame=frameFor(button);
-      const anchor=pressed?.button===button&&performance.now()-pressed.time<500?pressed.sample:sample(frame);
-      if(!shell||!anchor.top)return;
-      cancel();
-      const chapter=A.chapterId, state={observer:null,timer:null};
-      pending=state;
-      const keepPosition=()=>{
-        if(pending!==state)return;
-        if(A.chapterId!==chapter||shell.closest("[hidden], [inert]")||
-           (visual?.scale??1)!==anchor.scale||Math.abs((visual?.offsetTop??0)-anchor.offset)>1)return cancel();
-        const current=window.scrollY;
-        const target=frame&&Number.isFinite(anchor.position)?current+frame.getBoundingClientRect().top-anchor.position:anchor.top;
-        const max=Math.max(0,document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight);
-        const clamped=Math.max(0,Math.min(target,max));
-        if(Math.abs(current-clamped)>1)window.scrollTo(window.scrollX,clamped);
-      };
-      requestAnimationFrame(()=>{keepPosition();requestAnimationFrame(keepPosition);});
-      if(typeof ResizeObserver==="function"){
-        state.observer=new ResizeObserver(keepPosition);
-        state.observer.observe(shell);
-      }
-      state.timer=setTimeout(()=>{if(pending===state){keepPosition();cancel();}},550);
-    },true);
-  })(), t.addEventListener("click",event=>{
+  preserveDialoguePosition(t,window,{
+    chapter:()=>A.chapterId,
+    isStoryTurn:button=>button.id==="scene-next"||
+      !j("entry-dialogue").hidden||
+      ["dialogue","narration","item-notice"].includes(A.view?.coreStage??A.view?.stage)||A.view?.presentation?.kind==="caption"
+  }), t.addEventListener("click",event=>{
     const id=event.target?.id;
     if(id&&__map46EntryW31?.hanguControl?.(id)){event.stopImmediatePropagation();event.preventDefault();return;}
     if(id&&__map46FieldW31?.isActive()&&__map46FieldW31.control(id)){event.stopImmediatePropagation();event.preventDefault();}
