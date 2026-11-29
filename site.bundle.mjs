@@ -106,17 +106,17 @@ const __ordinaryRecordV31 = createCampaignBattleRecords({
   compress: text => { F$(); return oB(text).wire; }, expand: wire => { F$(); return iB(wire).text; }
 });
 import {configureImperialB6Battle as configureImperialB6BattleN23} from "./imperial-baidi/battle.mjs?v=0.73.33";
-import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.110-imperial-story";
+import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.111-imperial-story";
 let __b6StockWnN23=null,__b6ColdWnN23=null;
 const __b6WnActionN23=new WeakMap(),__b6WnRawByOwnerN23=new WeakMap();
 
 let __b5StockWnN22=null,__b5ColdWnN22=null;
 const __b5WnActionN22=new WeakMap(),__b5WnRawByOwnerN22=new WeakMap();
 import {configureImperialB5Battle as configureImperialB5BattleN22} from "./imperial-yangping/battle.mjs?v=0.73.33";
-import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.110-imperial-story";
+import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.111-imperial-story";
 const __b5SessionTicketsN22=new WeakMap(),__b5VictoryPortsN22=new WeakMap();
 const __b6SessionTicketsN23=new WeakMap(),__b6VictoryPortsN23=new WeakMap();
-import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.110-imperial-story";
+import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.111-imperial-story";
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.75-imperial-post-still";
 let imperialRetirementN21=null;
 const storyManualMagic = "KONGMING-STORY-MANUAL/1\n";
