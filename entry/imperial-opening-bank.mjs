@@ -19,7 +19,13 @@ export function isImperialYangpingTrialSave(view) {
     Array.isArray(view.sourceCursor) && view.sourceCursor.length === 5 &&
     view.sourceCursor.join(":") === "4:2:7:0:28" && !view.presentation;
 }
-const isScopedPrompt = view => isOpeningPrompt(view) || isImperialPalaceSave(view) || isImperialYangpingTrialSave(view);
+export function isImperialBaidiTrialSave(view) {
+  return view?.chapterId === "chapter4-imperial-baidi-wei-trial" &&
+    view.stage === "manual-prompt" && view.nativeManualMarker === 1 &&
+    Array.isArray(view.sourceCursor) && view.sourceCursor.length === 5 &&
+    view.sourceCursor.join(":") === "4:2:7:0:28" && !view.presentation;
+}
+const isScopedPrompt = view => isOpeningPrompt(view) || isImperialPalaceSave(view) || isImperialYangpingTrialSave(view) || isImperialBaidiTrialSave(view);
 
 export function projectImperialOpeningBank(view, phase, readAll, readRaw) {
   if (!isScopedPrompt(view)) return view;
