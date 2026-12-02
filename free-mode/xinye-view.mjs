@@ -209,7 +209,7 @@ export function createXinyeBattleView({play, leave, music}) {
     }));
     if(c.canWait) controls.append(button('待機',()=>command({type:'wait'})));
     if(c.items?.length) controls.append(button('道具',()=>{itemMenu=true;draw();}));
-    if(c.attackTargets?.length) controls.append(button('攻擊',()=>aim({type:'attack'},c.attackTargets)));
+    if(c.attackTargets?.length) controls.append(button('攻擊',()=>{target={cmd:{type:'attack'},slots:c.attackTargets};command({type:'begin_attack_targeting'});}));
     for(const strategy of c.strategies??[]) if(strategy.targets.length)
       controls.append(button((strategy.nameJa??'策略 '+strategy.strategyIndex).replaceAll('関','關'),()=>{
         target={cmd:{type:'strategy',strategyIndex:strategy.strategyIndex},slots:strategy.targets};

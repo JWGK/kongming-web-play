@@ -1,10 +1,11 @@
 /** Original elemental strategy and troop-healing arithmetic; Japanese labels retained.
  * Action legality uses the shared original target geometry, never Manhattan guesses.
  */
+import {advanceOffPhysicalHpDisplay} from './original-rng.mjs';
 import {protectionBookTargets} from './protection-book-targeting.mjs';
 import {calculateStrategyPointSupport,calculateProtectionSupport} from './support-strategies.mjs';
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
-import {drawOriginalRandom,calculatePhysicalExperience,calculateHealingExperience,applyExperience} from './combat.mjs';
+import {drawOriginalRandom,calculatePhysicalExperience,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.119-rng-off';
 import {UnsupportedRuleError} from './abilities.mjs';
 import {battleFacingPair} from './battle-facing.mjs';
 import {enumerateTargets} from './targeting.mjs';
@@ -109,7 +110,7 @@ export function implementedFirstBattleStrategyIds(rules){const ids=[...FIRST_CLA
 /** Apply one original first-battle-class strategy to a cloned canonical roster.
  * Scenario death/removal hooks stay with battle-state; no counters for strategies.
  */
-export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,board,rules,rngState,configurationScale=1,refreshUnit,itemUse=null,statsRules,itemInstances,warehouseCounts,physicalProfile=null}){
+export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,board,rules,rngState,configurationScale=1,refreshUnit,itemUse=null,statsRules,itemInstances,warehouseCounts,physicalProfile=null,kmOffBookDraws=false,offStrategyRules=false}){
  if(!Array.isArray(units)||!board?.terrain||board.terrain.length!==board.width*board.height)throw new TypeError('Explicit canonical units and board required');
  const updated=structuredClone(units),bySlot=new Map(updated.map(u=>[u.slotIndex,u]));
  if(bySlot.size!==updated.length)throw new TypeError('Duplicate slots');
@@ -136,10 +137,11 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
  function areaTargets(primary,friendly,area){const result=[primary];if(area)for(const [dx,dy]of rules.targetingOffsets.cardinal){const u=updated.find(u=>u.state15===2&&u.position?.x===primary.position.x+dx&&u.position?.y===primary.position.y+dy&&u.troops>0&&(((u.slotIndex<15)===(actorSlot<15))===friendly));if(u)result.push(u);}return result;}
  function present(targets){presentation=captureActionPresentation({actor:originalBySlot.get(actorSlot),target:originalBySlot.get(targetSlot),targets:targets.map(u=>originalBySlot.get(u.slotIndex)),board});}
  if(strategyIndex<20){
-  face();const targets=areaTargets(target,false,strategyIndex===19||(strategyIndex<18&&strategyIndex%6>=3));present(targets);
+  face();const targets=areaTargets(target,false,(strategyIndex===19&&!(offStrategyRules===true&&!itemMode))||(strategyIndex<18&&strategyIndex%6>=3));present(targets);
   for(const victim of targets){const before=victim.troops,terrainId=board.terrain[victim.position.y*board.width+victim.position.x];
    const r=calculateElementalStrategyHit({actor,target:victim,strategyIndex,rules,terrainId,weatherProfile:board.weatherProfile,rngState:seed,itemMode,shipSplash:victim!==target});seed=r.rngStateAfterCalculation;
    let loss=r.damageBeforeCallerModifiers;int(configurationScale,0,2,'configurationScale');if(victim.slotIndex<15){if(configurationScale===0)loss=Math.floor(loss*8/10);else if(configurationScale===2)loss=Math.floor(loss*12/10);}loss=Math.min(before,loss);victim.troops-=loss;
+   if((itemMode?kmOffBookDraws===true:offStrategyRules===true)&&loss>0) seed=advanceOffPhysicalHpDisplay(seed);
    events.push({type:'strategyHit',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,beforeTroops:before,afterTroops:victim.troops,troopLoss:loss,...r,presentation:presentationForTarget(presentation,victim.slotIndex)});
    reward(calculatePhysicalExperience({attackerSlot:actorSlot,defenderSlot:victim.slotIndex,attackerLevel:actor.level,defenderLevel:victim.level,troopLoss:loss,defenderTroops:before}).total);
    if(victim.troops===0)events.push({type:'deathCandidate',slotIndex:victim.slotIndex,bySlot:actorSlot});
