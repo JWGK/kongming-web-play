@@ -6431,7 +6431,7 @@ return fWe.add(de),Object.freeze(de)}var RW,fWe,ul,xm,Xhe,ci,pWe,bw,Jf,ete,jW=Me
   createHistoricalTitlePort as __kmHistoricalTitlePortN20,
   createHistoricalCommonBonusRenderer as __kmHistoricalBonusRendererN20,
   captureHistoricalTitlePresentation as __kmHistoricalTitleCaptureN20
- } from "./wuzhang-historical/runtime.mjs?v=0.73.80";
+ } from "./wuzhang-historical/runtime.mjs?v=0.73.125-historical-still";
  const __kmHistoricalPacketN20=new WeakMap();
  const __kmHistoryFactoryN20=new WeakMap();
  const __kmHistoricalRouterW41=new WeakMap();
