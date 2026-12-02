@@ -1,9 +1,9 @@
 // The title uses the same timed screens and localized image planes as the campaign.
 const menuLabels = {
   resume: '從中斷處繼續', records: '讀取記錄', new: '從頭開始', delete: '刪除記錄',
-  biographies: '武將列傳', free: '自由模式', start: '立即開始遊戲', 'long-prologue': '觀看序章'
+  biographies: '武將列傳', free: '自由模式', bonus: '通關特典', start: '立即開始遊戲', 'long-prologue': '觀看序章'
 };
-const stageNames = {boot: '啟動', title: '標題畫面', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式・新野城'};
+const stageNames = {boot: '啟動', title: '標題畫面', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式・新野城', bonusSlots: '通關特典'};
 
 function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', align = 'center', role = '', image} = {}) {
   const el = document.createElement(image ? 'img' : 'span');
@@ -19,7 +19,7 @@ function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', alig
   parent.append(el);
 }
 
-export async function mountTitle({data, launch, readSlot, readSuspend, sound, freeInspect = null}) {
+export async function mountTitle({data, launch, readSlot, readSuspend, readClearSlot, sound, freeInspect = null}) {
   const byId = id => document.getElementById(id);
   const begin = byId('entry-begin'), next = byId('entry-next'), back = byId('entry-back'), skip = byId('entry-skip');
   const options = byId('entry-options'), image = byId('entry-image'), overlay = byId('entry-image-overlay');
@@ -29,8 +29,10 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
   if (!data?.bootFrames?.length || !data.screens?.title) throw new Error('Title assets unavailable');
 
   let stage = 'gate', frame = 0, entries = [], selected = null, timer = 0, generation = 0;
+  const secret = Object.freeze(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ArrowDown','ArrowRight','ArrowLeft']);
+  let secretIndex = 0, titleCode = null;
   let pending = false, disposed = false, resumingFrame = false, paused = false;
-  let suspend, slots = [], freeRevision = 0, freeBattle = null;
+  let suspend, slots = [], clearSlots = [], freeRevision = 0, freeBattle = null;
   const images = new Map();
   function requestImage(screen) {
     const url = './' + screen.asset;
@@ -70,6 +72,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     if (spec.nativePanelBox) {
       for (const row of entries) {
         const color = !row.enabled ? '#899080' : row.id === selected ? '#f6df9e' : '#fff4cf';
+        if (!row.nativeBounds) continue;
         addLabel(overlay, row.label, row.nativeBounds, 12, {color, align: 'left'});
       }
     }
@@ -78,7 +81,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
   function refreshRecords() {
     const detail = stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots';
     suspend = readSuspend();
+    if (stage === 'menu' || stage === 'bonusSlots') suspend.cycleLabel = readClearSlot(0, suspend.raw)?.cycleLabel;
     slots = Array.from({length: 5}, (_, i) => readSlot(i + 1, detail));
+    if (stage === 'menu' || stage === 'bonusSlots') clearSlots = slots.map((record, i) => ({...record, ending: readClearSlot(i + 1, record.raw)}));
   }
   function rows() {
     if (stage === 'newGame') return data.newGameMenu.map(row => ({...row, enabled: true, label: menuLabels[row.id]}));
@@ -87,6 +92,10 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
       enabled: !!record.exists && (stage === 'deleteSlots' || record.valid !== false),
       label: (i + 1) + '：' + (record.label ?? (record.unavailable ? '無法讀取儲存空間。' : record.exists ? '記錄詳情待核對' : '記錄沒有資料。'))
     }));
+    if (stage === 'bonusSlots') return clearSlots.flatMap((record, i) => record.ending?.label ? [{
+      id: 'slot:' + (i + 1), slot: i + 1, record, enabled: true,
+      label: (i + 1) + '：' + record.ending.label
+    }] : []);
     if (stage !== 'menu') return [];
     const available = {
       resume: !!suspend.exists && suspend.valid !== false, records: slots.some(r => r.exists && r.valid !== false),
@@ -95,10 +104,11 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     const reasons = {resume: '中斷沒有資料。', records: '記錄沒有資料。', delete: '記錄沒有資料。',
       biographies: '此版本尚未加入武將列傳。', free: '此版本尚未加入自由模式。'};
     return data.mainMenu.map(row => ({
-      ...row, label: menuLabels[row.id], enabled: !!available[row.id],
+      ...row, label: menuLabels[row.id] + (row.id === 'resume' && suspend.cycleLabel ? ' · ' + suspend.cycleLabel : ''), enabled: !!available[row.id],
       reason: ((row.id === 'resume' && suspend.unavailable) || (['records','delete'].includes(row.id) && slots.every(r => r.unavailable)))
         ? '無法讀取儲存空間。' : reasons[row.id]
-    }));
+    })).concat({id: 'bonus', label: menuLabels.bonus, enabled: clearSlots.some(r => r.ending?.label),
+      reason: slots.every(r => r.unavailable) ? '無法讀取儲存空間。' : '需要史實五丈原或洛陽好結局嘅通關記錄。'});
   }
   function focusRow(id) {
     if (selected === id) return;
@@ -110,12 +120,22 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     generation++;
     clearTimeout(timer);
   }
+  function inputTitleDirection(key) {
+    if (stage !== 'title' || pending || disposed) return;
+    secretIndex = key === secret[secretIndex] ? secretIndex + 1 : key === secret[0] ? 1 : 0;
+    if (secretIndex !== secret.length) return;
+    titleCode = [...secret];
+    sound?.playTitleSecret?.();
+    setStage('menu');
+  }
   function setStage(value) {
     cancelFrame();
     ++freeRevision;
     stage = value;
     frame = 0;
-    selected = null;
+    selected = value === 'menu' && titleCode ? 'new' : null;
+    if (value !== 'menu') titleCode = null;
+    secretIndex = 0;
     paused = false;
     byId('entry-resume').hidden = true;
     error.hidden = true;
@@ -128,19 +148,32 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     byId('entry-content').hidden = gate;
     begin.disabled = false;
     if (gate) return;
-    if (['menu', 'loadSlots', 'deleteSlots', 'freeSlots'].includes(stage)) refreshRecords();
+    if (['menu', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage)) refreshRecords();
     entries = rows();
     if (!entries.some(r => r.enabled && r.id === selected)) selected = entries.find(r => r.enabled)?.id ?? null;
     next.hidden = stage !== 'title';
-    back.hidden = !['menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots'].includes(stage);
+    back.hidden = !['menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage);
     skip.hidden = stage !== 'boot';
     for (const el of [next,back,skip]) el.disabled = false;
     next.textContent = stage === 'title' ? '開始' : '下一步';
     byId('entry-stage').textContent = stageNames[stage];
     prompt.hidden = true;
-    options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots');
+    options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots' || stage === 'bonusSlots');
     options.replaceChildren();
+    if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用嘅通關記錄。' : '冇合資格嘅通關記錄。'; prompt.hidden = false; }
     if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線新野或襄陽戰後手動記錄。自由模式唔會改動主線存檔。'; prompt.hidden = false; }
+    if (stage === 'title') {
+      const pad = document.createElement('div');
+      pad.setAttribute('role','group'); pad.setAttribute('aria-label','標題方向鍵');
+      for (const [label,key,name] of [['↑','ArrowUp','上'],['←','ArrowLeft','左'],['→','ArrowRight','右'],['↓','ArrowDown','下']]) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = label; button.dataset.titleDirection = key;
+        button.setAttribute('aria-label',name);
+        pad.append(button);
+      }
+      options.append(pad);
+    }
+    if (stage === 'menu' && titleCode) { prompt.textContent = '秘技成功。選擇「從頭開始」直接開局。'; prompt.hidden = false; }
     for (const row of entries) {
       const holder = document.createElement('div'), button = document.createElement('button');
       button.type = 'button'; button.textContent = row.label; button.disabled = !row.enabled;
@@ -229,7 +262,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     if (disposed || pending || freeBattle) return;
     if (Object.hasOwn(action, 'expectedRaw')) {
       const current = action.kind === 'resume' ? readSuspend() : readSlot(action.slot);
-      if (current.unavailable || current.raw !== action.expectedRaw) {
+      if (current.unavailable || current.raw !== action.expectedRaw || (stage === 'bonusSlots' && !readClearSlot(action.slot, current.raw)?.label)) {
         render(true);
         error.textContent = current.unavailable ? '無法讀取儲存空間。請再試一次。' : '這格記錄已變更，請重新選擇。';
         error.hidden = false;
@@ -395,20 +428,22 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     const row = entries.find(r => r.id === id && r.enabled);
     if (!row) return;
     if (stage === 'menu') {
-      if (id === 'free' && freeInspect) setStage('freeSlots');
+      if (id === 'new' && titleCode) void start({kind:'titleReplay',sequence:[...titleCode]});
+      else if (id === 'bonus') setStage('bonusSlots');
+      else if (id === 'free' && freeInspect) setStage('freeSlots');
       else if (id === 'resume') void start({kind:'resume',expectedRaw:suspend.raw});
       else setStage({records:'loadSlots',delete:'deleteSlots',new:'newGame'}[id]);
     } else if (stage === 'newGame') void start({kind:id === 'start' ? 'new' : 'prologue'});
     else if (row.slot && stage === 'freeSlots') void inspectFreeSlot(row);
-    else if (row.slot) void start({kind:stage === 'loadSlots' ? 'load' : 'delete',slot:row.slot,expectedRaw:row.record.raw});
+    else if (row.slot) void start({kind:stage === 'deleteSlots' ? 'delete' : 'load',slot:row.slot,expectedRaw:row.record.raw});
   }
   function goBack() {
     if (disposed || pending) return;
     if (stage === 'menu') setStage('title');
-    else if (['loadSlots','deleteSlots','newGame','freeSlots'].includes(stage)) setStage('menu');
+    else if (['loadSlots','deleteSlots','newGame','freeSlots','bonusSlots'].includes(stage)) setStage('menu');
   }
   function refreshVisible() {
-    if (disposed || pending || freeBattle || !['menu','loadSlots','deleteSlots','freeSlots'].includes(stage)) return;
+    if (disposed || pending || freeBattle || !['menu','loadSlots','deleteSlots','freeSlots','bonusSlots'].includes(stage)) return;
     if (stage === 'freeSlots') ++freeRevision;
     const focus = options.contains(document.activeElement); render(focus);
   }
@@ -422,6 +457,12 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
   });
   listen(transfer,'toggle',() => {if (transfer.open) void start({kind:'transfer'});});
   listen(options,'focusin',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled && !pending) focusRow(b.dataset.option);});
+  listen(window,'keydown', event => {
+    if (stage !== 'title' || !secret.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    if (!event.repeat) inputTitleDirection(event.key);
+  });
+  listen(options,'click',event=>{ const b=event.target.closest('[data-title-direction]'); if (b) inputTitleDirection(b.dataset.titleDirection); });
   listen(options,'click',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled) choose(b.dataset.option);});
   listen(options,'keydown',event => {
     const button = event.target.closest('button');
@@ -441,7 +482,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, sound, fr
     const x = (event.clientX - rect.left) * 240 / rect.width, y = (event.clientY - rect.top) * 160 / rect.height;
     for (const row of entries) {
       const b = row.nativeBounds;
-      if (x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height) {choose(row.id); break;}
+      if (b && x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height) {choose(row.id); break;}
     }
   });
   function pauseOpening() {

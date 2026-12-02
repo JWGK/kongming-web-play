@@ -2,6 +2,14 @@ import { replayItemDefinition } from './item-catalog.mjs';
 
 const warehouseSize = 255;
 const emptySlot = 255;
+const nativeTitleOrigins = new WeakSet();
+
+// Original title code starts with the blank warehouse and never supplies or reads a cleared campaign.
+export function issueOriginalTitleOpening() {
+  const origin = Object.freeze({});
+  nativeTitleOrigins.add(origin);
+  return origin;
+}
 
 function checkCarry({ currency, warehouseCounts }) {
   if (!Number.isInteger(currency) || currency < 0 || currency > 50000 ||
@@ -17,6 +25,9 @@ function checkCarry({ currency, warehouseCounts }) {
 
 // The ending controller supplies the current campaign after the replay code succeeds.
 export function readReplayCarry(campaign) {
+  if (nativeTitleOrigins.delete(campaign)) return Object.freeze({
+    currency: 0, warehouseCounts: Object.freeze(Array(warehouseSize).fill(0))
+  });
   const flags = campaign?.sceneFlagBytes;
   if (!Array.isArray(flags) || flags.length !== 32 || !(flags[28] & 2)) {
     throw new RangeError('A completed campaign is required for replay');

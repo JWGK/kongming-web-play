@@ -123,6 +123,12 @@ export function createTitleAudio(document) {
   showButton();
   return {
     unlock, release,
+    playTitleSecret() {
+      if (!enabled || released) return;
+      const cue = new view.Audio(new URL('../assets/first-battle/sfx/sfx-22.wav', import.meta.url));
+      cue.volume = 0.5;
+      void cue.play().catch(() => {});
+    },
     selectBgm(id) { if ([0,7,null].includes(id)) selectKnownBgm(id); },
     selectFreeBgm(id) { if ([4,13,14,null].includes(id)) selectKnownBgm(id); },
     peekDecodedTrack() {
