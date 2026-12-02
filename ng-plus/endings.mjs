@@ -1,4 +1,6 @@
-// Both ending menus use the same stock campaign launcher.
+import {issueOriginalTitleOpening} from './benefits.mjs';
+
+// Both ending menus and the title secret use the same stock campaign launcher.
 let launchCampaign = null;
 
 export function registerReplayStart(launch) {
@@ -7,6 +9,17 @@ export function registerReplayStart(launch) {
 }
 
 const replayTarget = 0x08027f9a;
+
+export async function launchOriginalTitleReplay(input) {
+  const nativeTitleKeys = ['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ArrowDown','ArrowRight','ArrowLeft'];
+  if (!launchCampaign || !Array.isArray(input) || input.length !== nativeTitleKeys.length ||
+      !nativeTitleKeys.every((key, i) => input[i] === key)) return false;
+  return launchCampaign({
+    ending:'title-code', origin:'title-code', campaign:issueOriginalTitleOpening(),
+    settings:{battleAnimation:'off',enemyMovement:'on',gameSpeed:'normal'},
+    previousCycle:1, isCurrent:()=>true
+  });
+}
 
 export function connectReplayMenu({ ending, readCompletion, isCurrent, readScreen, repaint, onError }) {
   let state = 'ready';

@@ -1,4 +1,5 @@
 import {createCampaignStorage} from '../campaign-storage.mjs';
+import {classifyBonusFrame, inspectFramePrefix} from '../ng-plus/title-bonus.mjs?v=0.73.126';
 import {previewClearSlot} from '../ng-plus/clear-slot.mjs?v=0.73.123-luoyang-two';
 import {decompressRecordText, recordTextChecksum} from './local-record-codec.mjs';
 
@@ -75,7 +76,7 @@ function readFrame(text, channel) {
       checksum !== recordTextChecksum(prefix + JSON.stringify(fields) + '\n' + body)) return null;
   const turns = header.totalTurns ?? header.turns;
   if (turns !== null && (!Number.isInteger(turns) || turns < 0 || turns > 0xffffffff)) return null;
-  return {body, turns};
+  return {body, turns, nativeTurns: header.turns, runCycle: header.version === 2 && Number.isSafeInteger(header.runCycle) && header.runCycle >= 2 ? header.runCycle : 1};
 }
 
 function jsonLocation(body) {
@@ -183,8 +184,12 @@ function storyLocation(payload) {
   return chapter && storySites.get(chapter[1]);
 }
 
+function replayLabel(frame) {
+  return frame?.runCycle > 1 ? 'New Game+（第' + frame.runCycle + '輪）' : null;
+}
+
 function preview(raw, key, channel) {
-  if (!raw || raw.length > limit) return pendingLabel;
+  if (!raw || raw.length > limit) return {label: pendingLabel};
   // Read exactly this physical value, even if another tab writes during the preview.
   const view = createCampaignStorage({getItem: () => raw}, {
     expand: wire => decompressRecordText(wire).text,
@@ -192,9 +197,10 @@ function preview(raw, key, channel) {
   });
   const text = view.getItem(key);
   const frame = readFrame(text, channel);
-  if (!frame) return pendingLabel;
+  if (!frame) return {label: pendingLabel};
+  const cycleLabel = replayLabel(frame);
   const clear = channel === 'manual' && previewClearSlot(text);
-  if (clear) return clear.labelJa;
+  if (clear) return {label: clear.labelJa + (cycleLabel ? '\n' + cycleLabel : ''), cycleLabel};
   const {body, turns} = frame;
   let label;
   if (body.startsWith('{')) {
@@ -212,11 +218,37 @@ function preview(raw, key, channel) {
   }
   const lines = [label || pendingLabel];
   if (turns !== null) lines.push('累計回合：' + turns);
-  return lines.join('\n');
+  if (cycleLabel) lines.push(cycleLabel);
+  return {label: lines.join('\n'), cycleLabel};
 }
 
 export function createTitleRecords(window) {
   const cachedLabels = new Map();
+  const cachedClears = new Map();
+  function readClearSlot(slot, raw) {
+    const key = slot === 0 ? suspendKey : slotPrefix + slot;
+    if (typeof raw !== 'string' || raw.length > limit) { cachedClears.delete(key); return null; }
+    const previous = cachedClears.get(key);
+    if (previous?.raw === raw) return previous.ending;
+    let ending = null;
+    try {
+      const hint = inspectFramePrefix(raw);
+      if (hint && (hint.replay || (slot !== 0 && hint.clear))) {
+        const view = createCampaignStorage({getItem: () => raw}, {
+          expand: value => decompressRecordText(value).text, checksum: recordTextChecksum
+        });
+        const logical = view.getItem(key);
+        if (logical.startsWith(framePrefix)) {
+          const frame = readFrame(logical, slot === 0 ? 'suspend' : 'manual');
+          const clear = slot !== 0 && hint.clear ? classifyBonusFrame(frame) : null;
+          const cycleLabel = replayLabel(frame);
+          if (clear || cycleLabel) ending = Object.freeze({label: clear?.label, cycleLabel});
+        }
+      }
+    } catch { /* Invalid or unreadable bytes are not a completion. */ }
+    cachedClears.set(key, {raw, ending});
+    return ending;
+  }
   function read(key, channel, details) {
     let raw;
     try {
@@ -231,18 +263,19 @@ export function createTitleRecords(window) {
       return {exists, valid: false, unavailable: false, raw, label: '記錄沒有資料。'};
     }
     // Occupied records stay selectable. The real controller admits the selected save.
-    let label = null;
+    let metadata = {label: null};
     if (details) {
       const cached = cachedLabels.get(key);
-      if (cached?.raw === raw) label = cached.label;
+      if (cached?.raw === raw) metadata = cached.metadata;
       else {
-        try { label = preview(raw, key, channel); } catch { label = pendingLabel; }
-        cachedLabels.set(key, {raw, label});
+        try { metadata = preview(raw, key, channel); } catch { metadata = {label: pendingLabel}; }
+        cachedLabels.set(key, {raw, metadata});
       }
     }
-    return {exists, valid: true, unavailable: false, raw, label};
+    return {exists, valid: true, unavailable: false, raw, ...metadata};
   }
   return {
+    readClearSlot,
     readSlot(slot, details = false) {
       if (!Number.isInteger(slot) || slot < 1 || slot > 5) throw new RangeError('Expected a manual slot from 1 to 5');
       return read(slotPrefix + slot, 'manual', details);
