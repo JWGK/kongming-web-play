@@ -1,9 +1,9 @@
 /** Active first-battle consumables. Passive equipment is in battle-stats.mjs. */
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
 import {applyFamily27ClassChange} from './class-change.mjs';
-import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs';
+import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.119-rng-off';
 import {UnsupportedRuleError} from './abilities.mjs';
-import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.29-item-rules';
+import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.119-rng-off';
 import {enumerateTargets} from './targeting.mjs';
 import {captureActionPresentation} from './action-presentation.mjs';
 function int(v,min,max,label){if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(label);return v;}
@@ -42,7 +42,7 @@ export function applyFirstBattleConsumable({actor,target,inventoryIndex,definiti
 }
 
 /** Apply a consumable to canonical state; item ownership, range and success gates. */
-export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryIndex,board,rules,rngState,refreshUnit,configurationScale=1,statsRules,itemInstances,warehouseCounts,physicalProfile=null}){
+export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryIndex,board,rules,rngState,refreshUnit,configurationScale=1,statsRules,itemInstances,warehouseCounts,physicalProfile=null,kmOffBookDraws=false}){
  const dispatch=itemStrategies(physicalProfile);
  if(!Array.isArray(units)||!board)throw new TypeError('Explicit units and board required');
  const updated=structuredClone(units),bySlot=new Map(updated.map(u=>[u.slotIndex,u]));
@@ -62,7 +62,7 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
   return {units:updated,rngState,warehouseCounts:r.warehouseCounts,applied:true,events:[{type:'classChanged',actorSlot,targetSlot,definitionIndex:target.definitionIndex,previousClassIndex,classIndex:target.classIndex,equipmentChanges:r.equipmentChanges,beforeTroops,afterTroops:target.troops,beforeStrategyPoints,afterStrategyPoints:target.strategyPoints,definitionId,itemSlotId:slot,source:'battle_item',presentation},{type:'itemConsumed',actorSlot,targetSlot,inventoryIndex,definitionId,consumedSlotId:slot,itemConsumed:true,applied:true,presentationFeedback:'preceding_class_change',presentation}]};
  }
  if(definitionId in dispatch && ![159,160].includes(definitionId)){
-  const result=resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex:dispatch[definitionId],board,rules,rngState,refreshUnit,configurationScale,physicalProfile,itemUse:{inventoryIndex,definitionId}});
+  const result=resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex:dispatch[definitionId],board,rules,rngState,refreshUnit,configurationScale,physicalProfile,itemUse:{inventoryIndex,definitionId},kmOffBookDraws});
   if(!result.applied)return result;
   const nextActor=result.units.find(u=>u.slotIndex===actorSlot),consumedInventoryIndex=nextActor.itemSlots.indexOf(slot);
   if(consumedInventoryIndex<0)throw new TypeError('Selected global book instance missing after effect');

@@ -1,3 +1,4 @@
+import {advanceOriginalLcg,advanceOffPhysicalHpDisplay} from "./original-rng.mjs";
 /** One ROM-verified ordinary physical-hit calculation, NOT full battle orchestration.
  * Supported: 軽騎兵 vs 軽騎兵, terrain0, neutral statuses/config, no special
  * on-hit weapon effect. Critical/evasion/auxiliary mitigation and other branches
@@ -18,8 +19,7 @@ function requireValue(value,expected,rule){
 export function drawOriginalRandom(seed,bound){
   integer(seed,0,0xffffffff,'RNG state');integer(bound,0,0x7fffffff,'RNG bound');
   if(bound<=1)return Object.freeze({value:0,state:seed});
-  const state=(Math.imul(seed,0x41c64e6d)+0x3039)>>>0;
-  return Object.freeze({value:((state>>>16)&0x7fff)%bound,state});
+  return advanceOriginalLcg(seed,bound);
 }
 
 export function calculateNormalPhysicalHit(input){
@@ -257,7 +257,7 @@ export function checkExtraStrike({attackerSpeed,defenderSpeed,defenderTroops,rng
  * RNG comprises game-logic draws; original animation-only draws are not replayed.
  */
 export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rngState,
-  configurationScale=1,refreshUnit,physicalProfile=null}={}){
+  configurationScale=1,refreshUnit,physicalProfile=null,offHpDraws=false}={}){
   if(!Array.isArray(units)||!board||!Array.isArray(board.terrain)||!Array.isArray(board.terrainDefense))
     throw new TypeError('Explicit units and validated terrain/defense tables required');
   integer(board.width,1,255,'width');integer(board.height,1,255,'height');
@@ -284,6 +284,7 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
     state=result.rngStateAfterCalculation;
     if(result.statusProc)d.status26=result.statusProc.status26; // pre-HP native setter, including lethal/missed hits
     d.troops=result.remainingTroops;
+    if(offHpDraws===true&&d.troops<before) state=advanceOffPhysicalHpDisplay(state);
     events.push({type:'physicalHit',kind,attackerSlot:a.slotIndex,defenderSlot:d.slotIndex,
       beforeTroops:before,afterTroops:d.troops,
       attackerPosition:{...a.position},defenderPosition:{...d.position},

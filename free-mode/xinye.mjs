@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createXinyeFreeScenarioInventory} from './xinye-scenario.mjs';
-import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs';
+import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.119-rng-off';
 import original from './xinye-source.mjs';
 import {xinyeZhHant} from './xinye-locale.mjs';
 import {createXinyeResultClaim} from './xinye-result.mjs';
@@ -137,7 +137,7 @@ export function createXinyePreparation({base,nextCatalog,statsRules,movementProf
       inspect:()=>state,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
           'Free Xinye command not enabled in this candidate');
         state=reduce(state,command);
         return state;
