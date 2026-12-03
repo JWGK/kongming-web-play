@@ -411,7 +411,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
         const [{createXinyeBattleView}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.129-free-yangping'), preparation.openTactical(ids, seed)
+          import('../free-mode/xinye-view.mjs?v=0.73.131-free-sanjiang'), preparation.openTactical(ids, seed)
         ]);
         if (!active()) { if (panel.isConnected) refreshVisible(); return; }
         view = createXinyeBattleView({play,leave:closeFreeBattle,music:id=>sound?.selectFreeBgm(id)});
@@ -447,7 +447,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     const legend=document.createElement('legend');
     legend.textContent='自由模式關卡';
     field.append(legend);
-    for(const [stageId,label] of [[0,'新野城'],[1,'益州'],[2,'陽平關']]) {
+    for(const [stageId,label] of [[0,'新野城'],[1,'益州'],[2,'陽平關'],[3,'三江城']]) {
       const button=document.createElement('button');
       button.type='button';
       button.textContent=label;
@@ -469,7 +469,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     try {
       const result = await freeInspect(raw,stageId,slot);
       if (!current()) return;
-      const formatHint=stageId===2?'陽平關之戰後':stageId===1?'益州平定戰後':'新野或襄陽戰後';
+      const formatHint=stageId===3?'三江城之戰後':stageId===2?'陽平關之戰後':stageId===1?'益州平定戰後':'新野或襄陽戰後';
       const messages = {
         ready: '已驗證：'+label+'已解鎖。請選擇出陣武將。',
         invalid: '未能驗證：記錄內容或來源不符。原存檔未有改動。',
