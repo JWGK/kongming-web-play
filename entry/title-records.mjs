@@ -36,7 +36,7 @@ const manualLabels = new Map([
 const storySites = new Map([
   ['qishan-dispute-source', '祁山爭奪戰前'],
   ['qishan-map33-source', '陳倉整備'],
-  ['chapter4-post-qishan-source', '司馬懿決戰後'],
+  ['chapter4-post-qishan-source', '祁山之戰II・戰後'],
   ['chapter4-hulugu-source', '葫蘆谷出陣前'],
   ['chapter4-wuzhang-source', '五丈原出陣前'],
   ['chapter5-changan-source', '郿城整備'],
