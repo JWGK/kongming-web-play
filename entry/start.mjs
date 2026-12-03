@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.126-title-bonus';
+import {mountTitle} from './title.mjs?v=0.73.127-secret-screen';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 import {createTitleRecords} from './title-records.mjs?v=0.73.126-title-bonus';
 

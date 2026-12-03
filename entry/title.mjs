@@ -3,7 +3,7 @@ const menuLabels = {
   resume: '從中斷處繼續', records: '讀取記錄', new: '從頭開始', delete: '刪除記錄',
   biographies: '武將列傳', free: '自由模式', bonus: '通關特典', start: '立即開始遊戲', 'long-prologue': '觀看序章'
 };
-const stageNames = {boot: '啟動', title: '標題畫面', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式・新野城', bonusSlots: '通關特典'};
+const stageNames = {boot: '啟動', title: '標題畫面', titleSecret: '輸入特典秘技', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式・新野城', bonusSlots: '通關特典'};
 
 function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', align = 'center', role = '', image} = {}) {
   const el = document.createElement(image ? 'img' : 'span');
@@ -30,7 +30,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
 
   let stage = 'gate', frame = 0, entries = [], selected = null, timer = 0, generation = 0;
   const secret = Object.freeze(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ArrowDown','ArrowRight','ArrowLeft']);
-  let secretIndex = 0, titleCode = null;
+  let secretInput = [], secretState = null;
   let pending = false, disposed = false, resumingFrame = false, paused = false;
   let suspend, slots = [], clearSlots = [], freeRevision = 0, freeBattle = null;
   const images = new Map();
@@ -52,7 +52,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   function screen() {
     if (stage === 'boot') return data.bootFrames[frame];
     if (stage === 'menu') return entries.find(row => row.id === selected)?.focusScreen ?? data.screens.mainMenu;
-    if (stage === 'title') return data.screens.title;
+    if (stage === 'title' || stage === 'titleSecret') return data.screens.title;
     if (stage === 'newGame') return data.screens.newGame;
     return data.screens.saveSlots;
   }
@@ -65,7 +65,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     if (asset.role === 'boot-tagline') addLabel(overlay, '模擬角色扮演遊戲', spec.box, 14, {opacity});
     if (asset.role === 'title') {
       addLabel(overlay, '三國志\n孔明傳', spec.titleBox, 28, {opacity, role: 'title'});
-      if (spec.showPrompt !== false) addLabel(overlay, '按下「開始」', spec.promptBox, 12, {opacity});
+      if (stage === 'title' && spec.showPrompt !== false) addLabel(overlay, '按下「開始」', spec.promptBox, 12, {opacity});
       if (spec.showCopyright !== false) addLabel(overlay, spec.copyrightText ?? '©1996-2005 KOEI Co., Ltd. 版權所有。', spec.copyrightBox, 8, {opacity});
     }
     if (spec.portraitBox) addLabel(overlay, '', spec.portraitBox, 12, {image: 'assets/zhuge-portrait.png'});
@@ -121,21 +121,36 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     clearTimeout(timer);
   }
   function inputTitleDirection(key) {
-    if (stage !== 'title' || pending || disposed) return;
-    secretIndex = key === secret[secretIndex] ? secretIndex + 1 : key === secret[0] ? 1 : 0;
-    if (secretIndex !== secret.length) return;
-    titleCode = [...secret];
-    sound?.playTitleSecret?.();
-    setStage('menu');
+    if (stage !== 'titleSecret' || pending || disposed || secretState === 'accepted' ||
+        !['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(key)) return;
+    secretState = null;
+    secretInput.push(key);
+    if (secretInput.length === secret.length) {
+      if (secret.every((expected, i) => expected === secretInput[i])) {
+        secretState = 'accepted';
+        sound?.playTitleSecret?.();
+      } else {
+        secretInput = [];
+        secretState = 'rejected';
+      }
+      render(true);
+    } else {
+      updateSecretPrompt();
+    }
+  }
+  function updateSecretPrompt() {
+    prompt.textContent = secretState === 'accepted' ? '秘技成功。可以用特典開始新遊戲。' :
+      secretState === 'rejected' ? '秘技唔正確，請重新輸入。' :
+      '請輸入方向鍵組合。已輸入 ' + secretInput.length + '／' + secret.length + '。';
   }
   function setStage(value) {
     cancelFrame();
     ++freeRevision;
     stage = value;
     frame = 0;
-    selected = value === 'menu' && titleCode ? 'new' : null;
-    if (value !== 'menu') titleCode = null;
-    secretIndex = 0;
+    selected = null;
+    secretInput = [];
+    secretState = null;
     paused = false;
     byId('entry-resume').hidden = true;
     error.hidden = true;
@@ -152,7 +167,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     entries = rows();
     if (!entries.some(r => r.enabled && r.id === selected)) selected = entries.find(r => r.enabled)?.id ?? null;
     next.hidden = stage !== 'title';
-    back.hidden = !['menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage);
+    back.hidden = !['titleSecret', 'menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage);
     skip.hidden = stage !== 'boot';
     for (const el of [next,back,skip]) el.disabled = false;
     next.textContent = stage === 'title' ? '開始' : '下一步';
@@ -162,18 +177,41 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     options.replaceChildren();
     if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用嘅通關記錄。' : '冇合資格嘅通關記錄。'; prompt.hidden = false; }
     if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線新野或襄陽戰後手動記錄。自由模式唔會改動主線存檔。'; prompt.hidden = false; }
-    if (stage === 'title') {
-      const pad = document.createElement('div');
-      pad.setAttribute('role','group'); pad.setAttribute('aria-label','標題方向鍵');
-      for (const [label,key,name] of [['↑','ArrowUp','上'],['←','ArrowLeft','左'],['→','ArrowRight','右'],['↓','ArrowDown','下']]) {
+    if (stage === 'title' || stage === 'titleSecret') {
+      const control = (label, action) => {
         const button = document.createElement('button');
-        button.type = 'button'; button.textContent = label; button.dataset.titleDirection = key;
-        button.setAttribute('aria-label',name);
-        pad.append(button);
+        button.type = 'button'; button.textContent = label;
+        button.dataset.secretAction = action;
+        return button;
+      };
+      if (stage === 'title') {
+        options.append(control('輸入特典秘技', 'open'));
+      } else {
+        const announce = document.createElement('div');
+        announce.setAttribute('role','status');
+        announce.setAttribute('aria-live','polite');
+        announce.className = 'sr-only';
+        announce.textContent = secretState === 'accepted' ? '秘技成功' :
+          secretState === 'rejected' ? '秘技唔正確，請重新輸入' : '';
+        options.append(announce);
+        updateSecretPrompt();
+        prompt.hidden = false;
+        if (secretState === 'accepted') {
+          options.append(control('用特典開始新遊戲', 'launch'));
+        } else {
+          const pad = document.createElement('div');
+          pad.className = 'entry-controls';
+          pad.setAttribute('role','group'); pad.setAttribute('aria-label','秘技方向鍵');
+          for (const [label,key,name] of [['↑','ArrowUp','上'],['←','ArrowLeft','左'],['→','ArrowRight','右'],['↓','ArrowDown','下']]) {
+            const button = document.createElement('button');
+            button.type = 'button'; button.textContent = label; button.dataset.titleDirection = key;
+            button.setAttribute('aria-label',name);
+            pad.append(button);
+          }
+          options.append(pad, control('清除重輸', 'reset'));
+        }
       }
-      options.append(pad);
     }
-    if (stage === 'menu' && titleCode) { prompt.textContent = '秘技成功。選擇「從頭開始」直接開局。'; prompt.hidden = false; }
     for (const row of entries) {
       const holder = document.createElement('div'), button = document.createElement('button');
       button.type = 'button'; button.textContent = row.label; button.disabled = !row.enabled;
@@ -192,7 +230,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     draw();
     sound?.selectBgm(stage === 'boot' ? data.bootFrames[frame].bgmId : stage === 'newGame' ? 0 : 7);
     if (stage === 'boot') scheduleFrame();
-    if (moveFocus) (stage === 'boot' ? skip : stage === 'title' ? next : options.querySelector('button[aria-pressed="true"]') ?? back).focus({preventScroll:true});
+    if (moveFocus) (stage === 'boot' ? skip : stage === 'title' ? next : options.querySelector(stage === 'titleSecret' ? 'button' : 'button[aria-pressed="true"]') ?? back).focus({preventScroll:true});
   }
 
   function failFrame() {
@@ -428,8 +466,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     const row = entries.find(r => r.id === id && r.enabled);
     if (!row) return;
     if (stage === 'menu') {
-      if (id === 'new' && titleCode) void start({kind:'titleReplay',sequence:[...titleCode]});
-      else if (id === 'bonus') setStage('bonusSlots');
+      if (id === 'bonus') setStage('bonusSlots');
       else if (id === 'free' && freeInspect) setStage('freeSlots');
       else if (id === 'resume') void start({kind:'resume',expectedRaw:suspend.raw});
       else setStage({records:'loadSlots',delete:'deleteSlots',new:'newGame'}[id]);
@@ -439,7 +476,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   }
   function goBack() {
     if (disposed || pending) return;
-    if (stage === 'menu') setStage('title');
+    if (stage === 'menu' || stage === 'titleSecret') setStage('title');
     else if (['loadSlots','deleteSlots','newGame','freeSlots','bonusSlots'].includes(stage)) setStage('menu');
   }
   function refreshVisible() {
@@ -458,15 +495,27 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   listen(transfer,'toggle',() => {if (transfer.open) void start({kind:'transfer'});});
   listen(options,'focusin',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled && !pending) focusRow(b.dataset.option);});
   listen(window,'keydown', event => {
-    if (stage !== 'title' || !secret.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (stage !== 'titleSecret' || pending || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') { event.preventDefault(); goBack(); return; }
+    if (!secret.includes(event.key) || secretState === 'accepted') return;
     event.preventDefault();
     if (!event.repeat) inputTitleDirection(event.key);
   });
-  listen(options,'click',event=>{ const b=event.target.closest('[data-title-direction]'); if (b) inputTitleDirection(b.dataset.titleDirection); });
+  listen(options,'click',event=>{
+    const b = event.target.closest('button');
+    if (!b || b.disabled || disposed || pending) return;
+    if (stage === 'title' && b.dataset.secretAction === 'open') setStage('titleSecret');
+    else if (stage === 'titleSecret') {
+      if (b.dataset.titleDirection) inputTitleDirection(b.dataset.titleDirection);
+      else if (b.dataset.secretAction === 'launch' && secretState === 'accepted')
+        void start({kind:'titleReplay',sequence:[...secretInput]});
+      else if (b.dataset.secretAction === 'reset') setStage('titleSecret');
+    }
+  });
   listen(options,'click',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled) choose(b.dataset.option);});
   listen(options,'keydown',event => {
     const button = event.target.closest('button');
-    if (!button || pending) return;
+    if (!button || pending || stage === 'titleSecret') return;
     if (event.key === 'Escape') { event.preventDefault(); goBack(); return; }
     if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
     event.preventDefault();
