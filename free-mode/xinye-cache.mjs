@@ -6,9 +6,10 @@ import source from './xinye-source.mjs';
 import {drawOriginalRandom} from '../engine/combat.mjs';
 import {acquireScenarioWarehouseItem} from '../engine/scenario-inventory.mjs';
 
-export function drawXinyeCacheItem({rngState,selector,recordIndex,...inventory}) {
+export function drawXinyeCacheItem({rngState,selector,recordIndex,contextId='6:0:0',...inventory}) {
   const table=source.reward.tilePrizes;
-  if(selector!==table.selector||![6,8].includes(recordIndex))throw new RangeError('Wrong Free Xinye cache cursor');
+  const cacheRecords={'6:0:0':[6,8],'6:0:1':[5,6]}[contextId];
+  if(selector!==table.selector||!cacheRecords?.includes(recordIndex))throw new RangeError('Wrong Free Xinye cache cursor');
   const rng=drawOriginalRandom(rngState,table.rngUpperExclusive);
   return {rngState:rng.state,bucket:rng.value,
     ...acquireScenarioWarehouseItem({...inventory,itemInstanceId:table.idsInOrder[rng.value]})};

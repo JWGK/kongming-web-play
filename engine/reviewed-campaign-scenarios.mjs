@@ -2,6 +2,7 @@
  * a claim that a complete chapter constructor/AI/media/runtime is available.
  */
 export const REVIEWED_CAMPAIGN_SCENARIOS=Object.freeze({
+ '6:0:1':Object.freeze({blockIndex:1,count:10,hash:'764f62d348e1874f71871a83d5f32522fdbf1c25abe7852474f922d8f4e85880'}),
  '6:0:0':Object.freeze({blockIndex:0,count:10,hash:'f6e0214cf2e43e5cbec8e0cf3779cc10fe4a6d825ee5c94eb2410d6d3a13c892'}),
  '5:1:4':Object.freeze({blockIndex:4,count:13,hash:'b34b55f33d405ffb008411b2fc806cff019a91bc0eccdcbeef89e1bc74ff9795'}),
  '5:1:3':Object.freeze({blockIndex:3,count:12,hash:'9adeadf72cae5cc47515de1e5b0caf6e43498fb9cbe18772e5872d21e0707bf6'}),
