@@ -38909,6 +38909,44 @@ async function loadStorySlot(slot,raw){
     return [u.session.sessionIdentity, x, x?.ownershipEpoch, u.session.state, u.session.epoch, u.session.campaignDisplayStats.total, A.ownershipEpoch, A.revision, Se, me, Te, Ce, u.inspect().confirmationRevision];
   }
   n(B4, "map33CompletionTuple");
+  // Once the 500-gold effect is acknowledged, follow both native transitions.
+  // These tokens are UI-only; neither step replays the result or writes a save.
+  let map33VictoryQueued134 = null, map33Frontier134 = null;
+  function queueMap33Victory134(state) {
+    const session=u.session, identity=session.sessionIdentity, epoch=session.epoch;
+    if (!session.qishanMap33SessionActive || map33VictoryQueued134===state ||
+        session.qishanMap33NeedsPublicationRecovery || session.paused) return;
+    map33VictoryQueued134=state;
+    queueMicrotask(()=>{
+      if(map33VictoryQueued134!==state)return;
+      map33VictoryQueued134=null;
+      if (u.session!==session || session.sessionIdentity!==identity ||
+          session.epoch!==epoch || session.state!==state || !isMap33Finished132(state)) return;
+      // An older battle-frame notification no longer owns this result.
+      if(un?.nativeNotification){un=null;$r++;sa||jr();}
+      V0(state,identity,epoch);
+    });
+  }
+  function queueMap33Frontier134(session) {
+    const held=A.view, owner=session.qishanMap33Host;
+    if (!owner || session!==u.session || session.state!==null || A.chapterId!=="qishan-map33" ||
+        held.stage!=="held-next-section" || held.sourceCursor?.join(":")!=="4:2:0:0:0" ||
+        session.canContinueQishanMap33Source!==true) return;
+    if (map33Frontier134?.owner===owner && map33Frontier134?.revision===A.revision) return;
+    const ticket={session,identity:session.sessionIdentity,epoch:session.epoch,owner,ownerEpoch:owner.ownershipEpoch,
+      revision:A.revision,routerEpoch:A.ownershipEpoch};
+    map33Frontier134=ticket;
+    queueMicrotask(()=>{
+      if(map33Frontier134!==ticket)return;
+      const current=()=>u.session===session && session.sessionIdentity===ticket.identity &&
+        session.epoch===ticket.epoch && session.state===null && session.qishanMap33Host===owner &&
+        owner.ownershipEpoch===ticket.ownerEpoch && A.revision===ticket.revision &&
+        A.ownershipEpoch===ticket.routerEpoch && A.view.sourceCursor?.join(":")==="4:2:0:0:0" && Xj();
+      if(current())vv();
+      // Subsequent media failures use the existing story retry flow.
+      if(map33Frontier134===ticket)map33Frontier134=null;
+    });
+  }
   // Explicit same-owner completion control. Automatic media notifications can
   // be superseded; never leave a settled Map 33 without an on-screen action.
   function continueMap33Result132(button = null) {
@@ -38943,7 +38981,7 @@ async function loadStorySlot(slot,raw){
         ...at,
         completionObservation: Ve,
         completionUIAdmission: pe
-      })), _?.pause?.(!1), Cn());
+      })), _?.pause?.(!1), queueMap33Frontier134(u.session), Cn());
     } catch (at) {
       let mt = B4(), _t = Yn(at), Gt = Ve ? p$e(Ve) : null;
       if (Le || !An(mt, B4())) return;
@@ -38960,6 +38998,8 @@ async function loadStorySlot(slot,raw){
         return;
       }
       if (!An(ie, mt)) return;
+      map33ResultRefusal134.add(x);
+      if(map33ResultButton132){map33ResultButton132.hidden=false;map33ResultButton132.disabled=false;}
       (jt = !0, Nt = _t, j("entry-error").hidden = !1, j("entry-error").textContent = "\u6230\u9B25\u7D50\u679C\u7684\u986F\u793A\u672A\u80FD\u958B\u59CB\uFF1B\u539F\u6709\u6230\u5834\u53CA\u8A18\u9304\u4FDD\u7559\u3002\u53EF\u91CD\u8A66\u986F\u793A\u3002", sa = {
         current: n(() => !u.session.qishanMap33NeedsPublicationRecovery && !Le && An(ie, B4()), "current"),
         run: n(() => V0(x, D, Ae), "run")
@@ -44045,7 +44085,7 @@ function __kmPlainStockManualDisplayR22(raw){
   }), j("save-slots-close").addEventListener("click", Y1), j("save-slots-delete").addEventListener("click", () => X1("delete")));
   let Zi = null;
   function Pv(x) {
-    if (isMap33Finished132(x)) return kL(x);
+    if (isMap33Finished132(x)) return queueMap33Victory134(x);
     if(["chapter4-imperial-chengdu-opening-1","chapter4-imperial-yangping-private-1","chapter4-imperial-baidi-recapture-private-1"].includes(x?.rulesVersion))return kL(x);
     if ((x === null && u.session.state === null && un?.nativeNotification && (un = null, $r++, sa || jr()), x === null || !M)) return kL(x);
     let D = u.session, Ae = D.sessionIdentity, ie = D.epoch, pe = Se, Ve = tt, at = A.ownershipEpoch, mt = A.revision, _t = n(() => !Le && u.session === D && D.sessionIdentity === Ae && D.state === x && D.epoch === ie && Se === pe && tt === Ve && A.ownershipEpoch === at && A.revision === mt, "current");
@@ -58647,7 +58687,7 @@ ${Jn}`
     const map33ResultButton132 = e.getElementById("map33-result-continue"), map33ResultStatus132 = e.getElementById("map33-result-status");
     const isMap33Result132 = !$t && pt.qishanMap33SessionActive && isMap33Finished132(We);
     if (map33ResultButton132) {
-      map33ResultButton132.hidden = !isMap33Result132;
+      map33ResultButton132.hidden = !isMap33Result132 || !map33ResultRefusal134.has(We);
       map33ResultButton132.disabled = !isMap33Result132 || pt.paused || pt.qishanMap33NeedsPublicationRecovery === true;
     }
     if (map33ResultStatus132 && !isMap33Result132) map33ResultStatus132.hidden = true;
@@ -72775,6 +72815,7 @@ async function rewardFreeNanmanTotal({wire,frame,source,slot,raw,receipt,selecte
 
 
 
+const map33ResultRefusal134 = new WeakSet();
 function isMap33Finished132(state) {
   const exit = state?.sourceBattleExit, cursor = exit?.sourceCursor, next = exit?.pendingNextContext;
   return state?.rulesVersion === "qishan-map33-engine-1" && state?.campaignContextId === "4:1:8" &&
