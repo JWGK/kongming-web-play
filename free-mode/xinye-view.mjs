@@ -1,3 +1,6 @@
+import {loadNanmanTotalSpriteManifest} from './nanman-total-sprites.mjs';
+import {nanmanTotalText} from './nanman-total-locale.mjs';
+import {nanmanTotalFreeStage} from './nanman-total.mjs';
 import {loadSanjiangSpriteManifest} from './sanjiang-sprites.mjs';
 import {sanjiangText} from './sanjiang-locale.mjs';
 import {sanjiangFreeStage} from './sanjiang.mjs';
@@ -23,9 +26,9 @@ const key = ({x,y}) => x + ':' + y;
 
 export function createXinyeBattleView({play, leave, music}) {
   const initial = play.inspect();
-  const isYi=initial.scenarioId==='free-yizhou-6:0:1', isYang=initial.scenarioId==='free-yangping-6:0:2',isSan=initial.scenarioId==='free-sanjiang-6:0:3';
-  if(!isYi&&!isYang&&!isSan&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
-  const stage=isSan?sanjiangFreeStage:isYang?yangpingFreeStage:isYi?yizhouFreeStage:xinyeFreeStage, localText=isSan?sanjiangText:isYang?yangpingText:isYi?yizhouText:xinyeText;
+  const isYi=initial.scenarioId==='free-yizhou-6:0:1', isYang=initial.scenarioId==='free-yangping-6:0:2',isSan=initial.scenarioId==='free-sanjiang-6:0:3',isNan=initial.scenarioId==='free-nanman-total-6:0:4';
+  if(!isYi&&!isYang&&!isSan&&!isNan&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
+  const stage=isNan?nanmanTotalFreeStage:isSan?sanjiangFreeStage:isYang?yangpingFreeStage:isYi?yizhouFreeStage:xinyeFreeStage, localText=isNan?nanmanTotalText:isSan?sanjiangText:isYang?yangpingText:isYi?yizhouText:xinyeText;
   const {width,height} = initial.board;
   const root = document.createElement('section'); root.id = 'free-xinye-battle';
   root.setAttribute('aria-labelledby','free-xinye-heading');
@@ -239,7 +242,7 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   return Object.freeze({root,start(){
     draw();schedule();heading.focus({preventScroll:true});
-    void (isSan?loadSanjiangSpriteManifest(initial.units):isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
+    void (isNan?loadNanmanTotalSpriteManifest(initial.units):isSan?loadSanjiangSpriteManifest(initial.units):isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
       if(!alive||!fault.hidden)return;
       spriteFor=resolver;draw();
     }).catch(error=>console.warn('Free Mode '+stage.context+' sprite fallback',error));

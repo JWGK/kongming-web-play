@@ -1,13 +1,13 @@
-import {mountTitle} from './title.mjs?v=0.73.132-qishan-result';
+import {mountTitle} from './title.mjs?v=0.73.133-free-nanman-total';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
-import {createTitleRecords} from './title-records.mjs?v=0.73.132-qishan-result';
+import {createTitleRecords} from './title-records.mjs?v=0.73.133-free-nanman-total';
 
 const handoff = document.getElementById('title-handoff');
 const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.132-qishan-result', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.133-free-nanman-total', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -38,7 +38,7 @@ async function prepareTitle() {
     sound = createTitleAudio(document);
     const freeInspect = async (raw, stageId, slot) => {
       const runtime=await loadRuntime();
-      return stageId===3?runtime.inspectFreeSanjiangSlot(raw,slot):stageId===2?runtime.inspectFreeYangpingSlot(raw,slot):stageId===1?runtime.inspectFreeYizhouSlot(raw,slot):runtime.inspectFreeXinyeSlot07340(raw);
+      return stageId===4?runtime.inspectFreeNanmanTotalSlot(raw,slot):stageId===3?runtime.inspectFreeSanjiangSlot(raw,slot):stageId===2?runtime.inspectFreeYangpingSlot(raw,slot):stageId===1?runtime.inspectFreeYizhouSlot(raw,slot):runtime.inspectFreeXinyeSlot07340(raw);
     };
     await mountTitle({data, ...records, sound, freeInspect, async launch(action, releaseTitle) {
       const description = {
