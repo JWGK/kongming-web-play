@@ -1,3 +1,6 @@
+import {loadYangpingSpriteManifest} from './yangping-sprites.mjs';
+import {yangpingText} from './yangping-locale.mjs';
+import {yangpingFreeStage} from './yangping.mjs';
 import {loadYizhouSpriteManifest} from './yizhou-sprites.mjs';
 import {yizhouText} from './yizhou-locale.mjs';
 import {yizhouFreeStage} from './yizhou.mjs';
@@ -17,9 +20,9 @@ const key = ({x,y}) => x + ':' + y;
 
 export function createXinyeBattleView({play, leave, music}) {
   const initial = play.inspect();
-  const isYi=initial.scenarioId==='free-yizhou-6:0:1';
-  if(!isYi&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
-  const stage=isYi?yizhouFreeStage:xinyeFreeStage, localText=isYi?yizhouText:xinyeText;
+  const isYi=initial.scenarioId==='free-yizhou-6:0:1', isYang=initial.scenarioId==='free-yangping-6:0:2';
+  if(!isYi&&!isYang&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
+  const stage=isYang?yangpingFreeStage:isYi?yizhouFreeStage:xinyeFreeStage, localText=isYang?yangpingText:isYi?yizhouText:xinyeText;
   const {width,height} = initial.board;
   const root = document.createElement('section'); root.id = 'free-xinye-battle';
   root.setAttribute('aria-labelledby','free-xinye-heading');
@@ -233,7 +236,7 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   return Object.freeze({root,start(){
     draw();schedule();heading.focus({preventScroll:true});
-    void (isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
+    void (isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
       if(!alive||!fault.hidden)return;
       spriteFor=resolver;draw();
     }).catch(error=>console.warn('Free Mode '+stage.context+' sprite fallback',error));

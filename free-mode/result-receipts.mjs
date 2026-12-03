@@ -1,5 +1,6 @@
 // Detached reducer-to-host receipt. This grants no access to the story save.
 const profile = Object.freeze({
+  '6:0:2':Object.freeze({kind:'local-yangping-victory-exit',id:'free-yangping-6:0:2',rules:'free-yangping-engine-1',record:7,experience:70}),
   '6:0:0':Object.freeze({kind:'local-xinye-victory-exit',id:'free-xinye-6:0:0',rules:'free-xinye-engine-1',record:9,experience:50}),
   '6:0:1':Object.freeze({kind:'local-yizhou-victory-exit',id:'free-yizhou-6:0:1',rules:'free-yizhou-engine-1',record:9,experience:60}),
 });
@@ -42,3 +43,5 @@ function create(contextId,{inspect}={}) {
 }
 export const createXinyeResultClaim=options=>create('6:0:0',options);
 export const createYizhouResultClaim=options=>create('6:0:1',options);
+
+export const createYangpingResultClaim=options=>create('6:0:2',options);
