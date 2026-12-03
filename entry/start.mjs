@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.133-free-nanman-total';
+import {mountTitle} from './title.mjs?v=0.73.136-free-entry';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 import {createTitleRecords} from './title-records.mjs?v=0.73.133-free-nanman-total';
 
@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.135-chengdu-save', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.136-free-entry', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -40,7 +40,9 @@ async function prepareTitle() {
       const runtime=await loadRuntime();
       return stageId===4?runtime.inspectFreeNanmanTotalSlot(raw,slot):stageId===3?runtime.inspectFreeSanjiangSlot(raw,slot):stageId===2?runtime.inspectFreeYangpingSlot(raw,slot):stageId===1?runtime.inspectFreeYizhouSlot(raw,slot):runtime.inspectFreeXinyeSlot07340(raw);
     };
-    await mountTitle({data, ...records, sound, freeInspect, async launch(action, releaseTitle) {
+    const initialUrl = new URL(window.location.href);
+    const openFreeMode = initialUrl.searchParams.get("menu") === "free-mode";
+    await mountTitle({data, ...records, sound, freeInspect, openFreeMode, async launch(action, releaseTitle) {
       const description = {
         resume: '正在從中斷處繼續',
         load: '正在讀取第 ' + action.slot + ' 格記錄',
@@ -92,6 +94,10 @@ async function prepareTitle() {
         if (!committed) document.body.classList.add('title-only');
       }
     }});
+    if (openFreeMode) {
+      initialUrl.searchParams.delete("menu");
+      history.replaceState(history.state, "", initialUrl.href);
+    }
   } catch (error) {
     sound?.destroy();
     gate.disabled = false;

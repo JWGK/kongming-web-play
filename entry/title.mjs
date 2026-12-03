@@ -19,7 +19,7 @@ function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', alig
   parent.append(el);
 }
 
-export async function mountTitle({data, launch, readSlot, readSuspend, readClearSlot, sound, freeInspect = null}) {
+export async function mountTitle({data, launch, readSlot, readSuspend, readClearSlot, sound, freeInspect = null, openFreeMode = false}) {
   const byId = id => document.getElementById(id);
   const begin = byId('entry-begin'), next = byId('entry-next'), back = byId('entry-back'), skip = byId('entry-skip');
   const options = byId('entry-options'), image = byId('entry-image'), overlay = byId('entry-image-overlay');
@@ -587,6 +587,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   byId('game-lobby').hidden = true;
   byId('game-save-status').textContent = '進度不會自動儲存。請使用「中斷」或原作的記錄提示／城內選單儲存。';
   byId('battle-title').textContent = '戰場'; byId('battle-victory').textContent = ''; byId('game-phase').textContent = '劇情';
-  render(false);
+  if(openFreeMode && freeInspect) setStage("freeSlots");
+  else render(false);
   return {dispose:commit};
 }
