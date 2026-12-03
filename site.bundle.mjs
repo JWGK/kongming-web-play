@@ -42524,6 +42524,8 @@ function __kmPlainStockManualDisplayR22(raw){
         }
       }
       for (let xt of Kt.menuOptions) {
+        const freeModeEntry = Kt.standaloneTitle === true && Kt.stage === "menu" && xt.id === "free";
+        if (freeModeEntry) xt = {...xt, enabled: true, reason: null};
         if(Kt.chapterId==="chapter5-section2-town"&&!xt.labelJa&&xt.id==="talk:"+xt.definitionIndex){
           const actor=sourcePrepCharacter(xt.definitionIndex), name=actor?.nameJa;
           const labels={"劉禅":"劉禪","宮仕え":"宮女"};
@@ -42558,6 +42560,12 @@ function __kmPlainStockManualDisplayR22(raw){
         if((automaticJianningJianglingStart&&xt.id==="jianning:start")||(automaticPursuitStart&&xt.id==="pursuit:start")||(automaticDisputeStart&&xt.id==="dispute:start")||(automaticMap33Start&&xt.id==="map33:start")||(automaticImperialStart&&xt.id==="imperial:start")||(automaticWeiRiverStart&&xt.id==="post-qishan:start")||(automaticHuluguStart&&xt.id==="hulugu:start")||(automaticWuzhangStart&&xt.id==="wuzhang:start")||(automaticChanganStart&&xt.id==="changan:start")||(automaticWugongStart&&xt.id==="wugong:start")||(automaticChanganSiegeStart&&xt.id==="siege:start")||(automaticChengduDefenseStart&&xt.id==="chengduDefense:start")||(automaticFinaleBaxiStart&&xt.id==="baxi:start")||(automaticBaidiRouteStart&&["baidi:start","baidi-map42:start","baidi-map45:start"].includes(xt.id)))qt.hidden=true;
         zn.activate = (approved=false) => {
           if (!(Le || et.get(xt.id) !== qt || be !== zn.signature || hr || qt.disabled || u.deploymentConfirmationPending?.())) {
+            if(freeModeEntry && A.view.standaloneTitle === true && A.view.stage === "menu"){
+              const url = new URL("./", import.meta.url);
+              url.searchParams.set("menu", "free-mode");
+              window.location.replace(url.href);
+              return;
+            }
             if(sourcePreparation&&xt.id==="confirm"&&approved!==true){
               const owner=A,revision=A.revision;
               u.confirmDeployment(()=>{if(A===owner&&A.revision===revision)zn.activate(true);});
