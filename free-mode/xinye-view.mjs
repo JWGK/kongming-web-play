@@ -1,3 +1,6 @@
+import {loadYizhouSpriteManifest} from './yizhou-sprites.mjs';
+import {yizhouText} from './yizhou-locale.mjs';
+import {yizhouFreeStage} from './yizhou.mjs';
 import {loadXinyeSpriteManifest} from './xinye-sprites.mjs';
 import {xinyeFreeStage, xinyeText} from './xinye.mjs';
 
@@ -14,30 +17,37 @@ const key = ({x,y}) => x + ':' + y;
 
 export function createXinyeBattleView({play, leave, music}) {
   const initial = play.inspect();
-  if(initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Xinye battle');
+  const isYi=initial.scenarioId==='free-yizhou-6:0:1';
+  if(!isYi&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
+  const stage=isYi?yizhouFreeStage:xinyeFreeStage, localText=isYi?yizhouText:xinyeText;
   const {width,height} = initial.board;
   const root = document.createElement('section'); root.id = 'free-xinye-battle';
   root.setAttribute('aria-labelledby','free-xinye-heading');
-  const heading = text('h2','自由模式・新野城'); heading.id = 'free-xinye-heading'; heading.tabIndex = -1;
+  const heading = text('h2','自由模式・'+stage.title); heading.id = 'free-xinye-heading'; heading.tabIndex = -1;
   const row = document.createElement('header'), turn = text('p','');
   const leaveButton = button('返回自由模式',()=>leave());
   row.append(heading,turn,leaveButton);
   const panel = document.createElement('div'); panel.className = 'free-xinye-message';
   const dialog = text('p',''); dialog.setAttribute('role','status');
   const next = button('下一句',advanceMessage);
-  const confirmResult=button('確認戰果',()=>{
-    if(confirmed) return;
-    confirmed=play.result.accept();
-    if(!confirmed) return;
-    draw();
-    leaveButton.focus({preventScroll:true});
+  const confirmResult=button(typeof play.saveReward==='function'?'領取獎勵並儲存':'確認戰果',async ()=>{
+    if(confirmed||savingReward||!play.result.canAccept())return;
+    if(typeof play.saveReward==='function') {
+      savingReward=true; leaveButton.disabled=true; draw();
+      try { rewardStatus=await play.saveReward(); }
+      catch(error){ console.warn('Free Mode reward: '+stage.context,error);rewardStatus='failed'; }
+      savingReward=false; leaveButton.disabled=false;
+    } else {
+      confirmed=play.result.accept();
+    }
+    if(alive){draw();leaveButton.focus({preventScroll:true});}
   });
   panel.append(dialog,next,confirmResult);
   const viewport = document.createElement('div'); viewport.className = 'map-scroll free-xinye-scroll';
-  viewport.setAttribute('role','region'); viewport.setAttribute('aria-label','可捲動的新野城戰場'); viewport.tabIndex=0;
+  viewport.setAttribute('role','region'); viewport.setAttribute('aria-label','可捲動嘅'+stage.title+'戰場'); viewport.tabIndex=0;
   const board = document.createElement('div'); board.className='free-xinye-grid';
   board.style.setProperty('--free-cols',width);
-  board.style.backgroundImage = 'url("' + new URL('../'+xinyeFreeStage.fieldAsset,import.meta.url).href + '")';
+  board.style.backgroundImage = 'url("' + new URL('../'+stage.fieldAsset,import.meta.url).href + '")';
   const details=text('p',''); details.id='free-xinye-unit';
   const actionLog=text('p',''); actionLog.id='free-xinye-action'; actionLog.setAttribute('aria-live','polite');
   const controls=document.createElement('div'); controls.className = 'free-xinye-controls';
@@ -51,7 +61,7 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   let alive=true, running=false, frame=0, target=null, preview=null, shown=null, page=0, itemMenu=false;
   const recent=[];
-  let confirmed=null, spriteFor=()=>null;
+  let confirmed=null, spriteFor=()=>null, savingReward=false, rewardStatus=null;
 
   function command(input) {
     if(!alive||fault.hidden===false) return;
@@ -61,12 +71,12 @@ export function createXinyeBattleView({play, leave, music}) {
   function stopWithError(error,action) {
     cancelAnimationFrame(frame); frame=0;
     controls.replaceChildren(); board.inert=true; next.disabled=true;
-    confirmResult.hidden=true; fault.hidden=false; fault.textContent='新野城未能繼續，請返回。原存檔未有改動。';
-    console.warn('Free Xinye: context 6:0:0, local donor, action '+action,error);
+    confirmResult.hidden=true; fault.hidden=false; fault.textContent=stage.title+'未能繼續，請返回。原存檔未有改動。';
+    console.warn('Free Mode: context '+stage.context+', local donor, action '+action,error);
   }
   function pages(effect) {
     if(effect.type==='dialogue'||effect.type==='message_panel'){
-      if(Number.isInteger(effect.value_u16)) return (xinyeText(effect.value_u16) ?? []).map(p=>(p.nameJa ? p.nameJa.replaceAll('関','關')+'：' : '')+p.text);
+      if(Number.isInteger(effect.value_u16)) return (localText(effect.value_u16) ?? []).map(p=>(p.nameJa ? p.nameJa.replaceAll('関','關')+'：' : '')+p.text);
       if(effect.textKey==='turn_limit_retreat') return ['已達回合上限。'];
       if(effect.textKey==='protagonist_defeat') return ['諸葛亮敗走。'];
     }
@@ -142,11 +152,16 @@ export function createXinyeBattleView({play, leave, music}) {
     else{shown=null;page=0;}
     const settled=s.phase==='settled'&&!fx, ready=s.phase==='player'&&!fx;
     panel.hidden=!shown&&!settled; next.hidden=!shown;
-    confirmResult.hidden=!settled||!play.result.canAccept();
+    confirmResult.hidden=!settled||!play.result.canAccept()||savingReward; 
     if(shown) dialog.textContent=shown.pages[page];
     else if(settled) dialog.textContent=s.terminal==='victory'
-      ? (confirmed?'已確認新野城勝利。':'新野城勝利。')+'用咗 '+s.settlement.rawTurns+
-        ' 回合，今局獲得 '+(s.settlement.currency-initial.currency)+' 金。局內獎勵唔會轉入主線存檔。'
+      ? (confirmed?'已確認'+stage.title+'勝利。':stage.title+'勝利。')+'用咗 '+s.settlement.rawTurns+
+        ' 回合，今局獲得 '+(s.settlement.currency-initial.currency)+' 金。'+
+        (typeof play.saveReward!=='function'?'局內獎勵唔會轉入主線存檔。':
+         savingReward?'正在儲存獎勵…':rewardStatus==='written'||rewardStatus==='unchanged'?'獎勵已寫入你揀選嘅故事存檔。':
+         rewardStatus==='changed'?'故事存檔已變更，今局冇覆寫。':
+         rewardStatus==='unconfirmed'?'未能確認儲存結果，請返回標題檢查該格。':
+         rewardStatus?'未能儲存獎勵，請返回標題檢查存檔。':'撳「領取獎勵並儲存」寫返所選故事存檔。')
       : '敗北。原存檔未有改動。';
     turn.textContent='第 '+s.round+'／'+s.turnLimit+' 回合・'+(ready?'我軍':settled?'戰鬥結束':'處理戰鬥事件');
     music?.(s.currentBgmId);
@@ -218,10 +233,10 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   return Object.freeze({root,start(){
     draw();schedule();heading.focus({preventScroll:true});
-    void loadXinyeSpriteManifest().then(resolver=>{
+    void (isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
       if(!alive||!fault.hidden)return;
       spriteFor=resolver;draw();
-    });
+    }).catch(error=>console.warn('Free Mode '+stage.context+' sprite fallback',error));
     const leader=initial.units[0].position;
     viewport.scrollLeft=leader.x*36-72; viewport.scrollTop=leader.y*36-72;
   },destroy(){alive=false;play.result.revoke();cancelAnimationFrame(frame);root.remove();}});

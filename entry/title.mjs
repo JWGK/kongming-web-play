@@ -3,7 +3,7 @@ const menuLabels = {
   resume: '從中斷處繼續', records: '讀取記錄', new: '從頭開始', delete: '刪除記錄',
   biographies: '武將列傳', free: '自由模式', bonus: '通關特典', start: '立即開始遊戲', 'long-prologue': '觀看序章'
 };
-const stageNames = {boot: '啟動', title: '標題畫面', titleSecret: '輸入特典秘技', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式・新野城', bonusSlots: '通關特典'};
+const stageNames = {boot: '啟動', title: '標題畫面', titleSecret: '輸入特典秘技', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式', bonusSlots: '通關特典'};
 
 function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', align = 'center', role = '', image} = {}) {
   const el = document.createElement(image ? 'img' : 'span');
@@ -176,7 +176,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots' || stage === 'bonusSlots');
     options.replaceChildren();
     if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用嘅通關記錄。' : '冇合資格嘅通關記錄。'; prompt.hidden = false; }
-    if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線新野或襄陽戰後手動記錄。自由模式唔會改動主線存檔。'; prompt.hidden = false; }
+    if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線手動記錄，再揀關卡。'; prompt.hidden = false; }
     if (stage === 'title' || stage === 'titleSecret') {
       const control = (label, action) => {
         const button = document.createElement('button');
@@ -345,7 +345,8 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     const panel = document.createElement('fieldset');
     panel.id = 'free-xinye-preparation';
     const legend = document.createElement('legend');
-    legend.textContent = '新野城・選將';
+    const stageLabel=preparation.title??'新野城';
+    legend.textContent = stageLabel+'・選將';
     const count = document.createElement('p'), result = document.createElement('p');
     result.setAttribute('role', 'status');
     panel.append(legend, count);
@@ -404,13 +405,13 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       const active = () => current() && panel.isConnected && !document.hidden && !freeBattle;
       if (!active()) return;
       for (const el of panel.querySelectorAll('button')) el.disabled = true;
-      result.textContent = '正在載入新野城…';
+      result.textContent = '正在載入'+stageLabel+'…';
       sound?.unlock();
       let view = null;
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
         const [{createXinyeBattleView}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.119-rng-off'), preparation.openTactical(ids, seed)
+          import('../free-mode/xinye-view.mjs?v=0.73.128-free-yizhou'), preparation.openTactical(ids, seed)
         ]);
         if (!active()) { if (panel.isConnected) refreshVisible(); return; }
         view = createXinyeBattleView({play,leave:closeFreeBattle,music:id=>sound?.selectFreeBgm(id)});
@@ -424,9 +425,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
         else view?.destroy();
         if (active()) {
           for (const el of panel.querySelectorAll('button')) el.disabled = false;
-          update(); result.textContent = '未能開啟新野城，原存檔未有改動。';
+          update(); result.textContent = '未能開啟'+stageLabel+'，原存檔未有改動。';
         }
-        console.warn('Free Xinye: 6:0:0 local donor, confirm deployment',failure);
+        console.warn('Free Mode '+(preparation.context??'6:0:0')+' confirm deployment',failure);
       }
     });
     deployBattle.dataset.freeLaunch = '1';
@@ -435,27 +436,50 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     update();
     panel.querySelector('button')?.focus({preventScroll:true});
   }
-  async function inspectFreeSlot(row) {
+  function showFreeStageChoices(row) {
+    ++freeRevision;
+    options.querySelector('#free-stage-choices')?.remove();
+    options.querySelector('#free-xinye-preparation')?.remove();
+    prompt.hidden = false;
+    prompt.textContent = '第 ' + row.slot + ' 格：揀選自由模式關卡。';
+    const field=document.createElement('fieldset');
+    field.id='free-stage-choices';
+    const legend=document.createElement('legend');
+    legend.textContent='自由模式關卡';
+    field.append(legend);
+    for(const [stageId,label] of [[0,'新野城'],[1,'益州']]) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      button.onclick=()=>{if(field.isConnected)void inspectFreeSlot(row,stageId,label);};
+      field.append(button);
+    }
+    options.append(field);
+    field.querySelector('button')?.focus({preventScroll:true});
+  }
+  async function inspectFreeSlot(row,stageId,label) {
     const revision = ++freeRevision, raw = row.record.raw;
     const slot = row.slot;
     const current = () => !disposed && stage === 'freeSlots' && freeRevision === revision &&
       readSlot(slot).raw === raw;
-    if (!current()) return;
+    if (!current()) { refreshVisible(); return; }
     options.querySelector('#free-xinye-preparation')?.remove();
     prompt.hidden = false;
     prompt.textContent = '正在核對第 ' + slot + ' 格記錄…';
     try {
-      const result = await freeInspect(raw);
+      const result = await freeInspect(raw,stageId,slot);
       if (!current()) return;
+      const formatHint=stageId===1?'益州平定戰後':'新野或襄陽戰後';
       const messages = {
-        ready: '已驗證：新野城已解鎖。請選擇出陣武將。',
+        ready: '已驗證：'+label+'已解鎖。請選擇出陣武將。',
         invalid: '未能驗證：記錄內容或來源不符。原存檔未有改動。',
-        unsupported: '未能驗證：暫不支援呢種記錄。請選新野或襄陽戰後嘅手動記錄。',
-        locked: '記錄已驗證，但未解鎖新野城。',
-        unconfirmed: '記錄已驗證，但未有資料確認新野城已解鎖。',
+        unsupported: label+'暫未支援呢種記錄。請選'+formatHint+'嘅手動記錄。',
+        checkpoint: '呢個存檔位置暫未支援獎勵寫回，未有更改記錄。',
+        locked: '記錄已驗證，但未解鎖'+label+'。',
+        unconfirmed: '記錄已驗證，但未有資料確認'+label+'已解鎖。',
         roster: '記錄已驗證，但此版本未支援隊伍內部分武將、兵種或裝備。',
       };
-      prompt.textContent = '第 ' + slot + ' 格' + (messages[result.status] ?? messages.invalid);
+      prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid);
       if (result.status === 'ready') showFreePreparation(result.preparation, current);
     } catch {
       if (current()) prompt.textContent = '暫未能核對記錄，請再試。';
@@ -471,7 +495,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       else if (id === 'resume') void start({kind:'resume',expectedRaw:suspend.raw});
       else setStage({records:'loadSlots',delete:'deleteSlots',new:'newGame'}[id]);
     } else if (stage === 'newGame') void start({kind:id === 'start' ? 'new' : 'prologue'});
-    else if (row.slot && stage === 'freeSlots') void inspectFreeSlot(row);
+    else if (row.slot && stage === 'freeSlots') showFreeStageChoices(row);
     else if (row.slot) void start({kind:stage === 'deleteSlots' ? 'delete' : 'load',slot:row.slot,expectedRaw:row.record.raw});
   }
   function goBack() {

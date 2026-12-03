@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.127-secret-screen';
+import {mountTitle} from './title.mjs?v=0.73.128-free-yizhou';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 import {createTitleRecords} from './title-records.mjs?v=0.73.126-title-bonus';
 
@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.125-historical-still', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.128-free-yizhou', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -36,7 +36,10 @@ async function prepareTitle() {
     const data = await response.json();
     const records = createTitleRecords(window);
     sound = createTitleAudio(document);
-    const freeInspect = async raw => (await loadRuntime()).inspectFreeXinyeSlot07340(raw);
+    const freeInspect = async (raw, stageId, slot) => {
+      const runtime=await loadRuntime();
+      return stageId===1?runtime.inspectFreeYizhouSlot(raw,slot):runtime.inspectFreeXinyeSlot07340(raw);
+    };
     await mountTitle({data, ...records, sound, freeInspect, async launch(action, releaseTitle) {
       const description = {
         resume: '正在從中斷處繼續',
