@@ -1,3 +1,4 @@
+import {createSanjiangFreeScenarioInventory} from '../free-mode/sanjiang-scenario.mjs';
 import {createYangpingFreeScenarioInventory} from '../free-mode/yangping-scenario.mjs';
 import {createYizhouFreeScenarioInventory} from '../free-mode/yizhou-scenario.mjs';
 import {createXinyeFreeScenarioInventory} from '../free-mode/xinye-scenario.mjs';
@@ -116,8 +117,8 @@ export function createScenarioEventInterpreter(inventory){
   const campaign=inventory?.purpose==='normalized_campaign_battle_scenario',normalized=campaign||inventory?.purpose==='normalized_first_battle_scenario',profile=campaign?REVIEWED_CAMPAIGN_SCENARIOS[inventory.contextId]:BOWANG_BLOCKS[inventory?.block_index];
   if(campaign)guard(profile?.blockIndex===inventory.block_index,'campaign_scenario_context');
   const freeYizhou=campaign&&inventory.contextId==='6:0:1';
-  const freeXinye=campaign&&['6:0:0','6:0:1','6:0:2'].includes(inventory.contextId);
-  if(freeXinye)guard(same(inventory,inventory.contextId==='6:0:2'?createYangpingFreeScenarioInventory():freeYizhou?createYizhouFreeScenarioInventory():createXinyeFreeScenarioInventory()),'free_xinye_source_inventory');
+  const freeXinye=campaign&&['6:0:0','6:0:1','6:0:2','6:0:3'].includes(inventory.contextId);
+  if(freeXinye)guard(same(inventory,inventory.contextId==='6:0:3'?createSanjiangFreeScenarioInventory():inventory.contextId==='6:0:2'?createYangpingFreeScenarioInventory():freeYizhou?createYizhouFreeScenarioInventory():createXinyeFreeScenarioInventory()),'free_xinye_source_inventory');
   guard((normalized||inventory?.purpose==='private_first_battle_scenario_bytecode')&&inventory.schema_version==='1.0.0'&&
     inventory.source_rom?.sha256===ROM&&profile&&inventory.block_sha256===profile.hash&&
     (normalized||(inventory.block_start===profile.start&&inventory.block_end===profile.end)),'scenario_inventory');
