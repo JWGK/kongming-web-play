@@ -44844,6 +44844,17 @@ function __kmPlainStockManualDisplayR22(raw){
       }));
     },
     onBattleChange: Pv,
+    retryExactLateVictory141(state) {
+      const session=u.session;
+      if(!isExactLateVictory141(state,session)||session.state!==state||session.paused||
+         Le||ot||ue||Ce||Te!==null||u.inspect().confirmationOpen||_e||pendingHistoricalVictories.has(state)||
+         (un&&!un.nativeNotification))return false;
+      if(un?.nativeNotification){un=null;$r++;sa||jr();}
+      const finish={33:V0,35:R4,36:W0}[state.currentMapIndex];
+      if(typeof finish!=="function")return false;
+      finish(state,session.sessionIdentity,session.epoch);
+      return true;
+    },
     onJichengCapacityRecovered() {
       (Zi = null, _e = !1, Ne = null, Se++, Qr(), nt !== null && (ce(nt), nt = null), he = null, Re = !0, fr(), u.session.state === null && ["jicheng", "qishan", "xiping"].includes(A.chapterId) && (ue = !0, $e = !0, Ce = !1, j("entry-shell").hidden = !1, u.setEntryActive(!0), Cn(), jt = !0, j("entry-error").hidden = !1, j("entry-error").textContent = "\u6B64\u64CD\u4F5C\u8D85\u51FA\u8A18\u9304\u5BB9\u91CF\uFF0C\u5DF2\u8FD4\u56DE\u51FA\u9663\u524D\u7684\u539F\u4F5C\u9078\u9805\u3002\u5DF2\u5132\u5B58\u8A18\u9304\u6C92\u6709\u8B8A\u66F4\u3002"));
     },
@@ -58445,6 +58456,41 @@ ${Jn}`
     return ["battle_result", "phase_start"].includes(We.type) ? xp(240, Ze) : Ze.isCurrent();
   }
   n(mu, "present");
+  let lateVictoryWatcher141 = null;
+  const resultRetry141=me("late-victory-retry-continue"), resultStatus141=me("late-victory-retry-status");
+  function watchLateVictory141(state) {
+    if(!resultRetry141||!resultStatus141)return;
+    if($t||cn||pt.paused||!isExactLateVictory141(state,pt)){
+      lateVictoryWatcher141=null;
+      resultRetry141.hidden=resultStatus141.hidden=true;
+      return;
+    }
+    const identity=pt.sessionIdentity,epoch=pt.epoch;
+    if(lateVictoryWatcher141?.state===state&&lateVictoryWatcher141.identity===identity&&lateVictoryWatcher141.epoch===epoch)return;
+    const token={state,identity,epoch};
+    lateVictoryWatcher141=token;
+    resultRetry141.hidden=resultStatus141.hidden=true;
+    const current=()=>lateVictoryWatcher141===token&&!$t&&!cn&&pt.state===state&&pt.sessionIdentity===identity&&pt.epoch===epoch&&
+      !pt.paused&&isExactLateVictory141(state,pt);
+    token.current=current;
+    // Normal settlement always hands off immediately. Only a confirmed, still
+    // visible result gets one recovery attempt, never a second award.
+    setTimeout(()=>{
+      if(!current())return;
+      Le?.retryExactLateVictory141?.(state);
+      setTimeout(()=>{
+        if(!current()||(state.currentMapIndex===33&&map33ResultRefusal134.has(state)))return;
+        resultStatus141.textContent="戰果已確認。如果未有自動接續，可以重試顯示戰後劇情。";
+        resultRetry141.hidden=resultStatus141.hidden=false;
+      },1200);
+    },1200);
+  }
+  resultRetry141?.addEventListener("click",()=>{
+    const ticket=lateVictoryWatcher141;
+    if(!ticket?.current()||resultRetry141.hidden)return;
+    if(Le?.retryExactLateVictory141?.(ticket.state)===false&&ticket.current())
+      resultStatus141.textContent="未能接續戰後劇情（LATE-CONT）。戰果仍在，原有存檔未有改動。";
+  });
   let gr = vet({
     session: pt,
     present: presentB5OrImperialN22,
@@ -58857,6 +58903,7 @@ ${Jn}`
     for (let yr of ["game-suspend", "map-suspend"]) (me(yr).setAttribute("title", imperialSuspendReasonN20 ?? "\u4FDD\u5B58\u4E2D\u65B7\u8A18\u9304"), me(yr).setAttribute("aria-label", imperialSuspendReasonN20 ? "\u4E2D\u65B7\uFF1A" + imperialSuspendReasonN20 : "\u4E2D\u65B7"));
     let rn = pt.inspectSave();
     (me("game-load").disabled = Le ? !0 : !rn.valid, me("game-new").disabled = Ct || Lr() !== null, me("game-save").disabled = Le ? !0 : !We, me("game-pause").disabled = !We || $t || cn || Lr() !== null, me("game-pause").textContent = pt.paused ? "\u518D\u958B" : "\u4E00\u6642\u505C\u6B62", me("game-lobby").hidden = !!We || !!Le, me("battle-workspace").hidden = $t || !We?.boardVisible, me("game-result").hidden = $t || !We?.settlement);
+    watchLateVictory141(We);
     const map33ResultButton132 = e.getElementById("map33-result-continue"), map33ResultStatus132 = e.getElementById("map33-result-status");
     const isMap33Result132 = !$t && pt.qishanMap33SessionActive && isMap33Finished132(We);
     if (map33ResultButton132) {
@@ -73009,6 +73056,21 @@ function queueIndependentVictory139(receipt,current,open) {
     try { Promise.resolve(open()).catch(error=>console.warn("Late story publication refused",error)); }
     catch(error){console.warn("Late story publication refused",error);}
   });
+}
+// Check the committed receipt before offering a retry. The normal owner still
+// validates, and consumes, the result. A failed/uncertain publish is never replayed.
+function isExactLateVictory141(state,session) {
+  if(state?.currentMapIndex===33)return session.qishanMap33SessionActive===true&&
+    session.qishanMap33NeedsPublicationRecovery!==true&&isMap33Finished132(state);
+  if(lateVictoryRoute139(state,session)!=="direct")return false;
+  if(state.currentMapIndex===35)return true; // exact block, record and command checked by route139 
+  if(state.rulesVersion!=="chapter4-wuzhang-engine-1")return false;
+  const id=state.campaignContextId,kind=state.sourceBattleExit.kind;
+  if(!["4:3:13","4:3:16"].includes(id)||!["next-block-consumed","terminal-ff-consumed"].includes(kind))return false;
+  const exact=kk(id,kind),exit=state.sourceBattleExit,c=exit.sourceCursor,n=exit.pendingNextContext;
+  return c?.root===4&&c.section===3&&c.block===exact.sourceCursor.block&&c.record===exact.sourceCursor.record&&
+    c.commandIndex===exact.sourceCursor.commandIndex&&n?.root===4&&n.section===3&&n.block===exact.pendingNextContext.block&&
+    exit.narrativeOutcome===exact.narrativeOutcome&&exit.strategyBlock===exact.strategyBlock;
 }
 // UI-only eligibility. The existing per-route handlers independently consume
 // and validate the actual native completion receipt before publishing anything.

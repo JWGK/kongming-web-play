@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=0.73.113-map32-battle-art">
   <script type="module">
     try {
-      await import('./entry/start.mjs?v=0.73.140-free-chencang-qishan');
+      await import('./entry/start.mjs?v=0.73.141-late-victory-resume');
     } catch (error) {
       const begin = document.getElementById('entry-begin');
       document.getElementById('entry-loading-status').textContent = '標題畫面未能載入，請再試。';
@@ -29,7 +29,7 @@ body.title-hydrating #battle-view,body.title-hydrating #save-transfer{display:no
   <a class="skip-link" href="#battle-view">前往遊戲畫面</a>
   <header class="site-header">
     <div class="brand"><span class="seal" aria-hidden="true">孔明</span><span>三國志孔明傳<small>瀏覽器版・開發試作</small></span></div>
-    <span class="version">開發版 <strong>0.73.140</strong></span>
+    <span class="version">開發版 <strong>0.73.141</strong></span>
   </header>
   <main>
     <h1 class="sr-only">三國志孔明傳</h1>
@@ -57,7 +57,7 @@ body.title-hydrating #battle-view,body.title-hydrating #save-transfer{display:no
       <section id="game-scene" class="game-scene" aria-label="對話與演出" hidden><img id="scene-image" class="scene-source-image" width="240" height="160" alt="原作行軍場景" hidden><h3 id="scene-heading" hidden>升級！</h3><div class="scene-identity"><img id="scene-portrait" width="64" height="64" alt="" hidden><strong id="scene-speaker"></strong><span id="scene-counter"></span></div><p id="scene-text"></p><p id="scene-announcement" class="sr-only" role="status" aria-live="polite"></p><button id="scene-next" type="button">下一步</button></section>
       <section id="game-source-choice" class="game-confirmation source-choice" aria-labelledby="source-choice-heading" hidden><h3 id="source-choice-heading" tabindex="-1">請選擇</h3><div id="source-choice-options"></div></section>
       <section id="game-source-confirmation" class="game-confirmation source-confirmation" aria-labelledby="source-confirmation-text" hidden><div class="scene-identity"><img id="source-confirmation-portrait" width="64" height="64" alt="" hidden><strong id="source-confirmation-speaker"></strong></div><p id="source-confirmation-text"></p><div id="source-confirmation-options"></div></section>
-      <div id="game-result" class="game-result" role="status" hidden><p class="eyebrow">戰鬥結束</p><h3 id="game-result-title"></h3><p id="game-result-summary"></p><button id="map33-result-continue" type="button" hidden style="min-height:44px">繼續戰後劇情</button><p id="map33-result-status" role="alert" hidden></p></div>
+      <div id="game-result" class="game-result" role="status" hidden><p class="eyebrow">戰鬥結束</p><h3 id="game-result-title"></h3><p id="game-result-summary"></p><button id="map33-result-continue" type="button" hidden style="min-height:44px">繼續戰後劇情</button><p id="map33-result-status" role="alert" hidden></p><button id="late-victory-retry-continue" type="button" hidden style="min-height:44px">繼續戰後劇情</button><p id="late-victory-retry-status" role="status" hidden></p></div>
       <div id="battle-workspace" class="battle-workspace" hidden>
         <section class="map-panel" aria-labelledby="map-heading">
           <div class="map-tools"><h3 id="map-heading">戰場 <span>15 × 24</span></h3><div class="zoom-controls"><button type="button" id="zoom-out" aria-label="縮小地圖">−</button><output id="zoom-value" aria-label="格子大小">44px</output><button type="button" id="zoom-in" aria-label="放大地圖">＋</button></div></div>
