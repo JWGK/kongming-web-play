@@ -1,4 +1,4 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.90-wei-river-towns';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.142-town-use-replay';
 
 const chapter='chapter5-changan-source';
 const context=Object.freeze({root:5,section:0,block:1});
