@@ -1,5 +1,6 @@
 // Detached reducer-to-host receipt. This grants no access to the story save.
 const profile = Object.freeze({
+  '6:0:9':Object.freeze({kind:'local-three-kingdoms-victory-exit',id:'free-three-kingdoms-6:0:9',rules:'free-three-kingdoms-leg-2-engine-1',record:33,experience:150}),
   '6:0:8':Object.freeze({kind:'local-changan-victory-exit',id:'free-changan-6:0:8',rules:'free-changan-leg-two-engine-1',record:17,experience:130}),
   '6:0:7':Object.freeze({kind:'local-wuzhang-victory-exit',id:'free-wuzhang-6:0:7',rules:'free-wuzhang-engine-1',record:9,experience:120}),
   '6:0:6':Object.freeze({kind:'local-chencang-qishan-victory-exit',id:'free-chencang-qishan-6:0:6',rules:'free-chencang-qishan-engine-1',record:11,experience:110}),
@@ -35,7 +36,7 @@ function create(contextId,{inspect}={}) {
     const state=inspect();
     if(!ready(state,contextId,p))return null;
     const {activeSlots,rawTurns,currency}=state.settlement;
-    const allySlots=contextId==='6:0:8'?state.units.slice(0,15).filter(u=>u.definitionIndex!==null).map(u=>u.slotIndex):activeSlots.filter(i=>i<15);
+    const allySlots=['6:0:8','6:0:9'].includes(contextId)?state.units.slice(0,15).filter(u=>u.definitionIndex!==null).map(u=>u.slotIndex):activeSlots.filter(i=>i<15);
     const allies=allySlots.map(i=>{
       const u=state.units[i];
       return {slotIndex:i,definitionIndex:u.definitionIndex,level:u.level,experience:u.experience,
@@ -63,3 +64,5 @@ export const createWuzhangResultClaim=options=>create('6:0:7',options);
 export const createChencangQishanResultClaim=options=>create('6:0:6',options);
 
 export const createChanganResultClaim=options=>create('6:0:8',options);
+
+export const createThreeKingdomsResultClaim=options=>create('6:0:9',options);
