@@ -176,17 +176,17 @@ const __ordinaryRecordV31 = createCampaignBattleRecords({
   compress: text => { F$(); return oB(text).wire; }, expand: wire => { F$(); return iB(wire).text; }
 });
 import {configureImperialB6Battle as configureImperialB6BattleN23} from "./imperial-baidi/battle.mjs?v=0.73.119-rng-off";
-import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.145-free-wuzhang";
+import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
 let __b6StockWnN23=null,__b6ColdWnN23=null;
 const __b6WnActionN23=new WeakMap(),__b6WnRawByOwnerN23=new WeakMap();
 
 let __b5StockWnN22=null,__b5ColdWnN22=null;
 const __b5WnActionN22=new WeakMap(),__b5WnRawByOwnerN22=new WeakMap();
 import {configureImperialB5Battle as configureImperialB5BattleN22} from "./imperial-yangping/battle.mjs?v=0.73.119-rng-off";
-import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.145-free-wuzhang";
+import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
 const __b5SessionTicketsN22=new WeakMap(),__b5VictoryPortsN22=new WeakMap();
 const __b6SessionTicketsN23=new WeakMap(),__b6VictoryPortsN23=new WeakMap();
-import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.145-free-wuzhang";
+import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.119-rng-off";
 let imperialRetirementN21=null;
 import {changanRewardMarks,applyChanganRewardMark,makeChanganRewardRecord} from "./free-mode/wuzhang-changan-journal.mjs";
@@ -6553,7 +6553,7 @@ return fWe.add(de),Object.freeze(de)}var RW,fWe,ul,xm,Xhe,ci,pWe,bw,Jf,ete,jW=Me
   createHistoricalTitlePort as __kmHistoricalTitlePortN20,
   createHistoricalCommonBonusRenderer as __kmHistoricalBonusRendererN20,
   captureHistoricalTitlePresentation as __kmHistoricalTitleCaptureN20
- } from "./wuzhang-historical/runtime.mjs?v=0.73.145-free-wuzhang";
+ } from "./wuzhang-historical/runtime.mjs?v=0.73.146-wugong-aftermath";
  const __kmHistoricalPacketN20=new WeakMap();
  const __kmHistoryFactoryN20=new WeakMap();
  const __kmHistoricalRouterW41=new WeakMap();
@@ -44867,7 +44867,7 @@ function __kmPlainStockManualDisplayR22(raw){
          Le||ot||ue||Ce||Te!==null||u.inspect().confirmationOpen||_e||pendingHistoricalVictories.has(state)||
          (un&&!un.nativeNotification))return false;
       if(un?.nativeNotification){un=null;$r++;sa||jr();}
-      const finish={33:V0,35:R4,36:W0}[state.currentMapIndex];
+      const finish={33:V0,35:R4,36:W0,38:US}[state.currentMapIndex];
       if(typeof finish!=="function")return false;
       finish(state,session.sessionIdentity,session.epoch);
       return true;
@@ -73110,6 +73110,13 @@ function isExactLateVictory141(state,session) {
   if(state?.currentMapIndex===33)return session.qishanMap33SessionActive===true&&
     session.qishanMap33NeedsPublicationRecovery!==true&&isMap33Finished132(state);
   if(lateVictoryRoute139(state,session)!=="direct")return false;
+  if(state.currentMapIndex===38){
+    if(state.rulesVersion!=="chapter5-wugong-engine-1"||!["5:0:6","5:0:7"].includes(state.campaignContextId))return false;
+    const exact=Ok(state.campaignContextId),exit=state.sourceBattleExit,c=exit.sourceCursor,n=exit.pendingNextContext;
+    return exit.kind===exact.kind&&exit.strategyBlock===exact.strategyBlock&&exit.narrativeOutcome===exact.narrativeOutcome&&
+      c?.root===5&&c.section===0&&c.block===exact.sourceCursor.block&&c.record===11&&c.commandIndex===10&&
+      n?.root===5&&n.section===0&&n.block===8;
+  }
   if(state.currentMapIndex===35)return true; // exact block, record and command checked by route139 
   if(state.rulesVersion!=="chapter4-wuzhang-engine-1")return false;
   const id=state.campaignContextId,kind=state.sourceBattleExit.kind;
@@ -73949,7 +73956,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
   let campaign,prepareReward,fixedActor=null;
   if(wire?.slice(0,550).includes("KONGMING-WUZHANG-HISTORICAL-POST-MANUAL/1\n")){
-    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.145-free-wuzhang");
+    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.146-wugong-aftermath");
     let frame,selected;
     try{frame=qr(wire);selected=await readFreeWuzhangHistorical(frame.innerText,frame);}
     catch(error){console.warn("Free 五丈原 historical record:",error?.message);return status("invalid");}
@@ -73966,7 +73973,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   } else if(wire?.slice(0,550).includes("KONGMING-CH4-IMPERIAL-YANGPING-ORDINARY/1\n")){
     const frame=qr(wire);
     const [{createFreeWuzhangImperialReader},options]=await Promise.all([
-      import("./imperial-yangping/story.mjs?v=0.73.145-free-wuzhang"),loadFreeImperialReadOnly()]);
+      import("./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath"),loadFreeImperialReadOnly()]);
     const read=createFreeWuzhangImperialReader(options);
     let selected;
     try{selected=read(frame);}catch(error){console.warn("Free 五丈原 imperial record:",error?.message);return status("invalid");}
