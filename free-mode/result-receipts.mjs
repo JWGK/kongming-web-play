@@ -1,5 +1,6 @@
 // Detached reducer-to-host receipt. This grants no access to the story save.
 const profile = Object.freeze({
+  '6:0:7':Object.freeze({kind:'local-wuzhang-victory-exit',id:'free-wuzhang-6:0:7',rules:'free-wuzhang-engine-1',record:9,experience:120}),
   '6:0:6':Object.freeze({kind:'local-chencang-qishan-victory-exit',id:'free-chencang-qishan-6:0:6',rules:'free-chencang-qishan-engine-1',record:11,experience:110}),
   '6:0:5':Object.freeze({kind:'local-jieting-victory-exit',id:'free-jieting-6:0:5',rules:'free-jieting-engine-1',record:9,experience:100}),
   '6:0:4':Object.freeze({kind:'local-nanman-total-victory-exit',id:'free-nanman-total-6:0:4',rules:'free-nanman-total-engine-1',record:14,experience:90}),
@@ -56,4 +57,5 @@ export const createNanmanTotalResultClaim=options=>create('6:0:4',options);
 
 export const createJietingResultClaim=options=>create('6:0:5',options);
 
+export const createWuzhangResultClaim=options=>create('6:0:7',options);
 export const createChencangQishanResultClaim=options=>create('6:0:6',options);
