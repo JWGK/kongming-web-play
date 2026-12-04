@@ -20,12 +20,14 @@ export function createDetachedTownSession(open, options, city) {
   };
   function fork(serialized=null) {
     const operations=[], requests=[], routes=[];
+    let live=false;
     const engine=open({...options,
-      observeOperation:action=>operations.push(action),
-      request:request=>requests.push(structuredClone(request)),
-      route:(event,carry)=>{routes.push({event,carry:structuredClone(carry)});return true;},
+      observeOperation:action=>{if(live)operations.push(action);},
+      request:request=>{if(live)requests.push(structuredClone(request));},
+      route:(event,carry)=>{if(live)routes.push({event,carry:structuredClone(carry)});return true;},
     });
     if(serialized!==null)engine.restore(serialized);
+    live=true;
     return {engine,operations,requests,routes};
   }
   function finish(engine) {
