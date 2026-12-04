@@ -176,17 +176,17 @@ const __ordinaryRecordV31 = createCampaignBattleRecords({
   compress: text => { F$(); return oB(text).wire; }, expand: wire => { F$(); return iB(wire).text; }
 });
 import {configureImperialB6Battle as configureImperialB6BattleN23} from "./imperial-baidi/battle.mjs?v=0.73.119-rng-off";
-import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
+import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
 let __b6StockWnN23=null,__b6ColdWnN23=null;
 const __b6WnActionN23=new WeakMap(),__b6WnRawByOwnerN23=new WeakMap();
 
 let __b5StockWnN22=null,__b5ColdWnN22=null;
 const __b5WnActionN22=new WeakMap(),__b5WnRawByOwnerN22=new WeakMap();
 import {configureImperialB5Battle as configureImperialB5BattleN22} from "./imperial-yangping/battle.mjs?v=0.73.119-rng-off";
-import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
+import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
 const __b5SessionTicketsN22=new WeakMap(),__b5VictoryPortsN22=new WeakMap();
 const __b6SessionTicketsN23=new WeakMap(),__b6VictoryPortsN23=new WeakMap();
-import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath";
+import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.119-rng-off";
 let imperialRetirementN21=null;
 import {changanRewardMarks,applyChanganRewardMark,makeChanganRewardRecord} from "./free-mode/wuzhang-changan-journal.mjs";
@@ -6553,7 +6553,7 @@ return fWe.add(de),Object.freeze(de)}var RW,fWe,ul,xm,Xhe,ci,pWe,bw,Jf,ete,jW=Me
   createHistoricalTitlePort as __kmHistoricalTitlePortN20,
   createHistoricalCommonBonusRenderer as __kmHistoricalBonusRendererN20,
   captureHistoricalTitlePresentation as __kmHistoricalTitleCaptureN20
- } from "./wuzhang-historical/runtime.mjs?v=0.73.146-wugong-aftermath";
+ } from "./wuzhang-historical/runtime.mjs?v=0.73.147-late-aftermath";
  const __kmHistoricalPacketN20=new WeakMap();
  const __kmHistoryFactoryN20=new WeakMap();
  const __kmHistoricalRouterW41=new WeakMap();
@@ -32753,7 +32753,7 @@ function zZe({imperialB6BattleBootN23=null,imperialB5BattleBootN22=null,imperial
         ...at,
         completionObservation: Ve,
         completionUIAdmission: pe
-      })), _?.pause?.(!1), Cn());
+      })), _?.pause?.(!1), Cn(), queueLateFrontier139());
     } catch (at) {
       let mt = o0(), _t = Yn(at), Gt = Ve ? IQe(Ve) : null;
       if (Le || !An(mt, o0())) return;
@@ -35032,7 +35032,7 @@ function __baidiPostCurrentW24(){return __kmBaidiPostW24(__baidiCurrentW24());}
         ...at,
         completionObservation: Ve,
         completionUIAdmission: pe
-      })), _?.pause?.(!1), Cn());
+      })), _?.pause?.(!1), Cn(), queueLateFrontier139());
     } catch (at) {
       let mt = bl(), _t = Yn(at), Gt = Ve ? vQe(Ve) : null;
       if (Le || !An(mt, bl())) return;
@@ -35066,7 +35066,7 @@ function __baidiPostCurrentW24(){return __kmBaidiPostW24(__baidiCurrentW24());}
         ...at,
         completionObservation: Ve,
         completionUIAdmission: pe
-      })), _?.pause?.(!1), Cn());
+      })), _?.pause?.(!1), Cn(), queueLateFrontier139());
     } catch (at) {
       let mt = f0(), _t = Yn(at), Gt = Ve ? CQe(Ve) : null;
       if (Le || !An(mt, f0())) return;
@@ -35100,7 +35100,7 @@ function __baidiPostCurrentW24(){return __kmBaidiPostW24(__baidiCurrentW24());}
         ...at,
         completionObservation: Ve,
         completionUIAdmission: pe
-      })), _?.pause?.(!1), Cn());
+      })), _?.pause?.(!1), Cn(), queueLateFrontier139());
     } catch (at) {
       let mt = Oh(), _t = Yn(at), Gt = Ve ? BQe(Ve) : null;
       if (Le || !An(mt, Oh())) return;
@@ -44255,10 +44255,17 @@ function __kmPlainStockManualDisplayR22(raw){
       "chapter4-wuzhang":["4:3:14:0:0",Fe,gt],
       "chapter5-changan":["5:0:4:0:0",ge,Lt],
       "chapter5-wugong":["5:0:8:0:0",X,Pt],
+      "chapter5-changan-siege":["5:0:13:0:0",Cg,O5],
+      "chapter5-chengdu-defense":["5:0:18:0:0",E5,$l],
+      "chapter5-baxi":[["5:1:8:0:0",Ip,yf],["5:1:12:0:0",Ip,yf],["5:1:14:0:0",Ip,yf]],
+      "chapter5-jianning":[["5:1:5:0:0",gu,Pa],["5:1:14:0:0",gu,Pa]],
     };
     const session=u.session, identity=session.sessionIdentity, epoch=session.epoch,
-      revision=A.revision, routerEpoch=A.ownershipEpoch, view=A.view, route=routes[A.chapterId];
-    if(!route||session.state!==null||view.sourceCursor?.join(":")!==route[0]||lateFrontierPending139.has(view))return;
+      revision=A.revision, routerEpoch=A.ownershipEpoch, view=A.view, entry=routes[A.chapterId];
+    if(!entry||session.state!==null||lateFrontierPending139.has(view))return;
+    const cursor=view.sourceCursor?.join(":");
+    const route=Array.isArray(entry[0])?entry.find(row=>row[0]===cursor):entry;
+    if(!route||cursor!==route[0])return;
     lateFrontierPending139.add(view);
     queueMicrotask(()=>{
       lateFrontierPending139.delete(view);
@@ -44866,6 +44873,12 @@ function __kmPlainStockManualDisplayR22(raw){
       if(!isExactLateVictory141(state,session)||session.state!==state||session.paused||
          Le||ot||ue||Ce||Te!==null||u.inspect().confirmationOpen||_e||pendingHistoricalVictories.has(state)||
          (un&&!un.nativeNotification))return false;
+      if(state.currentMapIndex>=39&&state.currentMapIndex<=45){
+        // Keep the canonical media gate on Map45 and the Baidi→Jiangling
+        // path. Its ticket blocks a duplicate retry while media is in flight.
+        queueLateVictory139(state);
+        return true;
+      }
       if(un?.nativeNotification){un=null;$r++;sa||jr();}
       const finish={33:V0,35:R4,36:W0,38:US}[state.currentMapIndex];
       if(typeof finish!=="function")return false;
@@ -73109,7 +73122,11 @@ function queueIndependentVictory139(receipt,current,open) {
 function isExactLateVictory141(state,session) {
   if(state?.currentMapIndex===33)return session.qishanMap33SessionActive===true&&
     session.qishanMap33NeedsPublicationRecovery!==true&&isMap33Finished132(state);
-  if(lateVictoryRoute139(state,session)!=="direct")return false;
+  const route=lateVictoryRoute139(state,session);
+  if(!route)return false;
+  if(state.currentMapIndex>=39 && state.currentMapIndex<=45)
+    return hasExactPostWugongReceipt147(state,session);
+  if(route!=="direct")return false;
   if(state.currentMapIndex===38){
     if(state.rulesVersion!=="chapter5-wugong-engine-1"||!["5:0:6","5:0:7"].includes(state.campaignContextId))return false;
     const exact=Ok(state.campaignContextId),exit=state.sourceBattleExit,c=exit.sourceCursor,n=exit.pendingNextContext;
@@ -73125,6 +73142,26 @@ function isExactLateVictory141(state,session) {
   return c?.root===4&&c.section===3&&c.block===exact.sourceCursor.block&&c.record===exact.sourceCursor.record&&
     c.commandIndex===exact.sourceCursor.commandIndex&&n?.root===4&&n.section===3&&n.block===exact.pendingNextContext.block&&
     exit.narrativeOutcome===exact.narrativeOutcome&&exit.strategyBlock===exact.strategyBlock;
+}
+// Reuse the native receipt constructors, not a map number or a visible
+// victory card alone. The callback below still commits via the original owner.
+function hasExactPostWugongReceipt147(state,session){
+  const id=state.campaignContextId;
+  let exact;
+  switch(state.currentMapIndex){
+    case 39: if(id==="5:0:12")exact=bq(id); break;
+    case 40: if(id==="5:1:7")exact=jk(id); break;
+    case 41: if(id==="5:1:10"||id==="5:1:11")exact=T7(id); break;
+    case 42: if(id==="5:1:13")exact=B_(id); break;
+    case 43: if(id==="5:0:17")exact=eD(id); break;
+    case 44: if(id==="5:1:3"||id==="5:1:4")exact=_x(id); break;
+    case 45:
+      if(id==="5:2:1" && (__kmBaidiNativeW24(state) ? session.chapter5BaxiSessionActive===true &&
+          session.chapter5JianningSessionActive!==true : session.chapter5JianningSessionActive===true))
+        exact=__kmMap45CoreW03.chapter5SecondChanganCompletionReceipt(id);
+      break;
+  }
+  return !!exact&&JSON.stringify(exact)===JSON.stringify(state.sourceBattleExit);
 }
 // UI-only eligibility. The existing per-route handlers independently consume
 // and validate the actual native completion receipt before publishing anything.
@@ -73956,7 +73993,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
   let campaign,prepareReward,fixedActor=null;
   if(wire?.slice(0,550).includes("KONGMING-WUZHANG-HISTORICAL-POST-MANUAL/1\n")){
-    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.146-wugong-aftermath");
+    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.147-late-aftermath");
     let frame,selected;
     try{frame=qr(wire);selected=await readFreeWuzhangHistorical(frame.innerText,frame);}
     catch(error){console.warn("Free 五丈原 historical record:",error?.message);return status("invalid");}
@@ -73973,7 +74010,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   } else if(wire?.slice(0,550).includes("KONGMING-CH4-IMPERIAL-YANGPING-ORDINARY/1\n")){
     const frame=qr(wire);
     const [{createFreeWuzhangImperialReader},options]=await Promise.all([
-      import("./imperial-yangping/story.mjs?v=0.73.146-wugong-aftermath"),loadFreeImperialReadOnly()]);
+      import("./imperial-yangping/story.mjs?v=0.73.147-late-aftermath"),loadFreeImperialReadOnly()]);
     const read=createFreeWuzhangImperialReader(options);
     let selected;
     try{selected=read(frame);}catch(error){console.warn("Free 五丈原 imperial record:",error?.message);return status("invalid");}
