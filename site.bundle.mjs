@@ -176,17 +176,17 @@ const __ordinaryRecordV31 = createCampaignBattleRecords({
   compress: text => { F$(); return oB(text).wire; }, expand: wire => { F$(); return iB(wire).text; }
 });
 import {configureImperialB6Battle as configureImperialB6BattleN23} from "./imperial-baidi/battle.mjs?v=0.73.119-rng-off";
-import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
+import {WEI as __imperialBaidiTrialN23} from "./imperial-yangping/story.mjs?v=0.73.148-free-changan";
 let __b6StockWnN23=null,__b6ColdWnN23=null;
 const __b6WnActionN23=new WeakMap(),__b6WnRawByOwnerN23=new WeakMap();
 
 let __b5StockWnN22=null,__b5ColdWnN22=null;
 const __b5WnActionN22=new WeakMap(),__b5WnRawByOwnerN22=new WeakMap();
 import {configureImperialB5Battle as configureImperialB5BattleN22} from "./imperial-yangping/battle.mjs?v=0.73.119-rng-off";
-import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
+import {TRIAL as __imperialYangpingTrialN22} from "./imperial-yangping/story.mjs?v=0.73.148-free-changan";
 const __b5SessionTicketsN22=new WeakMap(),__b5VictoryPortsN22=new WeakMap();
 const __b6SessionTicketsN23=new WeakMap(),__b6VictoryPortsN23=new WeakMap();
-import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.147-late-aftermath";
+import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,createImperialAftermathAppWithYangping as createImperialAftermathWithYangpingN22,PALACE as __imperialYangpingPalaceN22} from "./imperial-yangping/story.mjs?v=0.73.148-free-changan";
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.119-rng-off";
 let imperialRetirementN21=null;
 import {changanRewardMarks,applyChanganRewardMark,makeChanganRewardRecord} from "./free-mode/wuzhang-changan-journal.mjs";
@@ -6553,7 +6553,7 @@ return fWe.add(de),Object.freeze(de)}var RW,fWe,ul,xm,Xhe,ci,pWe,bw,Jf,ete,jW=Me
   createHistoricalTitlePort as __kmHistoricalTitlePortN20,
   createHistoricalCommonBonusRenderer as __kmHistoricalBonusRendererN20,
   captureHistoricalTitlePresentation as __kmHistoricalTitleCaptureN20
- } from "./wuzhang-historical/runtime.mjs?v=0.73.147-late-aftermath";
+ } from "./wuzhang-historical/runtime.mjs?v=0.73.148-free-changan";
  const __kmHistoricalPacketN20=new WeakMap();
  const __kmHistoryFactoryN20=new WeakMap();
  const __kmHistoricalRouterW41=new WeakMap();
@@ -61953,6 +61953,25 @@ ${Jn}`
         id: "chapter5-baidi-wei-coup"
       }] : []]), _.set("chapter5-baidi-jiangling-return", createChapterLocaleScope([Nt.locale, ...Nt.councilFor ? [Nt.councilFor("5:1:10").locale] : [], ...Nt.coupFor ? [Nt.coupFor("5:1:10").locale] : []])));
     }
+    const freeSecondChanganBindings=new Map();
+    const readFreeSecondChanganOwner=family=>{
+      if(!["jianning","baidi"].includes(family))throw new RangeError("Exact Map45 owner family");
+      if(!freeSecondChanganBindings.has(family)){
+        const options={...K.inheritedOptions,nativeDefinitionCatalog:h};
+        const task=Promise.resolve().then(async()=>{
+          const handle=family==="baidi"
+            ?await __kmMap45OwnerStageW14.captureFromBaidi({tables:$e.baidiMap42Runtime.identity.tables,inheritedOptions:options})
+            :__kmMap45OwnerStageW14.captureFromJiangling({battle:Te.jianglingBattle,inheritedOptions:options});
+          const codec=__kmMap45PostW07.createSecondChanganReturnManualCodec({
+            family,createJsonBudget:Mn,validateSettings:ln,validateCampaign:__kmMap45OwnerStageW14.manualCampaignValidator(handle,family)
+          });
+          return Object.freeze({codec,validationData:state=>__kmMap45OwnerStageW14.freeValidationData(handle,state)});
+        }).catch(error=>{freeSecondChanganBindings.delete(family);throw error;});
+        freeSecondChanganBindings.set(family,task);
+      }
+      return freeSecondChanganBindings.get(family);
+    };
+    if(freeChanganProbe==="free-second-changan")return readFreeSecondChanganOwner;
     let Ln = $e?.baidiMap42Runtime?.identity.tables, Zn = Ln ? bC({
       rules: Ln.statsRules,
       entityTemplates: Ln.catalog.sourceInitialEntityTemplates
@@ -62679,6 +62698,7 @@ ${Jn}`
       ui: Xn,
       entryHost: Wi,
       freeImperialOptions:readFreeImperialOptions,
+      freeSecondChanganOwner:readFreeSecondChanganOwner,
       engine: na,
       restoreBattle: Ed,
       chapters: Object.freeze([...b]),
@@ -67547,7 +67567,12 @@ const __kmMap45OwnerStageW14=(()=>{
   return {...clone(c),sourceContext:{root:5,section:2,block:1},targetContext:{root:5,section:2,block:1},records:clone(state.records),unlockedRecords:clone(state.unlockedRecords),rngState:state.rngState,lifespan:n.lifespan,decisions:clone(n.decisions),persistentState:clone(n.persistentState),campaignEntityOverrides:clone(n.campaignEntityOverrides),sceneFlagBytes:clone(n.sceneFlagBytes),nativeRecordState:clone(n.nativeRecordState),sourceCampaignByte33:n.sourceCampaignByte33,sourceCampaignWord16:n.sourceCampaignWord16,...(Object.hasOwn(n,'sourceSparseEntityControls')?{sourceSparseEntityControls:clone(n.sourceSparseEntityControls)}:{})};
  }
  function createNativeEngine(runtime,validateCampaign){need(issued.has(runtime),'Genuine captured Map45 runtime');return R.createChapter5SecondChanganCampaignBattleEngine({...issued.get(runtime),validateChapter5SecondChanganCampaign:validateCampaign});}
- return Object.freeze({createNativeEngine,capture,captureFromBaidi,captureFromJiangling,manualCampaignValidator,isRuntime,apply,active,canPrepare,canEnter,campaign});
+ function freeValidationData(handle,persistentState){
+  need(issued.has(handle),'Captured Map45 Free validation tables');
+  const options=issued.get(handle);
+  return Pp(u$({...options,section2Catalog:options.chapter5SecondChanganCatalog}),persistentState);
+ }
+ return Object.freeze({createNativeEngine,capture,captureFromBaidi,captureFromJiangling,manualCampaignValidator,freeValidationData,isRuntime,apply,active,canPrepare,canEnter,campaign});
 })();
 
 function __isMap45BaidiOrigin(value) {
@@ -73216,7 +73241,7 @@ async function prepareCampaignLocale() {
   Lye(catalogs, {onMissing: value => console.warn("Missing zh-Hant display text:", value)});
 }
 async function loadCampaignFromTitle(audio, onProgress) {
-  await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise].map(p=>Promise.resolve(p).catch(()=>{})));
+  await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise].map(p=>Promise.resolve(p).catch(()=>{})));
   await prepareCampaignLocale();
   await Ngt(audio, onProgress);
   if (!Bgt) throw new Error("Campaign did not finish initialization");
@@ -73993,7 +74018,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
   let campaign,prepareReward,fixedActor=null;
   if(wire?.slice(0,550).includes("KONGMING-WUZHANG-HISTORICAL-POST-MANUAL/1\n")){
-    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.147-late-aftermath");
+    const {readFreeWuzhangHistorical}=await import("./wuzhang-historical/runtime.mjs?v=0.73.148-free-changan");
     let frame,selected;
     try{frame=qr(wire);selected=await readFreeWuzhangHistorical(frame.innerText,frame);}
     catch(error){console.warn("Free 五丈原 historical record:",error?.message);return status("invalid");}
@@ -74010,7 +74035,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   } else if(wire?.slice(0,550).includes("KONGMING-CH4-IMPERIAL-YANGPING-ORDINARY/1\n")){
     const frame=qr(wire);
     const [{createFreeWuzhangImperialReader},options]=await Promise.all([
-      import("./imperial-yangping/story.mjs?v=0.73.147-late-aftermath"),loadFreeImperialReadOnly()]);
+      import("./imperial-yangping/story.mjs?v=0.73.148-free-changan"),loadFreeImperialReadOnly()]);
     const read=createFreeWuzhangImperialReader(options);
     let selected;
     try{selected=read(frame);}catch(error){console.warn("Free 五丈原 imperial record:",error?.message);return status("invalid");}
@@ -74082,4 +74107,71 @@ export async function inspectFreeWuzhangSlot(raw,slot){
       }});
     }
   })});
+}
+
+// Free 長安 reads only the owning post-Map45 ordinary contract and never
+// starts or mounts a story game to validate a save at the title screen.
+let freeSecondChanganReadOnlyPromise=null;
+function loadFreeSecondChanganReadOnly(){
+ if(campaignLoading)return campaignLoading.then(game=>game.freeSecondChanganOwner);
+ if(!freeSecondChanganReadOnlyPromise){
+  const earlier=[freeChanganReadOnlyPromise,freeImperialReadOnlyPromise];
+  freeSecondChanganReadOnlyPromise=Promise.all(earlier.map(p=>Promise.resolve(p).catch(()=>{}))).then(prepareCampaignLocale)
+   .then(()=>Ngt(null,()=>{},"free-second-changan")).catch(error=>{freeSecondChanganReadOnlyPromise=null;throw error;});
+ }
+ return freeSecondChanganReadOnlyPromise;
+}
+export async function inspectFreeSecondChanganSlot(raw,slot){
+ const status=s=>Object.freeze({status:s});
+ if(typeof raw!=="string"||!raw.length||raw.length>2000550||!Number.isInteger(slot)||slot<1||slot>5)return status("invalid");
+ YR();$C();
+ const [{changanManualMagic,readChanganFreeDonor},{createCampaignStorage},{createFreeRewardWriter},{createChanganPreparation},{projectXinyeDonor}]=await Promise.all([
+   import("./free-mode/changan-free-manual-transport.mjs"),import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs"),
+   import("./free-mode/changan-free.mjs"),import("./free-mode/xinye-donor.mjs")]);
+ const key="kongming-first-battle.slot.v1."+slot;
+ const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
+ if(!wire?.slice(0,550).includes(changanManualMagic))return status("checkpoint");
+ let chosen,frame,binding;
+ try{
+   frame=qr(wire);
+   if(!frame.wrapped||frame.channel!=="manual"||!frame.innerText?.startsWith(changanManualMagic))return status("invalid");
+   const read=await loadFreeSecondChanganReadOnly();
+   binding=await read(__baidiPostFrameW19(frame.innerText)?"baidi":"jianning");
+   chosen=readChanganFreeDonor(frame,binding.codec);
+ }catch(error){console.warn("Free 長安 record rejected:",error?.message);return status("invalid");}
+ if(chosen.status!=="unlocked")return status(chosen.status);
+ const donor=chosen.campaign.persistentState;
+ const tables=await loadFreeWuzhangTables();
+ let prep,roster,reviewed;
+ try{
+   reviewed=binding.validationData(donor);
+   const party=donor.party.filter(p=>[0,6].includes(p.entityControlClass));
+   ({roster}=projectXinyeDonor({persistentState:{...donor,party},reviewed}));
+   prep=createChanganPreparation({base:tables.base,party:roster,statsRules:reviewed.statsRules,movementProfiles:reviewed.movementProfiles});
+ }catch(error){if(error instanceof RangeError){console.warn("Free 長安 roster rejected:",error?.message);return status("roster");}throw error;}
+ const present=id=>{
+  const actor=roster.find(member=>member.definitionIndex===id);
+  return Object.freeze({definitionIndex:id,name:actor.nameJa.replaceAll("関","關"),level:actor.level});
+ };
+ const required=prep.spec.requiredDefinitions;
+ return Object.freeze({status:"ready",preparation:Object.freeze({
+  title:"長安",context:"6:0:8",required:Object.freeze(required.map(present)),
+  optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),capacity:prep.spec.capacity,deploy:prep.deploy,
+  async openTactical(ids,seed){
+   const play=prep.openTactical(ids,{seed,strategyRules:tables.strategyRules,cacheStatsRules:reviewed.statsRules,persistentState:donor});
+   return Object.freeze({...play,async saveReward(){
+    if(window.localStorage.getItem(key)!==raw)return "changed";
+    const receipt=play.result.accept();
+    if(!receipt)return "spent";
+    const inner=chosen.makeReward(receipt,[...required,...ids]);
+    const reward=frameFreeJietingManual(frame,inner),nextFrame=qr(reward);
+    const admitted=readChanganFreeDonor(nextFrame,binding.codec);
+    if(admitted.status!=="unlocked"||frame.turns!==nextFrame.turns||
+       frame.totalTurns!==nextFrame.totalTurns||frame.runCycle!==nextFrame.runCycle||
+       frame.channel!==nextFrame.channel)throw new RangeError("Free 長安 reward altered story record identity");
+    return createFreeRewardWriter({storage:window.localStorage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
+      validateSuccessor:(old,next)=>old===wire&&next===reward}).write(reward);
+   }});
+  }
+ })});
 }

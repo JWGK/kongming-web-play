@@ -123,13 +123,83 @@ export function createFreeWuzhangTacticalCandidate(options={}){
    data.scenario?.contextId==='6:0:7','free_wuzhang_tactical_context');
  return createTacticalEngine(options);
 }
-function createTacticalEngine({data,strategyRules,adapters={}}={}){
+const freeChanganIssuedFrontiers=new WeakSet();
+export function createFreeChanganLegOneCandidate(options={}){
+ const {data}=options;
+ guard(data?.nextBattleContext?.contextId==='6:0:8'&&data.nextBattleContext.leg===1&&data.nextBattleContext.activeGroupStart===2&&
+  data.rulesVersion==='free-changan-leg-one-engine-1'&&data.scenario?.contextId==='6:0:8','free_changan_leg_one_context');
+ const engine=createTacticalEngine(options);
+ return Object.freeze({...engine,newGame(input={}){
+  guard(input.strategyContextIndex===undefined||input.strategyContextIndex===0,'free_changan_initial_strategy_context');
+  return engine.newGame({...input,strategyContextIndex:0});
+ },reduce(input,command){
+  const out=engine.reduce(input,command);
+  if(out.phase==='settled'&&out.freeChanganHandoff&&!out.pendingEffects.length)
+   freeChanganIssuedFrontiers.add(out);
+  return out;
+ }});
+
+}
+export function createFreeChanganLegTwoCandidate(options={}){
+ const {data,previous}=options;
+ guard(data?.nextBattleContext?.contextId==='6:0:8'&&data.nextBattleContext.leg===2&&data.nextBattleContext.activeGroupStart===11&&
+  data.rulesVersion==='free-changan-leg-two-engine-1'&&data.scenario?.contextId==='6:0:8'&&
+  freeChanganIssuedFrontiers.has(previous)&&previous.phase==='settled'&&!previous.pendingEffects.length&&
+  previous.freeChanganHandoff?.toRecord===9,'free_changan_leg_two_frontier');
+ const engine=createTacticalEngine({...options,freeChanganPrevious:previous});
+ freeChanganIssuedFrontiers.delete(previous);
+ return Object.freeze({...engine,newGame(input={}){
+  guard(input.strategyContextIndex===undefined||input.strategyContextIndex===previous.strategyContextIndex,'free_changan_carried_strategy_context');
+  return engine.newGame({...input,strategyContextIndex:previous.strategyContextIndex});
+ }});
+}
+const sameFreeChanganSelection=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function positionFreeChanganSurvivors(data,selection,previousUnits){
+ // Native 46F1C/46864 rebuilds the enemy slots first, then relocates
+ // prior active allied slots into fixed and successive placeholder cells.
+ const enemiesOnly={...data,variant:{...data.variant,friendlyRows:[]},playerDefinitionPool:[]};
+ const {units}=constructVariantUnits(enemiesOnly,[]);
+ const movement=createBattleMovement(data),{width,height,terrain}=data.board;
+ const rows=data.variant.friendlyRows;
+ const available=rows.filter(r=>r.definition===1024);
+ const expected=variantRosterDefinitions(data,selection).slice(0,15);
+ for(let i=0;i<15;i++){
+  const prior=clone(previousUnits[i]);guard(prior.definitionIndex===expected[i],'free_changan_original_slot');
+  if(prior.definitionIndex===null)continue;
+  delete prior.lastFieldPosition;
+  prior.position=null;
+  units[i]=prior;
+  if(prior.state15!==2)continue; // Original 482F2 only makes surviving active slots available.
+  const row=rows.find(r=>r.definition===prior.definitionIndex)??available.shift();
+  guard(row,'free_changan_second_leg_spawn_row');
+  prior.state15=1;
+  const occ=occupancyOf(data.board,units);
+  function find(x,y,left){
+   if(x<0||x>=width||y<0||y>=height)return null;
+   const id=y*width+x;
+   if(occ[id]===255&&movement.terrainCost(prior,terrain[id])!==255)return {x,y};
+   if(left)for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
+    const result=find(x+dx,y+dy,left-1);if(result)return result;
+   }
+   return null;
+  }
+  const pos=find(row.x,row.y,5);guard(pos,'free_changan_second_leg_spawn_position');
+  prior.state15=2;prior.position=pos;
+  prior.facing18=row.direction_source===1?1:3;
+  prior.flags16=(prior.flags16&59&~16)|(prior.facing18===1?16:0);
+  prior.statusCounter27=0;
+  prior.control17=[0,6].includes(prior.entityControlClass)?7:1;
+ }
+ return units;
+}
+function createTacticalEngine({data,strategyRules,adapters={},freeChanganPrevious=null}={}){
  guard(data?.purpose==='private_first_battle_state_rules','battle_state_data');
- const next=data.nextBattleContext??null,freeYizhou=next?.contextId==='6:0:1',freeYangping=next?.contextId==='6:0:2',freeSanjiang=next?.contextId==='6:0:3',freeNanmanTotal=next?.contextId==='6:0:4',freeJieting=next?.contextId==='6:0:5',freeChencangQishan=next?.contextId==='6:0:6',freeWuzhang=next?.contextId==='6:0:7',freeXinye=freeWuzhang||freeChencangQishan||freeYizhou||freeYangping||freeSanjiang||freeNanmanTotal||freeJieting||next?.contextId==='6:0:0',map2=next?.contextId==='0:2:4',map3=next?.contextId==='0:2:6',map4=next?.contextId==='1:0:3',map5=next?.contextId==='1:1:3',map8=['2:0:4','2:0:5'].includes(next?.contextId),map9=next?.contextId==='2:0:11',maps10And11=['2:1:2','2:1:5'].includes(next?.contextId),map12=['2:2:1','2:2:2'].includes(next?.contextId),map13=['2:2:6','2:2:7'].includes(next?.contextId),map14=['2:2:11','2:2:12'].includes(next?.contextId),map15=['2:3:1','2:3:2'].includes(next?.contextId),map16=['2:3:5','2:3:6'].includes(next?.contextId),map17=next?.contextId==='2:3:9',map18=next?.contextId==='2:3:12',map19=next?.contextId==='3:0:2',map20=next?.contextId==='3:0:5',fengming=['3:1:3','3:1:4'].includes(next?.contextId),nananTianshui=['3:1:6','3:1:7','3:1:10','3:1:12'].includes(next?.contextId),jicheng=isJichengContext(next?.contextId),qishan=isQishanContext(next?.contextId),xiping=isXipingContext(next?.contextId),jieting=isJietingContext(next?.contextId),chencang=isChencangContext(next?.contextId),secondChencang=isSecondChencangContext(next?.contextId),pursuit=isQishanPursuitContext(next?.contextId),dispute=isQishanDisputeContext(next?.contextId),map33=isQishanMap33Context(next?.contextId),hulugu=isChapter4HuluguContext(next?.contextId),wuzhang=isChapter4WuzhangContext(next?.contextId),changan=isChapter5ChanganContext(next?.contextId),wugong=isChapter5WugongContext(next?.contextId),changanSiege=isChapter5ChanganSiegeContext(next?.contextId),jianning=isChapter5JianningContext(next?.contextId),baxi=isChapter5BaxiContext(next?.contextId),chengduDefense=isChapter5ChengduDefenseContext(next?.contextId),postQishan=isChapter4PostQishanContext(next?.contextId),hanzhongRetreat=isHanzhongRetreatContext(next?.contextId),nativeLifespan=fengming||nananTianshui||jicheng||qishan||xiping||jieting||hanzhongRetreat||chencang||secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan,physicalProfile=(secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan)?'second-chencang':chencang?'chencang':hanzhongRetreat?'hanzhong-retreat':jieting?'jieting':xiping?'xiping':qishan?'qishan':jicheng?'jicheng':nananTianshui?'nanan-tianshui':fengming?'fengming':map20?'panshegu':map19?'taohuashui':map18?'mandu':null,section2=next?.contextId?.startsWith('1:2:')||map8||map9||maps10And11||map12||map13||map14||map15||map16||map17||map18||map19||map20||fengming||nananTianshui||jicheng||qishan||xiping||jieting||hanzhongRetreat||chencang||secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan,registryContext=map4||map5||section2,scenarioId=freeWuzhang?'free-wuzhang-6:0:7':freeChencangQishan?'free-chencang-qishan-6:0:6':freeJieting?'free-jieting-6:0:5':freeNanmanTotal?'free-nanman-total-6:0:4':freeSanjiang?'free-sanjiang-6:0:3':freeYangping?'free-yangping-6:0:2':freeYizhou?'free-yizhou-6:0:1':freeXinye?'free-xinye-6:0:0':next?`${map9?'yiling':map8?'maicheng':section2?'section2':map5?'jingnan':map4?'chibi':map3?'changban':map2?'xiangyang':'xinye'}-${next.contextId}`:'bowangpo-map0',activeGroupStart=next?.activeGroupStart??(next?2:3);
- const freeReturnRecord=freeChencangQishan?11:freeNanmanTotal?14:freeSanjiang?10:freeYangping?7:9,freeResultGroup=freeChencangQishan?10:freeNanmanTotal?13:freeSanjiang?9:freeYizhou?8:freeReturnRecord,
+ const next=data.nextBattleContext??null,freeYizhou=next?.contextId==='6:0:1',freeYangping=next?.contextId==='6:0:2',freeSanjiang=next?.contextId==='6:0:3',freeNanmanTotal=next?.contextId==='6:0:4',freeJieting=next?.contextId==='6:0:5',freeChencangQishan=next?.contextId==='6:0:6',freeChangan=next?.contextId==='6:0:8',freeWuzhang=next?.contextId==='6:0:7',freeXinye=freeChangan||freeWuzhang||freeChencangQishan||freeYizhou||freeYangping||freeSanjiang||freeNanmanTotal||freeJieting||next?.contextId==='6:0:0',map2=next?.contextId==='0:2:4',map3=next?.contextId==='0:2:6',map4=next?.contextId==='1:0:3',map5=next?.contextId==='1:1:3',map8=['2:0:4','2:0:5'].includes(next?.contextId),map9=next?.contextId==='2:0:11',maps10And11=['2:1:2','2:1:5'].includes(next?.contextId),map12=['2:2:1','2:2:2'].includes(next?.contextId),map13=['2:2:6','2:2:7'].includes(next?.contextId),map14=['2:2:11','2:2:12'].includes(next?.contextId),map15=['2:3:1','2:3:2'].includes(next?.contextId),map16=['2:3:5','2:3:6'].includes(next?.contextId),map17=next?.contextId==='2:3:9',map18=next?.contextId==='2:3:12',map19=next?.contextId==='3:0:2',map20=next?.contextId==='3:0:5',fengming=['3:1:3','3:1:4'].includes(next?.contextId),nananTianshui=['3:1:6','3:1:7','3:1:10','3:1:12'].includes(next?.contextId),jicheng=isJichengContext(next?.contextId),qishan=isQishanContext(next?.contextId),xiping=isXipingContext(next?.contextId),jieting=isJietingContext(next?.contextId),chencang=isChencangContext(next?.contextId),secondChencang=isSecondChencangContext(next?.contextId),pursuit=isQishanPursuitContext(next?.contextId),dispute=isQishanDisputeContext(next?.contextId),map33=isQishanMap33Context(next?.contextId),hulugu=isChapter4HuluguContext(next?.contextId),wuzhang=isChapter4WuzhangContext(next?.contextId),changan=isChapter5ChanganContext(next?.contextId),wugong=isChapter5WugongContext(next?.contextId),changanSiege=isChapter5ChanganSiegeContext(next?.contextId),jianning=isChapter5JianningContext(next?.contextId),baxi=isChapter5BaxiContext(next?.contextId),chengduDefense=isChapter5ChengduDefenseContext(next?.contextId),postQishan=isChapter4PostQishanContext(next?.contextId),hanzhongRetreat=isHanzhongRetreatContext(next?.contextId),nativeLifespan=fengming||nananTianshui||jicheng||qishan||xiping||jieting||hanzhongRetreat||chencang||secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan,physicalProfile=(secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan)?'second-chencang':chencang?'chencang':hanzhongRetreat?'hanzhong-retreat':jieting?'jieting':xiping?'xiping':qishan?'qishan':jicheng?'jicheng':nananTianshui?'nanan-tianshui':fengming?'fengming':map20?'panshegu':map19?'taohuashui':map18?'mandu':null,section2=next?.contextId?.startsWith('1:2:')||map8||map9||maps10And11||map12||map13||map14||map15||map16||map17||map18||map19||map20||fengming||nananTianshui||jicheng||qishan||xiping||jieting||hanzhongRetreat||chencang||secondChencang||pursuit||dispute||map33||hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan,registryContext=map4||map5||section2,scenarioId=freeChangan?'free-changan-6:0:8':freeWuzhang?'free-wuzhang-6:0:7':freeChencangQishan?'free-chencang-qishan-6:0:6':freeJieting?'free-jieting-6:0:5':freeNanmanTotal?'free-nanman-total-6:0:4':freeSanjiang?'free-sanjiang-6:0:3':freeYangping?'free-yangping-6:0:2':freeYizhou?'free-yizhou-6:0:1':freeXinye?'free-xinye-6:0:0':next?`${map9?'yiling':map8?'maicheng':section2?'section2':map5?'jingnan':map4?'chibi':map3?'changban':map2?'xiangyang':'xinye'}-${next.contextId}`:'bowangpo-map0',activeGroupStart=next?.activeGroupStart??(next?2:3);
+ const freeChanganSecond=freeChangan&&next.leg===2;
+ const freeReturnRecord=freeChangan?17:freeChencangQishan?11:freeNanmanTotal?14:freeSanjiang?10:freeYangping?7:9,freeResultGroup=freeChencangQishan?10:freeNanmanTotal?13:freeSanjiang?9:freeYizhou?8:freeReturnRecord,
   freeWinRecord=freeWuzhang?6:freeChencangQishan?5:freeNanmanTotal?8:freeSanjiang?7:freeYangping?2:freeYizhou?3:4,freeLoseRecord=freeWuzhang?7:freeChencangQishan?6:freeNanmanTotal?9:freeSanjiang?8:freeYangping?5:freeYizhou?4:5;
  const width=data.board.width,height=data.board.height,freshLifespan=nativeLifespan?enterNativeFreshBattle:enterFreshBattle;
- guard(freeWuzhang?width===40&&height===24:freeChencangQishan?width===38&&height===24:freeJieting?width===32&&height===24:freeNanmanTotal?width===30&&height===24:freeSanjiang?width===24&&height===24:freeYangping?width===30&&height===24:hulugu?width===36&&height===24:wuzhang?width===40&&height===24:jianning?width===30&&height===24:baxi?width===38&&height===22:chengduDefense?width===34&&height===24:changanSiege?width===36&&height===24:wugong?width===32&&height===22:changan?width===32&&height===24:postQishan?width===40&&height===18:map33?width===40&&height===24:dispute?width===36&&height===24:pursuit?width===32&&height===24:secondChencang?width===21&&height===24:chencang?width===38&&height===24:hanzhongRetreat?width===40&&height===24:jieting?width===32&&height===24:(qishan||xiping)?width===36&&height===24:jicheng?width===36&&height===20:nananTianshui?width===(next.mapIndex===22?40:26)&&height===24:fengming?width===32&&height===22:map20?width===40&&height===20:map19?width===36&&height===20:map18?width===30&&height===24:map17?width===24&&height===24:map16?width===40&&height===20:map15?width===20&&height===22:map14?width===36&&height===14:map13?width===26&&height===14:map12?width===22&&height===22:maps10And11?({'2:1:2':'30x24','2:1:5':'20x24'})[next.contextId]===`${width}x${height}`:map9?width===40&&height===12:map8?width===32&&height===16:section2?({'1:2:3':'38x22','1:2:5':'27x24','1:2:6':'27x24','1:2:10':'22x22'})[next.contextId]===`${width}x${height}`:map5?width===18&&height===22:map4?width===40&&height===24:map3?width===28&&height===17:map2?width===23&&height===13:freeYizhou?width===27&&height===24:next?width===26&&height===20:width===15&&height===24,'reviewed_battle_geometry');
+ guard(freeChangan?width===38&&height===24:freeWuzhang?width===40&&height===24:freeChencangQishan?width===38&&height===24:freeJieting?width===32&&height===24:freeNanmanTotal?width===30&&height===24:freeSanjiang?width===24&&height===24:freeYangping?width===30&&height===24:hulugu?width===36&&height===24:wuzhang?width===40&&height===24:jianning?width===30&&height===24:baxi?width===38&&height===22:chengduDefense?width===34&&height===24:changanSiege?width===36&&height===24:wugong?width===32&&height===22:changan?width===32&&height===24:postQishan?width===40&&height===18:map33?width===40&&height===24:dispute?width===36&&height===24:pursuit?width===32&&height===24:secondChencang?width===21&&height===24:chencang?width===38&&height===24:hanzhongRetreat?width===40&&height===24:jieting?width===32&&height===24:(qishan||xiping)?width===36&&height===24:jicheng?width===36&&height===20:nananTianshui?width===(next.mapIndex===22?40:26)&&height===24:fengming?width===32&&height===22:map20?width===40&&height===20:map19?width===36&&height===20:map18?width===30&&height===24:map17?width===24&&height===24:map16?width===40&&height===20:map15?width===20&&height===22:map14?width===36&&height===14:map13?width===26&&height===14:map12?width===22&&height===22:maps10And11?({'2:1:2':'30x24','2:1:5':'20x24'})[next.contextId]===`${width}x${height}`:map9?width===40&&height===12:map8?width===32&&height===16:section2?({'1:2:3':'38x22','1:2:5':'27x24','1:2:6':'27x24','1:2:10':'22x22'})[next.contextId]===`${width}x${height}`:map5?width===18&&height===22:map4?width===40&&height===24:map3?width===28&&height===17:map2?width===23&&height===13:freeYizhou?width===27&&height===24:next?width===26&&height===20:width===15&&height===24,'reviewed_battle_geometry');
  if(nananTianshui)validateNananTianshuiRuntimeData(data);if(jicheng)validateJichengRuntimeData(data);if(qishan)validateQishanRuntimeData(data);if(xiping)validateXipingRuntimeData(data);if(jieting)validateJietingRuntimeData(data);if(hanzhongRetreat)validateHanzhongRetreatRuntimeData(data);if(chencang)validateChencangRuntimeData(data);if(secondChencang)validateSecondChencangRuntimeData(data);if(pursuit)validateQishanPursuitRuntimeData(data);if(dispute)validateQishanDisputeRuntimeData(data);if(map33)validateQishanMap33RuntimeData(data);if(hulugu)validateChapter4HuluguRuntimeData(data);if(wuzhang)validateChapter4WuzhangRuntimeData(data);if(jianning)validateChapter5JianningRuntimeData(data);if(baxi)validateChapter5BaxiRuntimeData(data);if(chengduDefense)validateChapter5ChengduDefenseRuntimeData(data);if(changanSiege)validateChapter5ChanganSiegeRuntimeData(data);if(wugong)validateChapter5WugongRuntimeData(data);if(changan)validateChapter5ChanganRuntimeData(data);if(postQishan)validateChapter4PostQishanRuntimeData(data);
  const movement=createBattleMovement(data),vm=createScenarioEventInterpreter(data.scenario);
  const refresh=u=>refreshStats(u,data.statsRules), ai=adapters.ai;
@@ -158,8 +228,10 @@ function createTacticalEngine({data,strategyRules,adapters={}}={}){
   if(!['opening','preparation','round_start','player','events','allied','enemy','result','settled'].includes(s.phase))throw new TypeError('Unknown phase');
   if(![null,'victory','defeat'].includes(s.terminal))throw new TypeError('Unknown outcome');
   if(freeXinye){
-   const expected={contextId:next.contextId,recordIndex:freeWuzhang&&s.terminal==='defeat'?7:freeReturnRecord,returnCode:7,outcome:s.terminal};
-   guard(s.phase==='settled'?s.terminal!==null&&JSON.stringify(s.freeModeExit)===JSON.stringify(expected):s.freeModeExit===undefined,'free_xinye_exit_binding');
+   const expected={contextId:next.contextId,recordIndex:freeChangan?(freeChanganSecond?(s.terminal==='victory'?17:14):5):freeWuzhang&&s.terminal==='defeat'?7:freeReturnRecord,returnCode:7,outcome:s.terminal};
+   if(freeChangan&&!freeChanganSecond&&s.phase==='settled'&&s.terminal==='victory'){
+    guard(s.freeModeExit===undefined&&JSON.stringify(s.freeChanganHandoff)===JSON.stringify({contextId:'6:0:8',fromRecord:8,toRecord:9,returnCode:0})&&s.bonusExperience===0,'free_changan_first_leg_handoff');
+   }else guard(s.freeChanganHandoff===undefined&&(s.phase==='settled'?s.terminal!==null&&JSON.stringify(s.freeModeExit)===JSON.stringify(expected):s.freeModeExit===undefined),'free_xinye_exit_binding');
   }
   if(next?.trackedCampaignSourceFields){validateCampaignByte33(s.sourceCampaignByte33);validateCampaignWord16(s.sourceCampaignWord16Baseline);guard(Array.isArray(s.sourceCampaignWord16Adjustments),'campaign_word16_ledger');let value=s.sourceCampaignWord16Baseline;for(const e of s.sourceCampaignWord16Adjustments){guard(next.allowedCampaignWord16Adds.includes(e.amount)&&Number.isInteger(e.recordIndex),'unreviewed_campaign_word16_add');value=addCampaignWord16(value,e.amount);}guard(value===s.sourceCampaignWord16,'campaign_word16_ledger_mismatch');}
   integer(s.rawTurn,0,255,'rawTurn');integer(s.turnLimit,1,255,'turnLimit');integer(s.weather,0,6,'weather');integer(s.configurationScale,0,2,'configurationScale');integer(s.controlConfigurationByte,0,255,'controlConfigurationByte');integer(s.currency,0,50000,'currency');integer(s.bonusExperience,0,255,'bonusExperience');
@@ -230,9 +302,17 @@ function createTacticalEngine({data,strategyRules,adapters={}}={}){
    const built=constructVariantUnits(data,deploymentSelection);
    s.units=built.units;s.runtimeDeploymentRows=built.rows;s.deploymentSelection=[...deploymentSelection];s.preparationConfirmed=true;
    for(const u of s.units)if(u.definitionIndex!==null&&u.slotIndex<15)u.control17=[0,6].includes(u.entityControlClass)?7:1;
-   s.boardVisible=true;s.currentMapIndex=next.mapIndex;s.currentBgmId=freeJieting?3:freeSanjiang||freeNanmanTotal?5:freeYizhou||freeYangping?7:4;s.scenario.groupStart=vm.openingEntry.group_start;
+   if(freeChanganSecond){
+    guard(sameFreeChanganSelection(deploymentSelection,freeChanganPrevious.deploymentSelection)&&
+      rngState===freeChanganPrevious.rngState,'free_changan_second_leg_locked_roster_rng');
+    s.units=positionFreeChanganSurvivors(data,deploymentSelection,freeChanganPrevious.units);
+    s.currency=freeChanganPrevious.currency;s.warehouseCounts=[...freeChanganPrevious.warehouseCounts];
+    s.discoveryBytes=[...freeChanganPrevious.discoveryBytes];
+    s.scenario.flags=[...freeChanganPrevious.scenario.flags];
+   }
+   s.boardVisible=true;s.currentMapIndex=next.mapIndex;s.currentBgmId=freeChangan?4:freeJieting?3:freeSanjiang||freeNanmanTotal?5:freeYizhou||freeYangping?7:4;s.scenario.groupStart=freeChanganSecond?10:vm.openingEntry.group_start;
    s.scenario.sceneMode=vm.canonicalContext.scene_mode;
-   beginEvent(s,vm.openingEntry.record_index);
+   beginEvent(s,freeChanganSecond?10:vm.openingEntry.record_index);
    return freeze(validate(s));
   }
   if(next){guard(Array.isArray(deploymentSelection)&&deploymentSelection.length===preparationSpec(data).capacity,'confirmed_next_deployment_required');const built=hulugu?constructChapter4HuluguUnmaterialized(data):wuzhang?constructChapter4WuzhangUnmaterialized(data):jianning?constructChapter5JianningUnmaterialized(data,{registry:data.entityTemplates}):baxi?constructChapter5BaxiUnmaterialized(data):chengduDefense?constructChapter5ChengduDefenseUnmaterialized(data):changanSiege?constructChapter5ChanganSiegeUnmaterialized(data):wugong?constructChapter5WugongUnmaterialized(data):changan?constructChapter5ChanganUnmaterialized(data):postQishan?constructChapter4PostQishanUnmaterialized(data):map33?constructQishanMap33Unmaterialized(data):dispute?constructQishanDisputeUnmaterialized(data):pursuit?constructQishanPursuitUnmaterialized(data):constructVariantUnits(data,deploymentSelection);s.deploymentSelection=[...deploymentSelection];s.preparationConfirmed=hulugu||wuzhang||(changan||wugong||changanSiege||jianning||baxi||chengduDefense)||postQishan||map33||dispute||pursuit||!(registryContext&&data.variant.requiresPreparation);s.runtimeDeploymentRows=built.rows;s.units=built.units;s.records=clone(records);s.unlockedRecords=clone(unlockedRecords);s.nativeRecordState=nativeRecordState===undefined?migrateObservedCampaignRecords(records):validateCampaignRecords(nativeRecordState);}
@@ -378,7 +458,7 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
  function facePair(s,actorSlot,targetSlot){const p=battleFacingPair(s.units[actorSlot],s.units[targetSlot],{physicalProfile});s.units[actorSlot]=p.actor;s.units[targetSlot]=p.target;}
  function terminal(s,outcome,reason){s.terminal=outcome;s.terminalReason=reason;s.phase='result';s.selection=null;s.transaction=null;s.tasks=[];emit(s,'battle_result',{outcome,reason});s.tasks.push({type:'settle'});}
  function queueFreeXinyeDefeat(s,reason){
-  guard(s.scenario.groupStart===2&&s.terminal===null,'free_xinye_defeat_group');
+  guard(s.scenario.groupStart===(freeChanganSecond?11:2)&&s.terminal===null,'free_xinye_defeat_group');
   s.phase='events';s.selection=null;s.transaction=null;s.terminalReason=reason;
   s.tasks=[{type:'query_set',queries:[{kind:'defeat'}]}];
  }
@@ -488,7 +568,10 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
       if(u.slotIndex<15){const flag=!!(s.controlConfigurationByte&2),special=[0,6].includes(u.entityControlClass);u.control17=(flag?!special:special)?7:1;}}
      if(map3||registryContext){const last=[...s.units].reverse().find(u=>u.definitionIndex!==null&&u.state15===2);s.deploymentSearchGroup=last?next.movementGroups[last.classIndex]:null;}s.boardVisible=true;if(hulugu){s.huluguBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(wuzhang){s.wuzhangBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(baxi){s.baxiBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(jianning){s.jianningBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(chengduDefense){s.chengduDefenseBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(changanSiege){s.changanSiegeBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(wugong){s.wugongBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(changan){s.changanBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(postQishan){s.postQishanBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(map33){s.map33BoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(dispute){s.disputeBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}if(pursuit){s.pursuitBoardMaterialized=true;s.campaignLifespan=freshLifespan(s.campaignLifespan);}emit(s,'battle_board_loaded',{mapIndex:next?.mapIndex??0});
     }else if(a.value_u16===0x1000&&s.terminal&&!s.settlement)executeTask(s,{type:'settle'});break;}
-   case 0x11:{if(s.boardVisible&&a.battle_byte_02_if_gate_passes===2){s.terminal='victory';s.terminalReason='scenario_result_opcode';s.phase='result';s.tasks=[];emit(s,'battle_result',{outcome:'victory',reason:'scenario_result_opcode',...(jieting?{nativeExit:2,outcomeFlag:jietingCompletionReceipt(next.contextId,s.scenario.flags).outcomeFlag,narrativeOutcome:jietingCompletionReceipt(next.contextId,s.scenario.flags).narrativeOutcome}:{})});}break;}
+   case 0x11:{if(freeChangan&&s.scenario.vm.recordIndex===8){
+     guard(s.phase==='result'&&s.terminal==='victory'&&a.value_u16===0x1000,'free_changan_first_leg_result_mode');
+     break;
+    }if(s.boardVisible&&a.battle_byte_02_if_gate_passes===2){s.terminal='victory';s.terminalReason='scenario_result_opcode';s.phase='result';s.tasks=[];emit(s,'battle_result',{outcome:'victory',reason:'scenario_result_opcode',...(jieting?{nativeExit:2,outcomeFlag:jietingCompletionReceipt(next.contextId,s.scenario.flags).outcomeFlag,narrativeOutcome:jietingCompletionReceipt(next.contextId,s.scenario.flags).narrativeOutcome}:{})});}break;}
    case 0x23:guard(!hulugu,'hulugu_preparation23_already_consumed');guard(!wuzhang,'wuzhang_preparation23_already_consumed');guard(!changan&&!wugong&&!changanSiege&&!jianning&&!baxi&&!chengduDefense,'changan_preparation23_already_consumed');guard(!postQishan,'postQishan_preparation23_already_consumed');guard(!map33,'map33_preparation23_already_consumed');guard(!dispute,'dispute_preparation23_already_consumed');guard(!pursuit,'pursuit_preparation23_already_consumed');guard(data.variant?.requiresPreparation,'unexpected_preparation');s.phase='preparation';emit(s,'deployment_selection');break;
    case 0x06:if((s.scenario.sceneMode&0xf000)===0x2000)emit(s,'scene_presentation_cleanup');break;
    case 0x3b:guard(map9&&a.ignoredArgumentCount===2,'unreviewed_interpreter_yield');emit(s,'interpreter_yield',{sourceCommand:59});break;
@@ -512,7 +595,13 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
    case 0x18:{if(a.mode===0)scriptRemove(s,uByDef(s,a.definition));else for(const u of s.units)if(u.state15===2&&u.position.x>=a.x1&&u.position.x<=a.x2&&u.position.y>=a.y1&&u.position.y<=a.y2&&((u.slotIndex<15?1:0)!==a.side_selector||a.side_selector===2))scriptRemove(s,u);break;}
    case 0x39:{const definition=wugongDuelLevelRecipient(next?.contextId,s.scenario.vm,a);const u=section2?s.campaignEntityRegistry.find(u=>u.definitionIndex===definition):uByDef(s,definition);guard(u,'level_add_unit');const previousLevel=u.level,level=Math.min(a.cap,u.level+a.amount);if(section2){const r=writeCampaignEntity({registry:s.campaignEntityRegistry,units:s.units,definition:definition,field:'level',value:level,rules:data.statsRules});s.campaignEntityRegistry=r.registry;s.units=r.units;}else{u.level=level;Object.assign(u,refresh(u));}const field=uByDef(s,definition);if(level>previousLevel)emit(s,'levelUp',{slotIndex:field?.slotIndex??null,definitionIndex:u.definitionIndex,classIndex:u.classIndex,previousLevel,level,source:'script',cueId:3});break;}
    case 0x2b:{if(next?.trackedCampaignSourceFields&&a.subcommand===2){guard(next.allowedCampaignWord16Adds.includes(a.value_u16),'unreviewed_campaign_word16_add');s.sourceCampaignWord16=addCampaignWord16(s.sourceCampaignWord16,a.value_u16);s.sourceCampaignWord16Adjustments.push({amount:a.value_u16,recordIndex:s.scenario.vm.recordIndex});}else if(section2&&a.subcommand===1){guard(next.allowedLifespanAdjustments.includes(a.value_u16),'unreviewed_lifespan_adjustment');if(s.campaignLifespan!==null)s.campaignLifespan=Math.min(200,s.campaignLifespan+a.value_u16);s.lifespanAdjustments.push({amount:a.value_u16,recordIndex:s.scenario.vm.recordIndex});}else if(section2&&a.subcommand===8){s.nativeRecordState=unlockCampaignRecordSlot(s.nativeRecordState,a.value_u16);}else if(a.subcommand===4)s.currency=Math.min(50000,s.currency+a.value_u16);else if(a.subcommand===5)s.bonusExperience=a.value_u16&255;else if(a.subcommand===7){if(next)s.nativeRecordState=completeCampaignRecord(s.nativeRecordState,a.value_u16);if(!s.unlockedRecords.includes(a.value_u16))s.unlockedRecords.push(a.value_u16);s.records.push({recordId:a.value_u16,...(uByDef(s,0)?{zhugeLevel:uByDef(s,0).level}:{}),elapsedNative:null,elapsedNativeRestored:false});emit(s,'completion_record',{recordId:a.value_u16});}else throw new UnsupportedRuleError('scenario_subcommand');break;}
-   case 0x1b:{const id=a.value_u8;if(freeWuzhang&&id===123){
+   case 0x1b:{const id=a.value_u8;if(freeChangan&&id===126){
+    guard(freeChanganSecond&&s.terminal===null&&!s.units.some(u=>u.slotIndex>=15&&u.state15===2)&&
+      s.scenario.vm.recordIndex===13&&s.scenario.vm.commandIndex===3,'free_changan_final_source_award');
+    const r=acquireScenarioWarehouseItem({itemInstanceId:id,itemInstances:currentItemInstances(s),itemDefinitions:next.cacheItemDefinitions,
+      warehouseCounts:s.warehouseCounts,discoveryBytes:s.discoveryBytes});
+    s.warehouseCounts=r.warehouseCounts;s.discoveryBytes=r.discoveryBytes;emit(s,r.effect.type,r.effect);break;
+   }if(freeWuzhang&&id===123){
     guard(s.terminal===null&&!s.units.some(u=>u.slotIndex>=15&&u.state15===2)&&s.scenario.vm.recordIndex===6&&s.scenario.vm.commandIndex===2,'free_wuzhang_award_cursor');
     const r=acquireScenarioWarehouseItem({itemInstanceId:id,itemInstances:currentItemInstances(s),itemDefinitions:next.cacheItemDefinitions,warehouseCounts:s.warehouseCounts,discoveryBytes:s.discoveryBytes});
     s.warehouseCounts=r.warehouseCounts;s.discoveryBytes=r.discoveryBytes;emit(s,r.effect.type,r.effect);break;
@@ -539,7 +628,12 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
     s.rngState=r.rngState;s.warehouseCounts=r.warehouseCounts;s.discoveryBytes=r.discoveryBytes;
     emit(s,r.effect.type,r.effect);break;
    }if(next){guard((section2?next.allowedItemGrants:map5?[125,185]:map4?[150,184]:map3?[2,147,183]:map2?[146,161]:[124,140]).includes(id),'unreviewed_next_item');const itemInstances=clone(next.itemInstances);for(const u of s.units)for(const i of u.statsSource?.itemInstances??[])if(i.slotId!==255)itemInstances[i.slotId].definitionId=i.definitionId;const r=acquireScenarioWarehouseItem({itemInstanceId:id,itemInstances,itemDefinitions:data.statsRules.itemDefinitions,warehouseCounts:s.warehouseCounts,discoveryBytes:s.discoveryBytes});s.warehouseCounts=r.warehouseCounts;s.discoveryBytes=r.discoveryBytes;emit(s,r.effect.type,r.effect);break;}guard(id===160,'unreviewed_scenario_item_acquisition');s.discoveryBytes[id>>3]|=1<<(id&7);const count=s.warehouseCounts[id],acquired=count<=98;if(acquired)s.warehouseCounts[id]++;emit(s,'warehouse_item',{itemInstanceId:id,definitionId:id,nameJa:data.statsRules.itemDefinitions.find(i=>i.definitionId===id)?.nameJa??null,acquired,quantity:acquired?1:0,previousCount:count,count:s.warehouseCounts[id],destination:'warehouse',reason:acquired?null:'warehouse_full'});break;}
-   case 0x29:{if(freeWuzhang&&s.scenario.vm.recordIndex===7){
+   case 0x29:{if(freeChangan&&s.scenario.vm.recordIndex===(freeChanganSecond?14:5)){
+     guard(s.scenario.vm.commandIndex===3&&s.scenario.groupStart===(freeChanganSecond?11:2)&&s.terminal===null&&
+      ['turn_limit','defeat_definition_removed'].includes(s.terminalReason),'free_changan_first_leg_defeat_return');
+     s.terminal='defeat';s.phase='result';s.tasks=[];emit(s,'battle_result',{outcome:s.terminal,reason:s.terminalReason});
+     break;
+    }if(freeWuzhang&&s.scenario.vm.recordIndex===7){
      guard(s.scenario.vm.commandIndex===3&&s.scenario.groupStart===2&&s.terminal===null&&
       ['turn_limit','defeat_definition_removed'].includes(s.terminalReason),'free_wuzhang_defeat_return');
      s.terminal='defeat';s.phase='result';s.tasks=[];emit(s,'battle_result',{outcome:s.terminal,reason:s.terminalReason});break;
@@ -565,6 +659,31 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
   if(current.status!=='complete')return;
   if(['scene_yield','scene_mode_yield'].includes(current.transition?.kind)){s.scenario.vm=vm.resumeContinuation(current,{resumeState:1});return;}
   s.scenario.vm=null;const task=s.scenario.returnTask;s.scenario.returnTask=null;
+  if(freeChangan&&current.recordIndex===4){
+   guard(current.returnCode===5&&current.groupStart===8&&s.terminal===null&&s.scenario.deathConditions.victoryEnabled&&
+    uByDef(s,96)?.state15!==2,'free_changan_first_leg_victory_authority');
+   s.terminal='victory';s.terminalReason='victory_definition_removed';s.phase='result';s.tasks=[];
+   s.selection=null;s.transaction=null;
+   beginEvent(s,8);return;
+  }
+  if(freeChangan&&current.recordIndex===8){
+   guard(current.returnCode===0&&current.groupStart===9&&s.terminal==='victory'&&s.phase==='result'&&s.bonusExperience===0,
+    'free_changan_exact_second_leg_frontier');
+   s.tasks=[];s.freeChanganHandoff={contextId:'6:0:8',fromRecord:8,toRecord:9,returnCode:0};s.phase='settled';
+   emit(s,'free_changan_leg_one_complete',s.freeChanganHandoff);return;
+  }
+  if(freeChanganSecond&&current.recordIndex===13){
+   guard(current.groupStart===17&&current.returnCode===5&&s.terminal==='victory'&&s.phase==='result'&&s.bonusExperience===130,
+    'free_changan_exact_second_leg_result');
+   s.tasks=[];beginEvent(s,17);return;
+  }
+  if(freeChangan&&current.recordIndex===(freeChanganSecond?14:5)&&current.transition?.kind==='free_mode_return'){
+   guard(current.groupStart===(freeChanganSecond?11:2)&&current.commandIndex===4&&current.returnCode===7&&s.terminal==='defeat'&&s.phase==='result',
+    'free_changan_source_defeat_return');
+   executeTask(s,{type:'settle'});
+   s.freeModeExit={contextId:next.contextId,recordIndex:current.recordIndex,returnCode:7,outcome:s.terminal};
+   emit(s,'free_mode_return',s.freeModeExit);return;
+  }
   if(freeWuzhang&&current.recordIndex===7&&current.transition?.kind==='free_mode_return'){
    guard(current.groupStart===2&&current.commandIndex===4&&current.returnCode===7&&s.terminal==='defeat'&&s.phase==='result','free_wuzhang_exact_defeat_return');
    executeTask(s,{type:'settle'});

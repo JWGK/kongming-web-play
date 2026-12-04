@@ -1,3 +1,6 @@
+import {loadChanganFreeSpriteManifest} from './changan-free-sprites.mjs';
+import {changanFreeText} from './changan-free-locale.mjs';
+import {changanFreeStage} from './changan-free.mjs';
 import {loadWuzhangFreeSpriteManifest} from './wuzhang-free-sprites.mjs';
 import {wuzhangFreeText} from './wuzhang-free-locale.mjs';
 import {wuzhangFreeStage} from './wuzhang-free.mjs';
@@ -35,9 +38,10 @@ const key = ({x,y}) => x + ':' + y;
 
 export function createXinyeBattleView({play, leave, music}) {
   const initial = play.inspect();
+  const isChangan=initial.scenarioId==='free-changan-6:0:8';
   const isWuzhang=initial.scenarioId==='free-wuzhang-6:0:7', isCq=initial.scenarioId==='free-chencang-qishan-6:0:6', isJie=initial.scenarioId==='free-jieting-6:0:5', isYi=initial.scenarioId==='free-yizhou-6:0:1', isYang=initial.scenarioId==='free-yangping-6:0:2',isSan=initial.scenarioId==='free-sanjiang-6:0:3',isNan=initial.scenarioId==='free-nanman-total-6:0:4';
-  if(!isWuzhang&&!isCq&&!isJie&&!isYi&&!isYang&&!isSan&&!isNan&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
-  const stage=isWuzhang?wuzhangFreeStage:isCq?chencangQishanFreeStage:isJie?jietingFreeStage:isNan?nanmanTotalFreeStage:isSan?sanjiangFreeStage:isYang?yangpingFreeStage:isYi?yizhouFreeStage:xinyeFreeStage, localText=isWuzhang?wuzhangFreeText:isCq?chencangQishanFreeText:isJie?jietingFreeText:isNan?nanmanTotalText:isSan?sanjiangText:isYang?yangpingText:isYi?yizhouText:xinyeText;
+  if(!isChangan&&!isWuzhang&&!isCq&&!isJie&&!isYi&&!isYang&&!isSan&&!isNan&&initial.scenarioId!=='free-xinye-6:0:0') throw new TypeError('Unexpected Free Mode battle');
+  const stage=isChangan?changanFreeStage:isWuzhang?wuzhangFreeStage:isCq?chencangQishanFreeStage:isJie?jietingFreeStage:isNan?nanmanTotalFreeStage:isSan?sanjiangFreeStage:isYang?yangpingFreeStage:isYi?yizhouFreeStage:xinyeFreeStage, localText=isChangan?changanFreeText:isWuzhang?wuzhangFreeText:isCq?chencangQishanFreeText:isJie?jietingFreeText:isNan?nanmanTotalText:isSan?sanjiangText:isYang?yangpingText:isYi?yizhouText:xinyeText;
   const {width,height} = initial.board;
   const root = document.createElement('section'); root.id = 'free-xinye-battle';
   root.setAttribute('aria-labelledby','free-xinye-heading');
@@ -163,8 +167,16 @@ export function createXinyeBattleView({play, leave, music}) {
       else{preview=key({x,y});command({type:'preview_destination',x,y});}
     }
   }
+  let lastLeg=1;
   function draw() {
     const s=play.inspect(), fx=s.pendingEffects[0];
+    const leg=isChangan?play.leg():1;
+    if(leg!==lastLeg){
+      lastLeg=leg; target=null; preview=null; itemMenu=false; shown=null; page=0;
+      recent.length=0; actionLog.textContent='';
+      const leader=s.units[0].position;
+      if(leader){viewport.scrollLeft=leader.x*36-72;viewport.scrollTop=leader.y*36-72;}
+    }
     const message=fx?pages(fx):[];
     if(message.length){ if(shown?.id!==fx.id)page=0; shown={id:fx.id,pages:message}; }
     else{shown=null;page=0;}
@@ -173,15 +185,16 @@ export function createXinyeBattleView({play, leave, music}) {
     confirmResult.hidden=!settled||!play.result.canAccept()||savingReward; 
     if(shown) dialog.textContent=shown.pages[page];
     else if(settled) dialog.textContent=s.terminal==='victory'
-      ? (confirmed?'已確認'+stage.title+'勝利。':stage.title+'勝利。')+'用咗 '+s.settlement.rawTurns+
-        ' 回合，今局獲得 '+(s.settlement.currency-initial.currency)+' 金。'+
+      ? (confirmed?'已確認'+stage.title+'勝利。':stage.title+'勝利。')+(isChangan?'首段用咗 '+play.legOneTurns()+' 回合，次段用咗 ':'用咗 ')+s.settlement.rawTurns+
+        ' 回合。'+(isChangan?'過關獎勵：130 經驗、孟德新書。':
+          '今局獲得 '+(s.settlement.currency-initial.currency)+' 金。')+
         (typeof play.saveReward!=='function'?'局內獎勵唔會轉入主線存檔。':
          savingReward?'正在儲存獎勵…':rewardStatus==='written'||rewardStatus==='unchanged'?'獎勵已寫入你揀選嘅故事存檔。':
          rewardStatus==='changed'?'故事存檔已變更，今局冇覆寫。':
          rewardStatus==='unconfirmed'?'未能確認儲存結果，請返回標題檢查該格。':
          rewardStatus?'未能儲存獎勵，請返回標題檢查存檔。':'撳「領取獎勵並儲存」寫返所選故事存檔。')
       : '敗北。原存檔未有改動。';
-    turn.textContent='第 '+s.round+'／'+s.turnLimit+' 回合・'+(ready?'我軍':settled?'戰鬥結束':'處理戰鬥事件');
+    turn.textContent=(isChangan?(leg===1?'首段・':'次段・'):'')+'第 '+s.round+'／'+s.turnLimit+' 回合・'+(ready?'我軍':settled?'戰鬥結束':'處理戰鬥事件');
     music?.(s.currentBgmId);
     const c=ready?play.choices():null;
     const destinations=new Set(c?.destinations?.map(key)), occupied=new Map(s.units
@@ -251,7 +264,7 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   return Object.freeze({root,start(){
     draw();schedule();heading.focus({preventScroll:true});
-    void (isWuzhang?loadWuzhangFreeSpriteManifest(initial.units):isCq?loadChencangQishanFreeSpriteManifest(initial.units):isJie?loadJietingFreeSpriteManifest(initial.units):isNan?loadNanmanTotalSpriteManifest(initial.units):isSan?loadSanjiangSpriteManifest(initial.units):isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
+    void (isChangan?loadChanganFreeSpriteManifest(play.spriteRoster):isWuzhang?loadWuzhangFreeSpriteManifest(initial.units):isCq?loadChencangQishanFreeSpriteManifest(initial.units):isJie?loadJietingFreeSpriteManifest(initial.units):isNan?loadNanmanTotalSpriteManifest(initial.units):isSan?loadSanjiangSpriteManifest(initial.units):isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
       if(!alive||!fault.hidden)return;
       spriteFor=resolver;draw();
     }).catch(error=>console.warn('Free Mode '+stage.context+' sprite fallback',error));
