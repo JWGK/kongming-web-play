@@ -51,7 +51,19 @@ export function classifyBonusFrame(frame) {
   if (JSON.stringify(record) !== payload) return null;
   let label;
   if (prefix === historic) {
-    if (!fields(record, 'version role channel saveCursor turns proof') || record.version !== 1 ||
+    // The reward handoff leaves the authored historical proof unchanged.
+    // This remains cheap metadata; opening the save validates the native proof
+    // and the full reward projection before attaching anything to the game.
+    const reward = record?.freeWuzhangV1;
+    const legacy = fields(record, 'version role channel saveCursor turns proof');
+    const rewarded = fields(record, 'version role channel saveCursor turns proof freeWuzhangV1') &&
+      fields(reward, 'version credit patch') && reward.version === 2 &&
+      Number.isInteger(reward.credit) && reward.credit >= 1 && reward.credit <= 3323 &&
+      fields(reward.patch, 'version party warehouse discoveries') && reward.patch.version === 1 &&
+      Array.isArray(reward.patch.party) && reward.patch.party.length <= 236 &&
+      Array.isArray(reward.patch.warehouse) && reward.patch.warehouse.length <= 255 &&
+      Array.isArray(reward.patch.discoveries) && reward.patch.discoveries.length <= 255;
+    if ((!legacy && !rewarded) || record.version !== 1 ||
         record.role !== 'wuzhang-historical-authored-mode1' || record.channel !== 'manual' ||
         !same(record.saveCursor, [4, 3, 17, 1, 17]) || record.turns !== nativeTurns ||
         typeof record.proof !== 'string' || record.proof.length < 1 || record.proof.length > 1900000) return null;
