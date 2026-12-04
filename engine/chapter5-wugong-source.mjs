@@ -30,3 +30,34 @@ export function acknowledgeChapter5WugongDialogueEffect(s,e,id){const b=validate
 export function isChapter5WugongRemovalQuote(e){if(!e||Object.getPrototypeOf(e)!==Object.prototype)return false;const d=Object.getOwnPropertyDescriptors(e),keys=Reflect.ownKeys(d);return keys.length===3&&['id','type','textKey'].every(k=>Object.hasOwn(d,k)&&d[k].enumerable&&Object.hasOwn(d[k],'value'))&&typeof d.id.value==='string'&&/^\d+:\d+$/.test(d.id.value)&&d.type.value==='dialogue'&&['removal_quote:0','removal_quote:1','removal_quote:2','removal_quote:3','removal_quote:6','removal_quote:55','removal_quote:56','removal_quote:57'].includes(d.textKey.value);}
 
 
+
+// Web correction requested by Gavin. Keep the ROM source table untouched:
+// Map38 event 5 matches 關索 (21) against 夏侯霸 (124), but its
+// original level opcode names 關興 (8) in both branches.
+export function wugongDuelLevelRecipient(contextId,vm,args) {
+  return (contextId==='5:0:6'||contextId==='5:0:7')&&
+    vm?.recordIndex===5&&vm.commandIndex===3&&
+    args.definition===8&&args.amount===1&&args.cap===99?21:args.definition;
+}
+
+// Kept separate from the pinned original media/text package, which is also
+// used as the exact predecessor media configuration by subsequent chapters.
+export function wugongDuelLocale(locale) {
+  const ja='関興はレベルが上がった！',old='關興的等級提升了！',now='關索的等級提升了！';
+  const ids=['5:0:7657','5:0:8508'];
+  if (!ids.every(id=>locale.bySystemId[id]===old) || locale.bySource[ja]!==old)
+    throw new RangeError('Unexpected original Wugong duel panel');
+  const bySystemId={...locale.bySystemId,...Object.fromEntries(ids.map(id=>[id,now]))};
+  const bySource={...locale.bySource,[ja]:now};
+  for(let i=1;i<=now.length;i++)bySource[now.slice(0,i)]=now.slice(0,i);
+  const sourceRuns=locale.bySourceRuns[ja];
+  if(sourceRuns?.length!==1||sourceRuns[0].kind!=='text'||sourceRuns[0].text!==old)
+    throw new RangeError('Unexpected original Wugong duel text runs');
+  const runs=[{...sourceRuns[0],text:now}];
+  const runVariants={...locale.runVariants};
+  for (const [key,value] of Object.entries(runVariants)) {
+    const source=JSON.parse(key);
+    if(source.length===1&&source[0].kind==='text'&&source[0].text===ja)runVariants[key]=runs;
+  }
+  return {...locale,bySource,bySystemId,bySourceRuns:{...locale.bySourceRuns,[ja]:runs},runVariants};
+}
