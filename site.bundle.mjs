@@ -191,6 +191,7 @@ import {createImperialYangpingStoryPort as createImperialYangpingStoryPortN22,cr
 import {createImperialSuspendRetirement as createImperialSuspendRetirementN21} from "./imperial-chengdu/runtime.mjs?v=0.73.119-rng-off";
 let imperialRetirementN21=null;
 import {changanRewardMarks,applyChanganRewardMark,makeChanganRewardRecord} from "./free-mode/wuzhang-changan-journal.mjs";
+import {storyFreeMarks,applyStoryFreeMark,addStoryFreeMark,storyFreeGate,storyFreeJournalLimit} from "./free-mode/xinye-story-reward.mjs";
 const storyManualMagic = "KONGMING-STORY-MANUAL/1\n";
 const storyManualSites = new Map([
   ["qishan-dispute-source", ["祁山爭奪戰前", "4:1:3:0:23", "4:1:3:17:2", "4:0:5:1:21", "4:1:1:2:2"]],
@@ -246,6 +247,7 @@ function storyManualPack(record, runCycle=1) {
   if (!storyRecordAllowed(record) || !Array.isArray(record.choices) || record.choices.length > 8192)
     throw new RangeError("Story exceeds the readable choice or cursor range");
   changanRewardMarks(record,record.townOperations?.length??0);
+  storyFreeMarks(record,record.townOperations?.length??0,storyRecordAllowed);
   // Keep the new validated exterior location in the already-bounded
   // first chunk of the title preview; large campaign carry stays lazy.
   const raw=JSON.stringify(Object.hasOwn(record,"townVisit")?
@@ -286,6 +288,7 @@ function storyManualRead(raw) {
       frame.turns !== (record.turns === null ? null : record.turns & 65535)) throw new RangeError("Invalid story save");
   checkDisputeTownJournal(record,validateQishanCampInventoryOperations);
   changanRewardMarks(record,record.townOperations?.length??0);
+  storyFreeMarks(record,record.townOperations?.length??0,storyRecordAllowed);
   const boundFrame=bindCampaignTurnCount(frame,record.turns,"manual");
   if(kmStoryRngAllowed(record))kmRngStoryAdmissions.set(record,{frame:boundFrame,signature:JSON.stringify(record)});
   return {record, frame:boundFrame};
@@ -6256,6 +6259,7 @@ captureStoryManual(view,turns,fromTown=false){
  if(fromTown==="exterior"&&!isQishanDisputeTownVisit(visit,frame.chapterId,frame.sourceCursor))throw new RangeError("Settled Chengdu save location required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,choices:storyManualHistories.get(model)??[],origin,settings:y.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(visit?{townVisit:visit}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}: {})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6326,6 +6330,7 @@ captureStoryManual(view,turns,fromTown=false){
  if(fromTown==="exterior"&&!isQishanDecisiveVisit(visit,frame.chapterId,frame.sourceCursor))throw new RangeError("Settled city17 save location required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(visit?{townVisit:visit}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6429,6 +6434,7 @@ captureStoryManual(view,turns,fromTown=false){
  if(fromTown==="exterior"&&!isQishanPostBattleVisit(visit,frame.chapterId,frame.sourceCursor))throw new RangeError("Settled native town save location required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(visit?{townVisit:visit}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6488,6 +6494,7 @@ captureStoryManual(view,turns,fromTown=false){
  if(fromTown==="exterior"&&!isQishanPostBattleVisit(visit,frame.chapterId,frame.sourceCursor))throw new RangeError("Settled original Hulu Valley town save required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(visit?{townVisit:visit}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6519,6 +6526,7 @@ captureStoryManual(view,turns){
  const model=m?.model,origin=m?.sourceOrigin,frame=l?.view(model);
  if(m?.phase!=="source"||!l.ownsModel(model)||!storyManualPrompt(view)||frame.chapterId!=="chapter4-wuzhang-source"||frame.sourceCursor.join(":")!==view.sourceCursor.join(":"))throw new RangeError("Current story prompt required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6667,6 +6675,7 @@ captureStoryManual(view,turns,fromTown=false){
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,...visit?{townVisit:visit}:{},choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
  if(model.freeWuzhangV1?.length)record.freeWuzhangV1=model.freeWuzhangV1;
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6707,6 +6716,7 @@ captureStoryManual(view,turns,fromTown=false){
  if(fromTown==="exterior"&&!isWugongRoadVisit(visit,frame.chapterId,frame.sourceCursor))throw new RangeError("Settled original Wugong visit required");
  const record={chapter:frame.chapterId,cursor:frame.sourceCursor,...visit?{townVisit:visit}:{},choices:storyManualHistories.get(model)??[],origin,settings:m.settings,turns,
    ...(fromTown?{townCheckpoint:1,townOperations:ops}:ops.length?{townOperations:ops}:{}),...(model.kmTownRngReplay?.length?{rngResetsV1:model.kmTownRngReplay}:{})};
+ if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
  const first=l.fresh(origin).model;
  storyManualReaders.get(first)(first,record,model);
  return record;
@@ -6752,6 +6762,7 @@ return _We.add(de),Object.freeze(de)}var BW,_We,pl,wm,Zhe,ti,wWe,_w,Wf,nte,MW=Me
      throw new RangeError("Exact original Map39 save location");
    const record={chapter:frame.chapterId,cursor:frame.sourceCursor,...visit?{townVisit:visit}:{},
      choices:storyManualHistories.get(model)??[],origin,settings:v.settings,turns,townCheckpoint:1,townOperations:ops};
+   if(model.freeStoryV1?.length)record.freeStoryV1=model.freeStoryV1;
    const fresh=h.fresh(origin).model;
    storyManualReaders.get(fresh)(fresh,record,model);
    return record;
@@ -55870,7 +55881,8 @@ function replayStoryCheckpoint(first,record,expected=null,readSeed=null){
   const ops=checkDisputeTownJournal(record,validateQishanCampInventoryOperations);
   let used=0, applied=0, state=rr(first);
   const resets=kmTownRngMarks(record,ops.length);
-  let resetIndex=0, rewardIndex=0;
+  let resetIndex=0, rewardIndex=0, freeIndex=0;
+  const freeMarks=storyFreeMarks(record,ops.length,storyRecordAllowed);
   const rewardMarks=changanRewardMarks(record,ops.length);
   function applyReward(){
     const mark=rewardMarks[rewardIndex];
@@ -55878,6 +55890,14 @@ function replayStoryCheckpoint(first,record,expected=null,readSeed=null){
       Xt(i&&record.chapter===townChapter,"Exact settled Changan reward owner");
       applyChanganRewardMark(state.campaign,mark);
       state.freeWuzhangV1=rewardMarks.slice(0,++rewardIndex);
+    }
+    while(freeMarks[freeIndex]&&freeMarks[freeIndex].atChoice===used&&
+          freeMarks[freeIndex].atOp===applied&&Bn(freeMarks[freeIndex].cursor,state.cursor)){
+      const entry=freeMarks[freeIndex];
+      Xt(entry.town===1?idle(state):state.stage==="manual-prompt"&&state.manualMarker===1,
+        "Original Free Mode reward save frontier");
+      applyStoryFreeMark(state.campaign,entry);
+      state.freeStoryV1=freeMarks.slice(0,++freeIndex);
     }
   }
   function applyResets(){
@@ -55915,7 +55935,7 @@ function replayStoryCheckpoint(first,record,expected=null,readSeed=null){
         applyResets();applyReward();
       }
       if(isDisputeTownSave(record)&&used===choices.length&&applied===ops.length&&Bn(state.cursor,record.cursor)){
-        Xt(resetIndex===resets.length&&rewardIndex===rewardMarks.length,"All town RNG and Free Wuzhang replay boundaries reached in order");
+        Xt(resetIndex===resets.length&&rewardIndex===rewardMarks.length&&freeIndex===freeMarks.length,"All town RNG and Free Wuzhang replay boundaries reached in order");
         if(expected)Xt(Bn({...state,selection:null},{...expected,selection:null}),"Exact current town state");
         if(readSeed!==null)applyAdmittedReadSeed(kmSharedTownRngAllowed(record));
         const next=E(state,[]).model;
@@ -55934,7 +55954,7 @@ function replayStoryCheckpoint(first,record,expected=null,readSeed=null){
       }
     }
     if(state.stage==="manual-prompt" && !isDisputeTownSave(record) && used===choices.length && applied===ops.length && Bn(state.cursor,record.cursor)){
-      Xt(nativePrompt&&resetIndex===resets.length&&rewardIndex===rewardMarks.length,"Settled original manual command and replay boundaries");
+      Xt(nativePrompt&&resetIndex===resets.length&&rewardIndex===rewardMarks.length&&freeIndex===freeMarks.length,"Settled original manual command and replay boundaries");
       if(readSeed!==null)applyAdmittedReadSeed(kmNativePromptRngAllowed(record));
       const issued=E(state,[]).model;
       const next=Ct(issued,{type:"choose",arg:"no"}).model;
@@ -59862,7 +59882,13 @@ ${Jn}`
     }), "inspect"),
     present: mu
   }));
-}var D6e,Ogt,Ykt,o_,ase,dL,jgt=Me(()=>{GN();hgt();Ko();Ko();Ko();Ko();e5();D9();Ko();D8();xbe();xgt();mS();wgt();Igt();zg();Br();$ye();hd();Sgt();A6e();Aie();WU();MH();RE();Egt();D6e={preparation:"\u51FA\u9663\u6E96\u5099",opening:"\u5C0E\u5165",round_start:"\u30BF\u30FC\u30F3\u958B\u59CB",player:"\u81EA\u8ECD",allied:"\u53CB\u8ECD",enemy:"\u6575\u8ECD",events:"\u30A4\u30D9\u30F3\u30C8",result:"\u6226\u95D8\u7D42\u4E86",settled:"\u7D42\u4E86"},Ogt={0:"\u6674",1:"\u6674",2:"\u6674",3:"\u66C7",4:"\u96E8",5:"\u96E8",6:"\u6674"},Ykt={0:"\u5E73\u5730",1:"\u8349\u539F",2:"\u68EE",4:"\u5C71\u5730",7:"\u6751",10:"\u5175\u7CE7",21:"\u708E",22:"\u6C34"},o_=n((e,t)=>e&&t&&e.x===t.x&&e.y===t.y,"same"),ase=n(e=>`${e.x},${e.y}`,"key"),dL=n(e=>e?`(${e.x}, ${e.y})`:"\u2014","pos");n(Rgt,"createGameUI")});function Agt({button:e,status:t}){let r="loading",a=0,o=0,i=!1,s=n(()=>`\u5DF2\u8655\u7406 ${a} \u7D44\u904A\u6232\u8CC7\u6599`+(o?`\uFF0C\u5176\u4E2D ${o} \u7D44\u66AB\u6642\u7121\u6CD5\u4F7F\u7528`:""),"detail");return e.disabled=!0,e.textContent="\u6B63\u5728\u8F09\u5165\u2026",t.textContent="\u6B63\u5728\u8F09\u5165\u57FA\u672C\u904A\u6232\u8CC7\u6599\uFF0C\u9996\u6B21\u958B\u555F\u53EF\u80FD\u9700\u8981\u8F03\u9577\u6642\u9593\u3002",Object.freeze({beginGroup(c=""){if(r!=="loading")return!1;if(i)throw new Error("Startup group already pending");if(typeof c!="string")throw new TypeError("Startup group label must be text");return i=!0,t.textContent=`\u6B63\u5728\u8F09\u5165\u53CA\u6AA2\u67E5\u7B2C ${a+1} \u7D44\u904A\u6232\u8CC7\u6599${c?`\uFF08${c}\uFF09`:""}\u3002${a?s()+"\u3002":""}`,!0},completeGroup(c){if(r!=="loading")return!1;if(!i||typeof c!="boolean")throw new Error("Startup group completion mismatch");return i=!1,a++,c||o++,t.textContent=s()+"\u3002",!0},preparing(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return t.textContent="\u6B63\u5728\u6E96\u5099\u904A\u6232\u756B\u9762\u3002"+s()+"\u3002",!0},ready(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return r="ready",t.textContent=o?`\u53EF\u9EDE\u6309\u958B\u59CB\u3002${o} \u7D44\u5F8C\u7E8C\u904A\u6232\u8CC7\u6599\u66AB\u6642\u7121\u6CD5\u4F7F\u7528\uFF1B\u5982\u9700\u904A\u73A9\u76F8\u95DC\u6230\u5F79\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u65B0\u8F09\u5165\u3002`:"\u904A\u6232\u8CC7\u6599\u5DF2\u6E96\u5099\u5B8C\u6210\uFF0C\u8ACB\u9EDE\u6309\u958B\u59CB\u3002",e.textContent="\u9EDE\u6309\u958B\u59CB",!0},fail(){return r!=="loading"?!1:(r="failed",e.disabled=!0,e.textContent="\u8F09\u5165\u5931\u6557",t.textContent="\u904A\u6232\u8CC7\u6599\u672A\u80FD\u5B8C\u6574\u8F09\u5165\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u9801\u9762\u3002\u5DF2\u5132\u5B58\u7684\u8A18\u9304\u6C92\u6709\u8B8A\u66F4\u3002",!0)}})}var Pgt=Me(()=>{n(Agt,"createStartupProgress")});var Mgt={};Ea(Mgt,{application:()=>Bgt});async function r0(e,t=Gs,r=Ai){let a=Ji.group(),o={deferMedia:a.deferMedia,fetch:C2},i=await e({deferMedia:a.deferMedia,loadMedia:n(s=>t(s,o),"loadMedia"),preflightAssets:n(s=>r(s,o),"preflightAssets")});return a.register(Array.isArray(i)?i:[i]),i}var uT, Bgt, Sh, Hr, go, Ji, C2, Ngt = async (titleAudio, onProgress, freeChanganProbe=false) => {
+}var D6e,Ogt,Ykt,o_,ase,dL,jgt=Me(()=>{GN();hgt();Ko();Ko();Ko();Ko();e5();D9();Ko();D8();xbe();xgt();mS();wgt();Igt();zg();Br();$ye();hd();Sgt();A6e();Aie();WU();MH();RE();Egt();D6e={preparation:"\u51FA\u9663\u6E96\u5099",opening:"\u5C0E\u5165",round_start:"\u30BF\u30FC\u30F3\u958B\u59CB",player:"\u81EA\u8ECD",allied:"\u53CB\u8ECD",enemy:"\u6575\u8ECD",events:"\u30A4\u30D9\u30F3\u30C8",result:"\u6226\u95D8\u7D42\u4E86",settled:"\u7D42\u4E86"},Ogt={0:"\u6674",1:"\u6674",2:"\u6674",3:"\u66C7",4:"\u96E8",5:"\u96E8",6:"\u6674"},Ykt={0:"\u5E73\u5730",1:"\u8349\u539F",2:"\u68EE",4:"\u5C71\u5730",7:"\u6751",10:"\u5175\u7CE7",21:"\u708E",22:"\u6C34"},o_=n((e,t)=>e&&t&&e.x===t.x&&e.y===t.y,"same"),ase=n(e=>`${e.x},${e.y}`,"key"),dL=n(e=>e?`(${e.x}, ${e.y})`:"\u2014","pos");n(Rgt,"createGameUI")});function Agt({button:e,status:t}){let r="loading",a=0,o=0,i=!1,s=n(()=>`\u5DF2\u8655\u7406 ${a} \u7D44\u904A\u6232\u8CC7\u6599`+(o?`\uFF0C\u5176\u4E2D ${o} \u7D44\u66AB\u6642\u7121\u6CD5\u4F7F\u7528`:""),"detail");return e.disabled=!0,e.textContent="\u6B63\u5728\u8F09\u5165\u2026",t.textContent="\u6B63\u5728\u8F09\u5165\u57FA\u672C\u904A\u6232\u8CC7\u6599\uFF0C\u9996\u6B21\u958B\u555F\u53EF\u80FD\u9700\u8981\u8F03\u9577\u6642\u9593\u3002",Object.freeze({beginGroup(c=""){if(r!=="loading")return!1;if(i)throw new Error("Startup group already pending");if(typeof c!="string")throw new TypeError("Startup group label must be text");return i=!0,t.textContent=`\u6B63\u5728\u8F09\u5165\u53CA\u6AA2\u67E5\u7B2C ${a+1} \u7D44\u904A\u6232\u8CC7\u6599${c?`\uFF08${c}\uFF09`:""}\u3002${a?s()+"\u3002":""}`,!0},completeGroup(c){if(r!=="loading")return!1;if(!i||typeof c!="boolean")throw new Error("Startup group completion mismatch");return i=!1,a++,c||o++,t.textContent=s()+"\u3002",!0},preparing(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return t.textContent="\u6B63\u5728\u6E96\u5099\u904A\u6232\u756B\u9762\u3002"+s()+"\u3002",!0},ready(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return r="ready",t.textContent=o?`\u53EF\u9EDE\u6309\u958B\u59CB\u3002${o} \u7D44\u5F8C\u7E8C\u904A\u6232\u8CC7\u6599\u66AB\u6642\u7121\u6CD5\u4F7F\u7528\uFF1B\u5982\u9700\u904A\u73A9\u76F8\u95DC\u6230\u5F79\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u65B0\u8F09\u5165\u3002`:"\u904A\u6232\u8CC7\u6599\u5DF2\u6E96\u5099\u5B8C\u6210\uFF0C\u8ACB\u9EDE\u6309\u958B\u59CB\u3002",e.textContent="\u9EDE\u6309\u958B\u59CB",!0},fail(){return r!=="loading"?!1:(r="failed",e.disabled=!0,e.textContent="\u8F09\u5165\u5931\u6557",t.textContent="\u904A\u6232\u8CC7\u6599\u672A\u80FD\u5B8C\u6574\u8F09\u5165\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u9801\u9762\u3002\u5DF2\u5132\u5B58\u7684\u8A18\u9304\u6C92\u6709\u8B8A\u66F4\u3002",!0)}})}var Pgt=Me(()=>{n(Agt,"createStartupProgress")});var Mgt={};Ea(Mgt,{application:()=>Bgt});async function r0(e,t=Gs,r=Ai){let a=Ji.group(),o={deferMedia:a.deferMedia,fetch:C2},i=await e({deferMedia:a.deferMedia,loadMedia:n(s=>t(s,o),"loadMedia"),preflightAssets:n(s=>r(s,o),"preflightAssets")});return a.register(Array.isArray(i)?i:[i]),i}var campaignInitializationQueue=Promise.resolve();
+function Ngt(...args){
+  const task=campaignInitializationQueue.then(()=>NgtOnce(...args));
+  campaignInitializationQueue=task.catch(()=>{});
+  return task;
+}
+var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeChanganProbe=false) => {
   PTe();
   nqe();
   Tq();
@@ -61787,6 +61813,61 @@ ${Jn}`
       console.warn("Wugong selection unavailable:", Xe.name);
     }
     Hr.completeGroup(mn);
+    const readFreeStoryManual=(()=>{
+      const deny=()=>{throw new RangeError("Read-only Free Mode story owner");};
+      const deniedContext=new Proxy(Object.create(null),{get:()=>deny});
+      const builders=new Map([
+        ["qishan-dispute-source",[Ube,Ge,Se]],
+        ["qishan-map33-source",[Dbe,Se,be]],
+        ["chapter4-post-qishan-source",[qbe,be,he]],
+        ["chapter4-hulugu-source",[Tbe,he,Re]],
+        ["chapter4-wuzhang-source",[zbe,Re,ot]],
+        ["chapter5-changan-source",[Mbe,ot,hn]],
+        ["chapter5-wugong-source",[Bbe,hn,on]],
+        ["chapter5-wugong-selection",[Pbe,on,Ct]]
+      ]);
+      const owners=new Map();
+      let wugongEngine;
+      return async (record,legacyFrame=null)=>{
+        if(legacyFrame){
+          const isSelection=wy(legacyFrame.innerText),bundle=isSelection?Ct:an;
+          if(!bundle||!on) throw new RangeError("Missing original Wugong story owner");
+          const source=bundle.createSourceModel();
+          const codec=(isSelection?PJe:NJe)({validateSource:source.inspectManualSnapshot});
+          const {channel,turns}=legacyFrame;
+          const decode=text=>codec.decode(text,{expectedChannel:channel,expectedTurns:turns});
+          const decoded=decode(legacyFrame.innerText);
+          const campaign=decoded.source.campaign;
+          return {
+            campaign,
+            validationData:()=> (wugongEngine??=on.createEngine()).townDataFor(campaign.persistentState),
+            reframe(carry){
+              const inner=codec.encode({...decoded,source:{...decoded.source,campaign:{...campaign,persistentState:carry}}});
+              const reward=frameFreeJietingManual(legacyFrame,inner);
+              const verified=qr(reward),next=decode(verified.innerText);
+              if(verified.channel!==channel||verified.turns!==turns||
+                  (verified.runCycle??1)!==(legacyFrame.runCycle??1)||verified.totalTurns!==legacyFrame.totalTurns||
+                  !Bn(next,{...decoded,source:{...decoded.source,campaign:{...campaign,persistentState:carry}}}))
+                throw new RangeError("Free reward altered Wugong history");
+              return reward;
+            }
+          };
+        }
+        const row=builders.get(record.chapter);
+        if(!row)return null;
+        const [factory,bundle,continuationBundle]=row;
+        if(!bundle||!continuationBundle)throw new RangeError("Missing Free Mode story assets");
+        if(record.townVisit) await continuationBundle.preparePresentation();
+        let owner=owners.get(record.chapter);
+        if(!owner){
+          owner=factory({bundle,continuationBundle})(deniedContext);
+          owners.set(record.chapter,owner);
+        }
+        const {model}=owner.prepareStoryManual(record);
+        return {campaign:model.campaign,validationData:()=>owner.engine.townDataFor(model.campaign.persistentState)};
+      };
+    })();
+    if(freeChanganProbe==="free-story-manual")return readFreeStoryManual;
     let Sn = null, nr = null, st = !1;
     if ((Hr.beginGroup("\u9577\u5B89\u653B\u57CE\u6230\u2160\u8207\u5B54\u660E\u6B78\u9084"), Ct)) try {
       let Xe = Ji.group(), Et = {
@@ -62699,6 +62780,7 @@ ${Jn}`
       ui: Xn,
       entryHost: Wi,
       freeImperialOptions:readFreeImperialOptions,
+      freeStoryManual:readFreeStoryManual,
       freeSecondChanganOwner:readFreeSecondChanganOwner,
       engine: na,
       restoreBattle: Ed,
@@ -72450,7 +72532,134 @@ function freeXinyeXiangyangContext07340(context) {
 export async function prepareFreeXinyeManual07340(raw) {
   return (await inspectFreeXinyeSlot07340(raw)).preparation ?? null;
 }
-export async function inspectFreeXinyeSlot07340(raw) {
+// Shared, exact typed ordinary checkpoint admission. Separate from each
+// battlefield constructor and never substitutes chapter number for native bits.
+async function admitTypedFreeStorySlot(raw,stageId,slot) {
+  if(typeof raw!=="string"||!raw.length||raw.length>2000550||
+     !Number.isInteger(slot)||slot<1||slot>5)return null;
+  const key="kongming-first-battle.slot.v1."+slot;
+  const {createCampaignStorage}=await import("./campaign-storage.mjs");
+  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
+  let record,frame,legacy=false;
+  if(storyManualHint(wire)){
+    YR();$C();
+    try{({record,frame}=storyManualRead(wire));}
+    catch{return {status:"invalid"};}
+  }else{
+    try{
+      // The detached title does not have the live game's display-frame codec.
+      YR();$C();cW();lW();
+      const envelope=qr(wire);
+      if(envelope.channel!=="manual"||!envelope.wrapped||
+         !(wy(envelope.innerText)||V3(envelope.innerText)))return null;
+      frame=envelope;legacy=true;
+    }catch{return null;}
+  }
+  const read=await loadFreeStoryOwner();
+  let chosen;
+  try{chosen=await read(record,legacy?frame:null);}
+  catch(error){console.warn("Typed Free story admission:",error?.name,error?.message);return {status:"invalid"};}
+  if(!chosen)return null;
+  return {...chosen,read,record,frame,key,wire,status:storyFreeGate(chosen.campaign.nativeRecordState,stageId)};
+}
+
+// Reuse the exact published battlefield resources instead of guessing at
+// terrain from the selected story chapter. Campaign rules come from its owner.
+async function typedNanmanField(context){
+  const [map18,map19,idle]=await Promise.all(["map18-battle-catalog.json","map19-battle-catalog.json","entry/imported-idle-stats-rules.json"].map(f=>context.read("./"+f)));
+  const profile=map18.profiles.find(p=>p.contextId==="2:3:12");
+  if(profile?.mapIndex!==18)throw new RangeError("Exact Free Nanman board");
+  return {nextCatalog:{sourceRomSha256:map18.sourceRomSha256,board:profile.board},fieldReinforcementRules:{stats:idle,movementCatalog:map19},cacheStatsRules:idle};
+}
+async function typedJietingField(context){
+  const stock=await loadFreeJietingOwnedResources();
+  return {nextCatalog:{sourceRomSha256:stock.chapter.catalog.sourceRomSha256,board:stock.chapter.board},
+    cacheStatsRules:await context.read("./post-chencang-statsRules.json")};
+}
+async function typedCqField(){
+  const {base,stock,catalog,strategyRules,owned:{statsRules}}=await loadFreeCqResources("normal");
+  const entry=stock.profiles.find(p=>p.contextId==="3:3:4");
+  if(entry?.mapIndex!==29)throw new RangeError("Exact Free Chencang board");
+  return {base,strategyRules,nextCatalog:{sourceRomSha256:catalog.sourceRomSha256,board:entry.board},
+    cacheStatsRules:withOriginalChencangRewardItem(statsRules)};
+}
+const earlyTypedFreeStages = Object.freeze([
+  ["新野城",null,"createXinyePreparation",context=>({nextCatalog:context.nextCatalog})],
+  ["益州","yizhou","createYizhouPreparation",async context=>({nextCatalog:(await freeYizhouInspectionContext(context)).fieldCatalog})],
+  ["陽平關","yangping","createYangpingPreparation",async context=>({nextCatalog:(await freeYangpingInspectionContext(context)).fieldCatalog})],
+  ["三江城","sanjiang","createSanjiangPreparation",async context=>({nextCatalog:(await freeSanjiangInspectionContext(context)).fieldCatalog})],
+  ["南蠻總力戰","nanman-total","createNanmanTotalPreparation",typedNanmanField],
+  ["街亭","jieting-free","createJietingPreparation",typedJietingField],
+  ["陳倉・祁山","chencang-qishan-free","createChencangQishanPreparation",typedCqField],
+  ["五丈原","wuzhang-free","createWuzhangPreparation",async()=>{
+    const {base,nextCatalog,strategyRules,statsRules}=await loadFreeWuzhangTables();
+    return {base,nextCatalog,strategyRules,cacheStatsRules:statsRules};
+  }]
+]);
+async function inspectTypedFreeEarlySlot(raw,stageId,slot){
+  const row=await admitTypedFreeStorySlot(raw,stageId,slot);
+  if(row){
+    if(row.status!=="unlocked")return Object.freeze({status:row.status});
+    const {campaign,record,frame,key,wire,validationData,read}=row;
+    if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit)return Object.freeze({status:"rewardJournalFull"});
+    const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
+    const [tactics,{projectXinyeDonor},{createFreeRewardWriter},{projectStoryFreeReward},context]=await Promise.all([
+      file===null?import("./free-mode/xinye.mjs?v=0.73.119-rng-off"):import("./free-mode/"+file+".mjs"),
+      import("./free-mode/xinye-donor.mjs"),
+      import("./free-mode/reward-write.mjs"),import("./free-mode/xinye-story-reward.mjs"),freeXinyeInspectionContext07340()
+    ]);
+    const donor=campaign.persistentState;
+    let roster,prep;
+    const field=await selectMap(context);
+    try{
+      const party=donor.party.filter(p=>[0,6].includes(p.entityControlClass));
+      const projected=projectXinyeDonor({persistentState:{...donor,party},reviewed:validationData()});
+      roster=projected.roster;
+      prep=tactics[factory]({...context,...field,...projected,party:roster});
+    }catch(error){
+      if(error?.code?.startsWith("FREE_XINYE_DONOR_"))return Object.freeze({status:"roster"});
+      throw error;
+    }
+    const present=id=>{
+      const actor=roster.find(p=>p.definitionIndex===id);
+      return Object.freeze({definitionIndex:id,name:actor.nameJa.replaceAll("関","關"),level:actor.level});
+    };
+    const required=prep.spec.requiredDefinitions;
+    return Object.freeze({status:"ready",preparation:Object.freeze({
+      title,context:"6:0:"+stageId,required:Object.freeze(required.map(present)),optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),
+      capacity:prep.spec.capacity,deploy:prep.deploy,
+      async openTactical(ids,seed){
+        const selected=[...required,...ids];
+        const cacheStatsRules=field.cacheStatsRules??await context.read("./entry/imported-idle-stats-rules.json");
+        const play=prep.openTactical(ids,{seed,strategyRules:field.strategyRules??context.strategyRules,cacheStatsRules,persistentState:donor});
+        return Object.freeze({...play,async saveReward(){
+          if(window.localStorage.getItem(key)!==raw)return "changed";
+          const receipt=play.result.accept();
+          if(!receipt)return "spent";
+          let reward;
+          if(row.reframe){
+            reward=row.reframe(projectStoryFreeReward(stageId,campaign,receipt,selected));
+          }else{
+            const next=addStoryFreeMark(stageId,record,receipt,selected,storyRecordAllowed,donor);
+            reward=storyManualPack(next,frame.runCycle);
+            const checked=storyManualRead(reward);
+            const admitted=await read(checked.record);
+            if(checked.frame.runCycle!==frame.runCycle||checked.record.turns!==record.turns||
+              storyFreeGate(admitted.campaign.nativeRecordState,stageId)!=="unlocked"||
+              !Bn({...admitted.campaign,persistentState:null},{...campaign,persistentState:null}))
+              throw new RangeError("Free reward changed unrelated story progress");
+          }
+          return createFreeRewardWriter({storage:window.localStorage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
+            validateSuccessor:(old,updated)=>old===wire&&updated===reward}).write(reward);
+        }});
+      }
+    })});
+  }
+  return null;
+}
+export async function inspectFreeXinyeSlot07340(raw,slot){
+  const typed=await inspectTypedFreeEarlySlot(raw,0,slot);
+  if(typed)return typed;
   const reject = status => Object.freeze({status});
   if (typeof raw !== "string" || !raw.length || raw.length > 2000550) return reject("invalid");
   let wire = raw;
@@ -72575,6 +72784,8 @@ async function freeYizhouInspectionContext(context) {
   return freeYizhouInspectionResources;
 }
 export async function inspectFreeYizhouSlot(raw,slot) {
+  const typed=await inspectTypedFreeEarlySlot(raw,1,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
   let wire=raw;
@@ -72727,6 +72938,8 @@ async function freeYangpingInspectionContext(context) {
   return freeYangpingInspectionResources;
 }
 export async function inspectFreeYangpingSlot(raw,slot) {
+  const typed=await inspectTypedFreeEarlySlot(raw,2,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
   let wire=raw;
@@ -72871,6 +73084,8 @@ async function freeSanjiangInspectionContext(context) {
   return freeSanjiangInspectionResources;
 }
 export async function inspectFreeSanjiangSlot(raw,slot) {
+  const typed=await inspectTypedFreeEarlySlot(raw,3,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
   let wire=raw;
@@ -73026,6 +73241,8 @@ async function createFreeNanmanTotalInspectionContext(){
 }
 
 export async function inspectFreeNanmanTotalSlot(raw,slot) {
+  const typed=await inspectTypedFreeEarlySlot(raw,4,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
   let wire=raw;
@@ -73227,7 +73444,17 @@ function lateVictoryRoute139(state,session) {
 }
 let campaignLoading = null;
 let titleActivation = null;
-let freeChanganReadOnlyPromise=null,freeImperialReadOnlyPromise=null;
+let freeChanganReadOnlyPromise=null,freeImperialReadOnlyPromise=null,freeStoryOwnerPromise=null;
+function loadFreeStoryOwner(){
+  if(campaignLoading)return campaignLoading.then(game=>game.freeStoryManual);
+  if(!freeStoryOwnerPromise){
+    freeStoryOwnerPromise=Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise]
+      .map(p=>Promise.resolve(p).catch(()=>{}))).then(prepareCampaignLocale)
+      .then(()=>Ngt(null,()=>{},"free-story-manual")).catch(error=>{freeStoryOwnerPromise=null;throw error;});
+  }
+  return freeStoryOwnerPromise;
+}
+
 function loadFreeImperialReadOnly(){
   if(campaignLoading)return campaignLoading.then(game=>game.freeImperialOptions());
   if(!freeImperialReadOnlyPromise){
@@ -73248,7 +73475,7 @@ async function prepareCampaignLocale() {
   Lye(catalogs, {onMissing: value => console.warn("Missing zh-Hant display text:", value)});
 }
 async function loadCampaignFromTitle(audio, onProgress) {
-  await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise].map(p=>Promise.resolve(p).catch(()=>{})));
+  await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise,freeStoryOwnerPromise].map(p=>Promise.resolve(p).catch(()=>{})));
   await prepareCampaignLocale();
   await Ngt(audio, onProgress);
   if (!Bgt) throw new Error("Campaign did not finish initialization");
@@ -73810,6 +74037,8 @@ function frameFreeJietingManual(frame,inner){
   return ac+header.length+"\n"+header+inner;
 }
 export async function inspectFreeJietingSlot(raw,slot){
+  const typed=await inspectTypedFreeEarlySlot(raw,5,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550||
      !Number.isInteger(slot)||slot<1||slot>5)return status("invalid");
@@ -73918,6 +74147,8 @@ function loadFreeCqResources(route){
 const freeCqFrameFamily = s => s.startsWith("KONGMING-HIGH-POST-CHENCANG-STATE/1\n")?"high":"normal";
 
 export async function inspectFreeChencangQishanSlot(raw,slot){
+  const typed=await inspectTypedFreeEarlySlot(raw,6,slot);
+  if(typed)return typed;
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550||!Number.isInteger(slot)||slot<1||slot>5)
     return status("invalid");
@@ -74015,6 +74246,8 @@ function loadFreeWuzhangTables(){
   })().catch(error=>{freeWuzhangTacticalResources=null;throw error;});
 }
 export async function inspectFreeWuzhangSlot(raw,slot){
+  const typed=await inspectTypedFreeEarlySlot(raw,7,slot);
+  if(typed)return typed;
   const status=value=>Object.freeze({status:value});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550||!Number.isInteger(slot)||slot<1||slot>5)return status("invalid");
   YR();$C();
