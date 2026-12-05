@@ -72550,8 +72550,20 @@ async function admitTypedFreeStorySlot(raw,stageId,slot) {
       // The detached title does not have the live game's display-frame codec.
       YR();$C();cW();lW();
       const envelope=qr(wire);
-      if(envelope.channel!=="manual"||!envelope.wrapped||
-         !(wy(envelope.innerText)||V3(envelope.innerText)))return null;
+      if(envelope.channel!=="manual"||!envelope.wrapped)return null;
+      if(envelope.innerText.startsWith("KONGMING-SECOND-CHANGAN-RETURN-MANUAL/1\n")){
+        // White Emperor City ancestry still uses its existing path until its
+        // own controlled ordinary checkpoint passes the same cold-reload test.
+        if(__baidiPostFrameW19(envelope.innerText))return null;
+        try{
+          const chosen=await readFreeMap45StoryManual(envelope);
+          return {...chosen,frame:envelope,key,wire,status:storyFreeGate(chosen.campaign.nativeRecordState,stageId)};
+        }catch(error){
+          console.warn("Map45 Free story admission:",error?.name,error?.message);
+          return {status:"invalid"};
+        }
+      }
+      if(!(wy(envelope.innerText)||V3(envelope.innerText)))return null;
       frame=envelope;legacy=true;
     }catch{return null;}
   }
@@ -74355,11 +74367,31 @@ let freeSecondChanganReadOnlyPromise=null;
 function loadFreeSecondChanganReadOnly(){
  if(campaignLoading)return campaignLoading.then(game=>game.freeSecondChanganOwner);
  if(!freeSecondChanganReadOnlyPromise){
-  const earlier=[freeChanganReadOnlyPromise,freeImperialReadOnlyPromise];
+  const earlier=[freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeStoryOwnerPromise];
   freeSecondChanganReadOnlyPromise=Promise.all(earlier.map(p=>Promise.resolve(p).catch(()=>{}))).then(prepareCampaignLocale)
    .then(()=>Ngt(null,()=>{},"free-second-changan")).catch(error=>{freeSecondChanganReadOnlyPromise=null;throw error;});
  }
  return freeSecondChanganReadOnlyPromise;
+}
+async function readFreeMap45StoryManual(frame){
+ const read=await loadFreeSecondChanganReadOnly();
+ const binding=await read("jianning");
+ const options={expectedChannel:"manual",expectedTurns:frame.turns};
+ const decoded=binding.codec.decode(frame.innerText,options);
+ const campaign=decoded.source.campaign;
+ return {
+   campaign,validationData:()=>binding.validationData(campaign.persistentState),
+   reframe(carry){
+     const next={...decoded,source:{...decoded.source,campaign:{...campaign,persistentState:carry}}};
+     const reward=frameFreeJietingManual(frame,binding.codec.encode(next));
+     const verified=qr(reward);
+     if(verified.channel!==frame.channel||verified.turns!==frame.turns||
+        (verified.runCycle??1)!==(frame.runCycle??1)||verified.totalTurns!==frame.totalTurns||
+        !Bn(binding.codec.decode(verified.innerText,options),next))
+       throw new RangeError("Free reward altered Map45 history");
+     return reward;
+   }
+ };
 }
 export async function inspectFreeSecondChanganSlot(raw,slot){
  const status=s=>Object.freeze({status:s});
