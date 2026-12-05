@@ -477,6 +477,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
         checkpoint: stageId===9?'三國決戰要用洛陽之戰Ⅱ通關存檔。原存檔未有改動。':'呢個存檔位置暫未支援獎勵寫回，未有更改記錄。',
         locked: '記錄已驗證，但未解鎖'+label+'。',
         unconfirmed: '記錄已驗證，但未有資料確認'+label+'已解鎖。',
+        rewardJournalFull: '呢格獎勵記錄已滿。請繼續故事至下一個存檔位置後再試。',
         roster: '記錄已驗證，但此版本未支援隊伍內部分武將、兵種或裝備。',
       };
       prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid);
