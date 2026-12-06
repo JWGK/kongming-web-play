@@ -72567,7 +72567,8 @@ async function admitTypedFreeStorySlot(raw,stageId,slot) {
       YR();$C();cW();lW();
       const envelope=qr(wire);
       if(envelope.channel!=="manual"||!envelope.wrapped)return null;
-      if(envelope.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")){
+      if(envelope.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")||
+         envelope.innerText.startsWith("KONGMING-HUASHAN-POST-MANUAL/1\n")){
         try{
           const chosen=await readFreeHuaPostCouncil(wire,envelope);
           if(!chosen)return null;
@@ -74417,14 +74418,21 @@ async function readFreeHuaPostCouncil(wire,frame){
  const branch=await api.createMap46PersistenceBinding({
    predecessorApi:__kmMap45PostW07.createSecondChanganReturnModel(),predecessorCodec:prior.codec
  }).createPostPersistence();
- const prefix="KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n";
+ const authored=frame.innerText.startsWith("KONGMING-HUASHAN-POST-MANUAL/1\n");
+ const prefix=authored?"KONGMING-HUASHAN-POST-MANUAL/1\n":"KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n";
  const options={expectedChannel:"manual",expectedTurns:frame.turns};
  const decoded=await branch.codec.decode(frame.innerText,options);
  const outer=JSON.parse(frame.innerText.slice(prefix.length));
- // Only the stock, untouched postbattle council entrance is evidenced.
- if(decoded.saveKind!=="council"||outer.checkpoint.baseManualSnapshot!==null||
-    !Array.isArray(outer.checkpoint.decisions)||outer.checkpoint.decisions.length!==1||
-    !Bn(outer.checkpoint.decisions[0],{sourceCursor:[5,2,5,2,0],action:{type:"enterFacility",arg:{city:9,facility:0}}}))return null;
+ const enter={sourceCursor:[5,2,5,2,0],action:{type:"enterFacility",arg:{city:9,facility:0}}};
+ const direct=[enter];
+ const viaJiang=[enter,{sourceCursor:[5,2,5,3,0],action:{type:"talk",arg:4}},
+   {sourceCursor:[5,2,5,17,1],action:{type:"confirm",arg:"yes"}}];
+ const cp=outer.checkpoint;
+ if(authored){
+   if(decoded.saveKind==="council"||!Bn(outer.decisions,viaJiang))return null;
+ }else if(decoded.saveKind!=="council"||!(cp.baseManualSnapshot===null&&Bn(cp.decisions,direct)||
+    cp.baseManualSnapshot?.version==="chapter5-huashan-return-manual-source/1"&&
+    Bn(cp.baseManualSnapshot.trace,viaJiang)&&Bn(cp.decisions,[])))return null;
  const view=branch.sourceApi.view(decoded.model);
  const getCampaign=value=>branch.sourceApi.exportCouncilCheckpoint(value.model).entry.campaign;
  const source=getCampaign(decoded),campaign={...source,persistentState:view.council?.persistentState};
