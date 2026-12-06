@@ -71742,9 +71742,14 @@ async function kmHanguPostFreeCarry(token,marks){
  const {projectStoryFreeReward}=await import("./free-mode/xinye-story-reward.mjs");
  for(const mark of marks){
    n7(mark,"stage,receipt,selected");
-   re(Number.isInteger(mark.stage)&&mark.stage>=0&&mark.stage<8&&Array.isArray(mark.selected)&&mark.selected.length<=15,
+   re(Number.isInteger(mark.stage)&&mark.stage>=0&&mark.stage<=8&&Array.isArray(mark.selected)&&mark.selected.length<=15,
       "Known original Free reward");
-   entry.campaign.persistentState=projectStoryFreeReward(mark.stage,entry.campaign,mark.receipt,mark.selected);
+   if(mark.stage===8){
+     const [{projectChanganVictory},{changanUnlockStatus}]=await Promise.all([
+       import("./free-mode/changan-free-result-projection.mjs"),import("./free-mode/changan-unlock.mjs")]);
+     re(changanUnlockStatus(entry.campaign.nativeRecordState)==="unlocked","Original Chang'an unlock");
+     entry.campaign.persistentState=projectChanganVictory(entry.campaign.persistentState,mark.receipt,mark.selected).persistentState;
+   }else entry.campaign.persistentState=projectStoryFreeReward(mark.stage,entry.campaign,mark.receipt,mark.selected);
  }
  Kb.set(token,tt(entry));
  return token;
@@ -74689,14 +74694,21 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
    import("./free-mode/changan-free.mjs"),import("./free-mode/xinye-donor.mjs")]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
- if(!wire?.slice(0,550).includes(changanManualMagic))return status("checkpoint");
- let chosen,frame,binding;
+ let chosen,frame,binding,typed;
  try{
+   if(!wire)return status("checkpoint");
    frame=qr(wire);
-   if(!frame.wrapped||frame.channel!=="manual"||!frame.innerText?.startsWith(changanManualMagic))return status("invalid");
-   const read=await loadFreeSecondChanganReadOnly();
-   binding=await read(__baidiPostFrameW19(frame.innerText)?"baidi":"jianning");
-   chosen=readChanganFreeDonor(frame,binding.codec);
+   if(!frame.wrapped||frame.channel!=="manual")return status("checkpoint");
+   if(frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")){
+     typed=await admitTypedFreeStorySlot(raw,8,slot);
+     if(!typed||!typed.campaign||typed.status!=="unlocked")return status(typed?.status??"checkpoint");
+     chosen=typed;binding={validationData:()=>typed.validationData()};
+   }else{
+     if(!frame.innerText.startsWith(changanManualMagic))return status("checkpoint");
+     const read=await loadFreeSecondChanganReadOnly();
+     binding=await read(__baidiPostFrameW19(frame.innerText)?"baidi":"jianning");
+     chosen=readChanganFreeDonor(frame,binding.codec);
+   }
  }catch(error){console.warn("Free 長安 record rejected:",error?.message);return status("invalid");}
  if(chosen.status!=="unlocked")return status(chosen.status);
  const donor=chosen.campaign.persistentState;
@@ -74722,6 +74734,13 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
     if(window.localStorage.getItem(key)!==raw)return "changed";
     const receipt=play.result.accept();
     if(!receipt)return "spent";
+    if(typed){
+      const {projectChanganVictory}=await import("./free-mode/changan-free-result-projection.mjs");
+      const selected=[...required,...ids],carry=projectChanganVictory(donor,receipt,selected).persistentState;
+      const reward=await typed.reframe(carry,{stageId:8,receipt,selected});
+      return createFreeRewardWriter({storage:window.localStorage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
+        validateSuccessor:(old,next)=>old===wire&&next===reward}).write(reward);
+    }
     const inner=chosen.makeReward(receipt,[...required,...ids]);
     const reward=frameFreeJietingManual(frame,inner),nextFrame=qr(reward);
     const admitted=readChanganFreeDonor(nextFrame,binding.codec);
