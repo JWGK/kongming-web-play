@@ -70093,8 +70093,13 @@ let L=Object.freeze({chapterId:n,exportCouncilCheckpoint,restoreCouncilCheckpoin
  const {projectStoryFreeReward}=await import("./free-mode/xinye-story-reward.mjs");
  for(const mark of marks){
   _4(mark,"stage,receipt,selected");
-  re(Number.isInteger(mark.stage)&&mark.stage>=0&&mark.stage<8&&Array.isArray(mark.selected)&&mark.selected.length<=15,"Known original Free reward");
-  entry.campaign.persistentState=projectStoryFreeReward(mark.stage,entry.campaign,mark.receipt,mark.selected);
+  re(Number.isInteger(mark.stage)&&mark.stage>=0&&mark.stage<=8&&Array.isArray(mark.selected)&&mark.selected.length<=15,"Known original Free reward");
+  if(mark.stage===8){
+   const [{projectChanganVictory},{changanUnlockStatus}]=await Promise.all([
+     import("./free-mode/changan-free-result-projection.mjs"),import("./free-mode/changan-unlock.mjs")]);
+   re(changanUnlockStatus(entry.campaign.nativeRecordState)==="unlocked","Original Chang'an unlock");
+   entry.campaign.persistentState=projectChanganVictory(entry.campaign.persistentState,mark.receipt,mark.selected).persistentState;
+  }else entry.campaign.persistentState=projectStoryFreeReward(mark.stage,entry.campaign,mark.receipt,mark.selected);
  }
  gb.set(token,tt(entry));
  return token;
@@ -74700,7 +74705,9 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
    frame=qr(wire);
    if(!frame.wrapped||frame.channel!=="manual")return status("checkpoint");
    if(frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")||
-      frame.innerText.startsWith("KONGMING-HANGU-POST-MANUAL/1\n")){
+      frame.innerText.startsWith("KONGMING-HANGU-POST-MANUAL/1\n")||
+      frame.innerText.startsWith("KONGMING-HUASHAN-POST-MANUAL/1\n")||
+      frame.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")){
      typed=await admitTypedFreeStorySlot(raw,8,slot);
      if(!typed||!typed.campaign||typed.status!=="unlocked")return status(typed?.status??"checkpoint");
      chosen=typed;binding={validationData:()=>typed.validationData()};
