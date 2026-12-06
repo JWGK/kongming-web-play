@@ -74699,7 +74699,8 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
    if(!wire)return status("checkpoint");
    frame=qr(wire);
    if(!frame.wrapped||frame.channel!=="manual")return status("checkpoint");
-   if(frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")){
+   if(frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")||
+      frame.innerText.startsWith("KONGMING-HANGU-POST-MANUAL/1\n")){
      typed=await admitTypedFreeStorySlot(raw,8,slot);
      if(!typed||!typed.campaign||typed.status!=="unlocked")return status(typed?.status??"checkpoint");
      chosen=typed;binding={validationData:()=>typed.validationData()};
