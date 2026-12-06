@@ -74397,8 +74397,10 @@ async function readFreeHuaCouncilManual(wire,frame){
  const predecessor=priorBinding.codec.decode(outer.predecessor,options);
  const previousCampaign=predecessor.source.campaign;
  const campaign={...previousCampaign,persistentState:current.council?.persistentState};
- // Only the checkpoint with no intervening council changes is handled.
- if(outer.checkpoint.baseManualSnapshot!==null||outer.checkpoint.decisions.length||
+ // Replay stock dialogues, but keep inventory and route decisions out of
+ // this path, even if a particular transcript appears resource-neutral.
+ if(outer.checkpoint.baseManualSnapshot!==null||
+    !outer.checkpoint.decisions.every(row=>row.action?.type==="talk")||
     !campaign.persistentState||
     !Bn({...campaign.persistentState,cityAvailabilityBytes:previousCampaign.persistentState.cityAvailabilityBytes},
          previousCampaign.persistentState))return null;
