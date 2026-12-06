@@ -72551,9 +72551,10 @@ async function admitTypedFreeStorySlot(raw,stageId,slot) {
       YR();$C();cW();lW();
       const envelope=qr(wire);
       if(envelope.channel!=="manual"||!envelope.wrapped)return null;
-      if(envelope.innerText.startsWith("KONGMING-HUASHAN-PRE-COUNCIL-MANUAL/1\n")){
+      const huaCouncil=envelope.innerText.startsWith("KONGMING-HUASHAN-PRE-COUNCIL-MANUAL/1\n");
+      if(huaCouncil||envelope.innerText.startsWith("KONGMING-HUASHAN-PRELUDE-MANUAL/1\n")){
         try{
-          const chosen=await readFreeHuaCouncilManual(wire,envelope);
+          const chosen=await (huaCouncil?readFreeHuaCouncilManual:readFreeHuaPreludeManual)(wire,envelope);
           if(!chosen)return null;
           return {...chosen,frame:envelope,key,wire,status:storyFreeGate(chosen.campaign.nativeRecordState,stageId)};
         }catch(error){
@@ -74382,6 +74383,44 @@ function loadFreeSecondChanganReadOnly(){
    .then(()=>Ngt(null,()=>{},"free-second-changan")).catch(error=>{freeSecondChanganReadOnlyPromise=null;throw error;});
  }
  return freeSecondChanganReadOnlyPromise;
+}
+async function readFreeHuaPreludeManual(wire,frame){
+ const api=__kmHuashanW31(),hint=api.readMap46PreludeFrame(wire);
+ if(hint?.family!=="jianning"||hint.council)return null;
+ const priorBinding=await (await loadFreeSecondChanganReadOnly())(hint.family);
+ const branch=api.createMap46PersistenceBinding({
+   predecessorApi:__kmMap45PostW07.createSecondChanganReturnModel(),predecessorCodec:priorBinding.codec
+ }).createPreludePersistence();
+ const prefix="KONGMING-HUASHAN-PRELUDE-MANUAL/1\n",options={expectedChannel:"manual",expectedTurns:frame.turns};
+ const decoded=branch.codec.decode(frame.innerText,options);
+ const outer=JSON.parse(frame.innerText.slice(prefix.length));
+ const permitted=[{sourceCursor:[5,2,2,6,0],action:{type:"talk",arg:4}},
+    {sourceCursor:[5,2,2,20,1],action:{type:"confirm",arg:"yes"}}];
+ const afterZhao=[{sourceCursor:[5,2,2,6,0],action:{type:"talk",arg:6}},...permitted];
+ if(!Bn(outer.decisions,permitted)&&!Bn(outer.decisions,afterZhao))return null;
+ const predecessor=priorBinding.codec.decode(outer.entryManual,options);
+ const previousCampaign=predecessor.source.campaign;
+ const view=branch.sourceApi.view(decoded.model);
+ const campaign={...previousCampaign,persistentState:view.council?.persistentState};
+ if(!campaign.persistentState||
+    !Bn({...campaign.persistentState,cityAvailabilityBytes:previousCampaign.persistentState.cityAvailabilityBytes},
+        previousCampaign.persistentState))return null;
+ const nonResource=v=>({...v,council:v.council&&{notice:v.council.notice}});
+ return {campaign,validationData:()=>priorBinding.validationData(campaign.persistentState),
+   reframe(carry){
+     const nextPrior={...predecessor,source:{...predecessor.source,campaign:{...previousCampaign,
+       persistentState:{...carry,cityAvailabilityBytes:previousCampaign.persistentState.cityAvailabilityBytes}}}};
+     const entryManual=priorBinding.codec.encode(nextPrior);
+     const reward=frameFreeJietingManual(frame,prefix+JSON.stringify({...outer,entryManual}));
+     const checked=qr(reward),next=branch.codec.decode(checked.innerText,options);
+     const nextView=branch.sourceApi.view(next.model);
+     if(checked.channel!==frame.channel||checked.turns!==frame.turns||checked.runCycle!==frame.runCycle||
+        checked.totalTurns!==frame.totalTurns||!Bn(nonResource(nextView),nonResource(view))||
+        !Bn(nextView.council?.persistentState,carry))
+        throw new RangeError("Free reward altered Huashan native prelude history");
+     return reward;
+   }
+ };
 }
 async function readFreeHuaCouncilManual(wire,frame){
  const api=__kmHuashanW31(),hint=api.readMap46PreludeFrame(wire);
