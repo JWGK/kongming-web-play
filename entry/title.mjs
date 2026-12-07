@@ -469,11 +469,10 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     try {
       const result = await freeInspect(raw,stageId,slot);
       if (!current()) return;
-      const formatHint=stageId===9?'洛陽之戰II 通關後':stageId===8?'長安攻城戰II 戰後':stageId===7?'五丈原解鎖後':stageId===6?'陳倉戰後、下一戰出陣前':stageId===5?'街亭之戰後嘅手動存檔點':stageId===4?'南蠻平定返成都嘅第二個存檔點':stageId===3?'三江城之戰後':stageId===2?'陽平關之戰後':stageId===1?'益州平定戰後':'新野或襄陽戰後';
       const messages = {
         ready: '已驗證：'+label+'已解鎖。請選擇出陣武將。',
         invalid: '未能驗證：記錄內容或來源不符。原存檔未有改動。',
-        unsupported: label+'暫未支援呢種記錄。請選'+formatHint+'嘅手動記錄。',
+        unsupported: '自由模式暫未支援呢格記錄。原存檔未有改動。',
         checkpoint: stageId===9?'三國決戰要用洛陽之戰Ⅱ通關存檔。原存檔未有改動。':'呢個存檔位置暫未支援獎勵寫回，未有更改記錄。',
         locked: '記錄已驗證，但未解鎖'+label+'。',
         unconfirmed: '記錄已驗證，但未有資料確認'+label+'已解鎖。',
