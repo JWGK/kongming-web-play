@@ -44907,8 +44907,12 @@ function __kmPlainStockManualDisplayR22(raw){
     openSlots: X1,
     canSaveStory: n(() => ue && A.mode === "outro" && !["chapter5-section2-town", "chapter5-second-changan-source", "chapter5-second-changan-return"].includes(A.view.chapterMode) && !["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup", "chapter5-jianning", "chapter5-baxi-source", "chapter5-baxi-return", "chapter5-baidi-return", "chapter5-baxi", "changan-continuation", "qishan-root4-camp", "qishan-root4-departure", "qishan-pursuit", "qishan-dispute-source", "qishan-dispute", "qishan-map33-source", "qishan-map33", "chapter4-post-qishan-source", "chapter4-post-qishan", "chapter4-hulugu-source", "chapter4-hulugu", "chapter4-wuzhang-source", "chapter4-wuzhang", "chapter5-chengdu-defense-source", "chapter5-chengdu-defense-return", "chapter5-chengdu-defense", "chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-changan-return", "chapter5-changan-siege", "chapter5-wugong-selection", "chapter5-wugong-aftermath", "chapter5-wugong-source", "chapter5-changan-source", "chapter5-wugong", "chapter5-changan"].includes(A.view.chapterMode), "canSaveStory"),
     hasRecords: n(() => T.displaySlots().some(x => x.meta?.valid), "hasRecords"),
-    pause(x = !0) {
-      (A.discardPreparedSave?.(), tt++, Ce = !!x, Qr(), Ce && nt !== null && Zr(), ue && Cn());
+    pause(x = !0, {backgroundBattle = null} = {}) {
+      // Backgrounding a mounted battle must not separately pause the hidden
+      // story controller. The battle's Resume button only resumes the battle.
+      const battleOnly = x === true && backgroundBattle !== null && !ue &&
+        u.session.state === backgroundBattle;
+      (A.discardPreparedSave?.(), tt++, battleOnly || (Ce = !!x), Qr(), Ce && nt !== null && Zr(), ue && Cn());
     },
     destroy() {
       (++Ke, Ie?.revoke(), Ie = null, t.removeEventListener("keydown", IL), Ci(), $r++, un = null, sa = null, Bs(), jr(), A.discardPreparedSave?.(), Le = !0, Ct?.destroy(), Qr(), Ln.destroy(), nt !== null && ce(nt));
@@ -59859,7 +59863,7 @@ ${Jn}`
       cn || (Te = !1, pt.pause($t), $?.pause?.(!1), Pe?.setActive(!$t), $t || gr.start());
     }, "resume"),
     pause: n(() => {
-      (Ad(!1), Le?.pause?.(!0), kd(), Te = !0, pt.pause(!0), $?.pause?.(!0), Pe?.setActive(!1));
+      (Ad(!1), Le?.pause?.(!0, {backgroundBattle: $t ? null : pt.state}), kd(), Te = !0, pt.pause(!0), $?.pause?.(!0), Pe?.setActive(!1));
     }, "pause"),
     destroy: n(() => {
       nr || (nr = !0, Le?.destroy?.(), kd(), pt.pause(!0), Pe?.destroy(), $?.destroy?.());
