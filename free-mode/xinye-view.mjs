@@ -1,4 +1,4 @@
-import {loadThreeKingdomsFreeSpriteManifest} from './three-kingdoms-free-sprites.mjs';
+import {loadThreeKingdomsFreeSpriteManifest} from './three-kingdoms-free-sprites.mjs?v=0.73.167-lu-xun';
 import {threeKingdomsFreeText} from './three-kingdoms-free-locale.mjs';
 import {threeKingdomsFreeStage} from './three-kingdoms-free.mjs';
 import {loadChanganFreeSpriteManifest} from './changan-free-sprites.mjs';

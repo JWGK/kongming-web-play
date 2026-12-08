@@ -411,7 +411,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
         const [{createXinyeBattleView}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.149-free-three-kingdoms'), preparation.openTactical(ids, seed)
+          import('../free-mode/xinye-view.mjs?v=0.73.167-lu-xun'), preparation.openTactical(ids, seed)
         ]);
         if (!active()) { if (panel.isConnected) refreshVisible(); return; }
         view = createXinyeBattleView({play,leave:closeFreeBattle,music:id=>sound?.selectFreeBgm(id)});
