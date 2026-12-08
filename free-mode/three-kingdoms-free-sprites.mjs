@@ -1,3 +1,4 @@
+import {luXunFieldArt} from "../engine/lu-xun-field-art.mjs";
 import {changanFreeFieldPacks,changanFreeSpriteRef} from './changan-free-sprites.mjs';
 const root=new URL('../',import.meta.url);
 const extra=['chapter5-jiangling-battle/field-delta.json','map16-field/manifest-map18.json','map16-field/manifest-map21.json'];
@@ -8,6 +9,7 @@ export function threeKingdomsSpriteRef(unit,manifests){
  const base=manifests.slice(0,changanFreeFieldPacks.length);
  const [jiangling,nanman,qishan]=manifests.slice(changanFreeFieldPacks.length);
  if(unit.slotIndex>=15){
+  if(unit.definitionIndex===155&&unit.classIndex===20&&unit.slotIndex<45)return luXunFieldArt;
   const special={32:[jiangling,'f288-p8'],36:[nanman,'f324-p8'],37:[nanman,'f333-p8'],38:[qishan,'f342-p8']}[unit.classIndex];
   if(special){
    const a=special[0].spriteFamilies[special[1]];
