@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.167-lu-xun';
+import {mountTitle} from './title.mjs?v=0.73.168-named-field';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 import {createTitleRecords} from './title-records.mjs?v=0.73.150-free-crosschapter';
 
@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.167-lu-xun', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.168-named-field', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
