@@ -1,4 +1,5 @@
-import {loadThreeKingdomsFreeSpriteManifest} from './three-kingdoms-free-sprites.mjs?v=0.73.167-lu-xun';
+import {loadReviewedFreeArt} from './named-battlefield-art.mjs?v=0.73.168-named-field';
+import {loadThreeKingdomsFreeSpriteManifest} from './three-kingdoms-free-sprites.mjs';
 import {threeKingdomsFreeText} from './three-kingdoms-free-locale.mjs';
 import {threeKingdomsFreeStage} from './three-kingdoms-free.mjs';
 import {loadChanganFreeSpriteManifest} from './changan-free-sprites.mjs';
@@ -269,7 +270,12 @@ export function createXinyeBattleView({play, leave, music}) {
   }
   return Object.freeze({root,start(){
     draw();schedule();heading.focus({preventScroll:true});
-    void (isThree?loadThreeKingdomsFreeSpriteManifest(play.spriteRoster):isChangan?loadChanganFreeSpriteManifest(play.spriteRoster):isWuzhang?loadWuzhangFreeSpriteManifest(initial.units):isCq?loadChencangQishanFreeSpriteManifest(initial.units):isJie?loadJietingFreeSpriteManifest(initial.units):isNan?loadNanmanTotalSpriteManifest(initial.units):isSan?loadSanjiangSpriteManifest(initial.units):isYang?loadYangpingSpriteManifest(initial.units):isYi?loadYizhouSpriteManifest(initial.units):loadXinyeSpriteManifest()).then(resolver=>{
+    const [stage, stockLoader] = isThree ? ['three',loadThreeKingdomsFreeSpriteManifest] :
+      isChangan ? ['changan',loadChanganFreeSpriteManifest] : isWuzhang ? ['wuzhang',loadWuzhangFreeSpriteManifest] :
+      isCq ? ['chencang',loadChencangQishanFreeSpriteManifest] : isJie ? ['jieting',loadJietingFreeSpriteManifest] :
+      isNan ? ['nanman',loadNanmanTotalSpriteManifest] : isSan ? ['sanjiang',loadSanjiangSpriteManifest] :
+      isYang ? ['yangping',loadYangpingSpriteManifest] : isYi ? ['yizhou',loadYizhouSpriteManifest] : ['xinye',loadXinyeSpriteManifest];
+    void loadReviewedFreeArt(stage,isThree||isChangan?play.spriteRoster:initial.units,stockLoader).then(resolver=>{
       if(!alive||!fault.hidden)return;
       spriteFor=resolver;draw();
     }).catch(error=>console.warn('Free Mode '+stage.context+' sprite fallback',error));
