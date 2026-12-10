@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.171-max';
+import {mountTitle} from './title.mjs?v=0.73.172-title-frames';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 import {createTitleRecords} from './title-records.mjs?v=0.73.171-max';
 

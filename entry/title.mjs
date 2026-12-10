@@ -58,9 +58,21 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     if (stage === 'newGame') return data.screens.newGame;
     return data.screens.saveSlots;
   }
+  let expectedTitleImage = null;
+  function syncTitleImage() {
+    // An img can keep painting its previous (boot) image until its new
+    // resource is available. Never paint that behind the new title labels.
+    const matches = image.complete && image.naturalWidth > 0 &&
+      image.currentSrc === expectedTitleImage;
+    image.style.visibility = expectedTitleImage && !matches ? 'hidden' : '';
+  }
+  listen(image, 'load', syncTitleImage);
+  listen(image, 'error', syncTitleImage);
   function draw() {
     const asset = screen(), url = './' + asset.asset;
+    expectedTitleImage = asset.role === 'title' ? new URL(url, document.baseURI).href : null;
     if (image.getAttribute('src') !== url) image.src = url;
+    syncTitleImage();
     image.alt = '三國志孔明傳・原作畫面';
     overlay.replaceChildren();
     const spec = asset.overlay || {}, opacity = spec.opacity ?? 1;
@@ -176,6 +188,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     next.hidden = stage !== 'title';
     back.hidden = !['titleSecret', 'menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots', 'maxSlots', 'maxSecret'].includes(stage);
     skip.hidden = stage !== 'boot';
+    if (stage === 'boot') skip.textContent = '跳過開場';
     for (const el of [next,back,skip]) el.disabled = false;
     next.textContent = stage === 'title' ? '開始' : '下一步';
     byId('entry-stage').textContent = stageNames[stage];
@@ -299,6 +312,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     closeFreeBattle();
     events.abort(); cancelFrame(); images.clear();
     transfer.remove();
+    image.style.visibility = '';
     prompt.hidden = true;
     byId('entry-shell').removeAttribute('aria-busy');
     for (const el of [begin,next,back,skip]) el.disabled = false;
@@ -607,6 +621,12 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   byId('game-save-status').textContent = '進度不會自動儲存。請使用「中斷」或原作的記錄提示／城內選單儲存。';
   byId('battle-title').textContent = '戰場'; byId('battle-victory').textContent = ''; byId('game-phase').textContent = '劇情';
   if(openFreeMode && freeInspect) setStage("freeSlots");
-  else render(false);
+  else {
+    render(false);
+    // Preload only these two small entry assets, not the campaign or save data.
+    // Do not make either image a prerequisite for showing the opening button.
+    void requestImage(data.bootFrames[0]);
+    void requestImage(data.screens.title);
+  }
   return {dispose:commit};
 }
