@@ -1,3 +1,4 @@
+import {maxClearMask,maxPreviewMask} from '../free-mode/max-progress-meta.mjs';
 import {decompressRecordText} from '../entry/local-record-codec.mjs';
 
 const display = 'KONGMING-DISPLAY-STATS/1\n';
@@ -42,14 +43,14 @@ function validateLuoyang(record, turns) {
 // gameplay admission. Opening the selected slot still uses its native proof codec.
 export function classifyBonusFrame(frame) {
   if (!frame) return null;
-  const {body, turns, nativeTurns} = frame;
+  const {body, turns, nativeTurns,freeWins=0} = frame;
   if (nativeTurns !== (turns === null ? null : turns & 65535)) return null;
   const prefix = [historic, luoyang, completed].find(candidate => body.startsWith(candidate));
   if (!prefix) return null;
   const payload = body.slice(prefix.length);
   const record = JSON.parse(payload);
   if (JSON.stringify(record) !== payload) return null;
-  let label;
+  let label, maxMask = 0, goodEnding = false;
   if (prefix === historic) {
     // The reward handoff leaves the authored historical proof unchanged.
     // This remains cheap metadata; opening the save validates the native proof
@@ -69,6 +70,23 @@ export function classifyBonusFrame(frame) {
         typeof record.proof !== 'string' || record.proof.length < 1 || record.proof.length > 1900000) return null;
     label = '史實五丈原・通關';
   } else {
+    // Only metadata here. Starting Max replays the native proof and every receipt.
+    goodEnding = true;
+    maxMask = maxPreviewMask(record.freeMaxVictories) | freeWins;
+    const priorThree = record.freeThreeProjection;
+    if (Object.hasOwn(record,'freeThreeProjection')) {
+      // Match the canonical writer's bounded cumulative projection. The actual
+      // item/party deltas and preceding story are verified on selected load.
+      if (!fields(priorThree,'version credit patch') || priorThree.version !== 2 ||
+          !Number.isInteger(priorThree.credit) || priorThree.credit < 1 || priorThree.credit > 3323 ||
+          !fields(priorThree.patch,'version party warehouse discoveries') || priorThree.patch.version !== 1 ||
+          !Array.isArray(priorThree.patch.party) || priorThree.patch.party.length > 236 ||
+          !Array.isArray(priorThree.patch.warehouse) || priorThree.patch.warehouse.length > 255 ||
+          !Array.isArray(priorThree.patch.discoveries) || priorThree.patch.discoveries.length > 255) return null;
+      maxMask |= 512;
+    }
+    delete record.freeMaxVictories;
+    delete record.freeThreeProjection;
     if (prefix === luoyang ? !validateLuoyang(record, nativeTurns) :
         !fields(record, 'version channel sourceCursor turns authored') ||
         record.version !== 'chapter5-luoyang-two-completion-menu-manual/1' || record.channel !== 'manual' ||
@@ -76,5 +94,5 @@ export function classifyBonusFrame(frame) {
         !validateLuoyang(record.authored, nativeTurns)) return null;
     label = '洛陽好結局・通關';
   }
-  return Object.freeze({label: label + (turns === null ? '' : '\n累計回合：' + turns)});
+  return Object.freeze({label: label + (turns === null ? '' : '\n累計回合：' + turns), goodEnding, maxMask, max:goodEnding&&maxMask===maxClearMask});
 }

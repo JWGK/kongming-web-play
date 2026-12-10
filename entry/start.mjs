@@ -1,13 +1,13 @@
-import {mountTitle} from './title.mjs?v=0.73.168-named-field';
+import {mountTitle} from './title.mjs?v=0.73.171-max';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
-import {createTitleRecords} from './title-records.mjs?v=0.73.150-free-crosschapter';
+import {createTitleRecords} from './title-records.mjs?v=0.73.171-max';
 
 const handoff = document.getElementById('title-handoff');
 const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.170-baxi-equipment', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.171-max', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -50,6 +50,7 @@ async function prepareTitle() {
         transfer: '正在開啟存檔備份與匯入',
         prologue: '正在準備序章',
         new: '正在準備新遊戲',
+        maxReplay: '正在驗證洛陽好結局同自由模式通關記錄',
         titleReplay: '正在準備秘技開局',
         menu: '正在開啟遊戲選單'
       };
@@ -69,8 +70,19 @@ async function prepareTitle() {
           handoff.hidden = true;
         };
         const report = message => { progress.textContent = message; };
-        if (action.kind === 'titleReplay') {
-          const {launchOriginalTitleReplay} = await import('../ng-plus/endings.mjs');
+        if (action.kind === 'maxReplay') {
+          const {launchMaxReplay,validReplayCode} = await import('../ng-plus/endings.mjs?v=0.73.171-max');
+          if (!validReplayCode(action.sequence)) throw new Error('Invalid Max code');
+          const eligible = await runtime.prepareMaxBonusReplay(action.slot,action.expectedRaw);
+          if (!eligible) throw new Error('Max save no longer qualifies');
+          await runtime.startFromTitle({kind:'menu'}, confirmTitle, sound, report);
+          if (!await launchMaxReplay(action.sequence,eligible)) {
+            const view = document.getElementById('entry-error');
+            view.textContent = '未能開始通關特典 Max。請重新開啟遊戲再試；存檔未有改動。';
+            view.hidden = false;
+          }
+        } else if (action.kind === 'titleReplay') {
+          const {launchOriginalTitleReplay} = await import('../ng-plus/endings.mjs?v=0.73.171-max');
           if (typeof launchOriginalTitleReplay !== 'function') throw Object.assign(new Error('Title code module is outdated'), {reloadTitle:true});
           // Initialize the stock application, then adopt its existing replay opening.
           const preview = new Image();

@@ -1,5 +1,5 @@
 import {createCampaignStorage} from '../campaign-storage.mjs';
-import {createFreeRewardWriter} from './reward-write.mjs';
+import {createFreeRewardWriter} from './reward-write.mjs?v=0.73.171-max';
 
 const prefix = 'KONGMING-DISPLAY-STATS/1\n';
 const limit = 2000550;
@@ -12,7 +12,7 @@ const validWire = s => typeof s==='string' && s.length<=limit && s.startsWith(pr
 
 // Production dependencies must be the stock display framing and local-save
 // codec. This layer doesn't authenticate or decode a Jieting source descriptor.
-export function createJietingManualTransport({codec,readFrame,wrapFrame}={}) {
+export function createJietingManualTransport({codec,readFrame,wrapFrame,finish}={}) {
   if(!['compress','expand','checksum'].every(k=>typeof codec?.[k]==='function') ||
     typeof readFrame!=='function'||typeof wrapFrame!=='function')throw new TypeError('Exact original frame codec required');
   function unpack(raw,slot) {
@@ -36,11 +36,11 @@ export function createJietingManualTransport({codec,readFrame,wrapFrame}={}) {
       current=unpack(expectedRaw,slot);
       if(!current)return 'invalid';
       successor=produce(current.frame.innerText);
-      if(typeof successor!=='string'||successor===current.frame.innerText||!successor.startsWith('JIETING-OWNED/'))return 'invalid';
+      if(typeof successor!=='string'||(successor===current.frame.innerText&&typeof finish!=='function')||!successor.startsWith('JIETING-OWNED/'))return 'invalid';
       wire=wrapFrame(current.frame,successor);
       if(!validWire(wire))return 'invalid';
     }catch{return 'invalid';}
-    const writer=createFreeRewardWriter({storage,slot,expectedRaw,codec,
+    const writer=createFreeRewardWriter({storage,slot,expectedRaw,codec,finish,
       validateSuccessor(previous,next){
         if(previous!==current.wire||next!==wire)return false;
         const frame=readFrame(next);

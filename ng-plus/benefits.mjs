@@ -24,7 +24,7 @@ function checkCarry({ currency, warehouseCounts }) {
 }
 
 // The ending controller supplies the current campaign after the replay code succeeds.
-export function readReplayCarry(campaign) {
+export function readReplayCarry(campaign,{max=false}={}) {
   if (nativeTitleOrigins.delete(campaign)) return Object.freeze({
     currency: 0, warehouseCounts: Object.freeze(Array(warehouseSize).fill(0))
   });
@@ -36,7 +36,17 @@ export function readReplayCarry(campaign) {
   checkCarry(inventory);
   return Object.freeze({
     currency: inventory.currency,
-    warehouseCounts: Object.freeze([...inventory.warehouseCounts])
+    warehouseCounts: Object.freeze(max ? maxWarehouseCounts(inventory) : [...inventory.warehouseCounts])
+  });
+}
+
+// Follow the inventory menu: families 23–27 belong to 道具, including
+// passive military books (25). Weapons, armor and accessories are excluded.
+export function maxWarehouseCounts(inventory) {
+  checkCarry(inventory);
+  return inventory.warehouseCounts.map((count,id)=>{
+    const family=replayItemDefinition(id)?.family;
+    return family >= 23 && family <= 27?Math.max(99,count):count;
   });
 }
 
