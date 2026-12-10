@@ -3,7 +3,7 @@ const menuLabels = {
   resume: '從中斷處繼續', records: '讀取記錄', new: '從頭開始', delete: '刪除記錄',
   biographies: '武將列傳', free: '自由模式', bonus: '通關特典', start: '立即開始遊戲', 'long-prologue': '觀看序章'
 };
-const stageNames = {boot: '啟動', title: '標題畫面', titleSecret: '輸入特典秘技', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式', bonusSlots: '通關特典'};
+const stageNames = {boot: '啟動', title: '標題畫面', titleSecret: '輸入特典秘技', menu: '選單', newGame: '選單', loadSlots: '讀取記錄', deleteSlots: '刪除記錄', freeSlots: '自由模式', bonusSlots: '通關特典', maxSlots: '通關特典 Max', maxSecret: '通關特典 Max・輸入秘技'};
 
 function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', align = 'center', role = '', image} = {}) {
   const el = document.createElement(image ? 'img' : 'span');
@@ -30,7 +30,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
 
   let stage = 'gate', frame = 0, entries = [], selected = null, timer = 0, generation = 0;
   const secret = Object.freeze(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ArrowDown','ArrowRight','ArrowLeft']);
-  let secretInput = [], secretState = null;
+  let secretInput = [], secretState = null, maxDonor = null;
+  const isSecret = () => stage === 'titleSecret' || stage === 'maxSecret';
+  const countWins = mask => Array.from({length:10},(_,i)=>Number(!!(mask & (1<<i)))).reduce((a,b)=>a+b,0);
   let pending = false, disposed = false, resumingFrame = false, paused = false;
   let suspend, slots = [], clearSlots = [], freeRevision = 0, freeBattle = null;
   const images = new Map();
@@ -52,7 +54,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   function screen() {
     if (stage === 'boot') return data.bootFrames[frame];
     if (stage === 'menu') return entries.find(row => row.id === selected)?.focusScreen ?? data.screens.mainMenu;
-    if (stage === 'title' || stage === 'titleSecret') return data.screens.title;
+    if (stage === 'title' || isSecret()) return data.screens.title;
     if (stage === 'newGame') return data.screens.newGame;
     return data.screens.saveSlots;
   }
@@ -81,9 +83,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   function refreshRecords() {
     const detail = stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots';
     suspend = readSuspend();
-    if (stage === 'menu' || stage === 'bonusSlots') suspend.cycleLabel = readClearSlot(0, suspend.raw)?.cycleLabel;
+    if (['menu','bonusSlots','maxSlots'].includes(stage)) suspend.cycleLabel = readClearSlot(0, suspend.raw)?.cycleLabel;
     slots = Array.from({length: 5}, (_, i) => readSlot(i + 1, detail));
-    if (stage === 'menu' || stage === 'bonusSlots') clearSlots = slots.map((record, i) => ({...record, ending: readClearSlot(i + 1, record.raw)}));
+    if (['menu','bonusSlots','maxSlots'].includes(stage)) clearSlots = slots.map((record, i) => ({...record, ending: readClearSlot(i + 1, record.raw)}));
   }
   function rows() {
     if (stage === 'newGame') return data.newGameMenu.map(row => ({...row, enabled: true, label: menuLabels[row.id]}));
@@ -92,9 +94,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       enabled: !!record.exists && (stage === 'deleteSlots' || record.valid !== false),
       label: (i + 1) + '：' + (record.label ?? (record.unavailable ? '無法讀取儲存空間。' : record.exists ? '記錄詳情待核對' : '記錄沒有資料。'))
     }));
-    if (stage === 'bonusSlots') return clearSlots.flatMap((record, i) => record.ending?.label ? [{
-      id: 'slot:' + (i + 1), slot: i + 1, record, enabled: true,
-      label: (i + 1) + '：' + record.ending.label
+    if (stage === 'bonusSlots' || stage === 'maxSlots') return clearSlots.flatMap((record, i) => (stage === 'maxSlots' ? record.ending?.goodEnding : record.ending?.label) ? [{
+      id: 'slot:' + (i + 1), slot: i + 1, record, enabled: stage !== 'maxSlots' || record.ending.max,
+      label: (i + 1) + '：' + record.ending.label + (stage === 'maxSlots' ? '\n自由模式已破 ' + countWins(record.ending.maxMask) + '／10' : '')
     }] : []);
     if (stage !== 'menu') return [];
     const available = {
@@ -108,7 +110,8 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       reason: ((row.id === 'resume' && suspend.unavailable) || (['records','delete'].includes(row.id) && slots.every(r => r.unavailable)))
         ? '無法讀取儲存空間。' : reasons[row.id]
     })).concat({id: 'bonus', label: menuLabels.bonus, enabled: clearSlots.some(r => r.ending?.label),
-      reason: slots.every(r => r.unavailable) ? '無法讀取儲存空間。' : '需要史實五丈原或洛陽好結局嘅通關記錄。'});
+      reason: slots.every(r => r.unavailable) ? '無法讀取儲存空間。' : '需要史實五丈原或洛陽好結局嘅通關記錄。'},
+      {id:'maxBonus',label:'通關特典 Max',enabled:true});
   }
   function focusRow(id) {
     if (selected === id) return;
@@ -121,7 +124,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     clearTimeout(timer);
   }
   function inputTitleDirection(key) {
-    if (stage !== 'titleSecret' || pending || disposed || secretState === 'accepted' ||
+    if (!isSecret() || pending || disposed || secretState === 'accepted' ||
         !['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(key)) return;
     secretState = null;
     secretInput.push(key);
@@ -129,6 +132,10 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
       if (secret.every((expected, i) => expected === secretInput[i])) {
         secretState = 'accepted';
         sound?.playTitleSecret?.();
+        if (stage === 'maxSecret' && maxDonor) {
+          void start({kind:'maxReplay',slot:maxDonor.slot,expectedRaw:maxDonor.raw,sequence:[...secretInput]});
+          return;
+        }
       } else {
         secretInput = [];
         secretState = 'rejected';
@@ -163,21 +170,22 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     byId('entry-content').hidden = gate;
     begin.disabled = false;
     if (gate) return;
-    if (['menu', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage)) refreshRecords();
+    if (['menu', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots', 'maxSlots'].includes(stage)) refreshRecords();
     entries = rows();
     if (!entries.some(r => r.enabled && r.id === selected)) selected = entries.find(r => r.enabled)?.id ?? null;
     next.hidden = stage !== 'title';
-    back.hidden = !['titleSecret', 'menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots'].includes(stage);
+    back.hidden = !['titleSecret', 'menu', 'newGame', 'loadSlots', 'deleteSlots', 'freeSlots', 'bonusSlots', 'maxSlots', 'maxSecret'].includes(stage);
     skip.hidden = stage !== 'boot';
     for (const el of [next,back,skip]) el.disabled = false;
     next.textContent = stage === 'title' ? '開始' : '下一步';
     byId('entry-stage').textContent = stageNames[stage];
     prompt.hidden = true;
-    options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots' || stage === 'bonusSlots');
+    options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots' || stage === 'bonusSlots' || stage === 'maxSlots');
     options.replaceChildren();
     if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用嘅通關記錄。' : '冇合資格嘅通關記錄。'; prompt.hidden = false; }
+    if (stage === 'maxSlots') { prompt.textContent = '同一格要有洛陽好結局同自由模式 10 關全破，唔限評級。'; prompt.hidden = false; }
     if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線手動記錄，再揀關卡。'; prompt.hidden = false; }
-    if (stage === 'title' || stage === 'titleSecret') {
+    if (stage === 'title' || isSecret()) {
       const control = (label, action) => {
         const button = document.createElement('button');
         button.type = 'button'; button.textContent = label;
@@ -197,7 +205,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
         updateSecretPrompt();
         prompt.hidden = false;
         if (secretState === 'accepted') {
-          options.append(control('用特典開始新遊戲', 'launch'));
+          options.append(control(stage === 'maxSecret' ? '用特典 Max 開始新遊戲' : '用特典開始新遊戲', 'launch'));
         } else {
           const pad = document.createElement('div');
           pad.className = 'entry-controls';
@@ -230,7 +238,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     draw();
     sound?.selectBgm(stage === 'boot' ? data.bootFrames[frame].bgmId : stage === 'newGame' ? 0 : 7);
     if (stage === 'boot') scheduleFrame();
-    if (moveFocus) (stage === 'boot' ? skip : stage === 'title' ? next : options.querySelector(stage === 'titleSecret' ? 'button' : 'button[aria-pressed="true"]') ?? back).focus({preventScroll:true});
+    if (moveFocus) (stage === 'boot' ? skip : stage === 'title' ? next : options.querySelector(isSecret() ? 'button' : 'button[aria-pressed="true"]') ?? back).focus({preventScroll:true});
   }
 
   function failFrame() {
@@ -300,6 +308,11 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     if (disposed || pending || freeBattle) return;
     if (Object.hasOwn(action, 'expectedRaw')) {
       const current = action.kind === 'resume' ? readSuspend() : readSlot(action.slot);
+      if (action.kind === 'maxReplay' && (current.raw !== action.expectedRaw || !readClearSlot(action.slot,current.raw)?.max)) {
+        maxDonor = null; setStage('maxSlots');
+        error.textContent = '這格記錄已變更，請重新選擇。'; error.hidden = false;
+        return;
+      }
       if (current.unavailable || current.raw !== action.expectedRaw || (stage === 'bonusSlots' && !readClearSlot(action.slot, current.raw)?.label)) {
         render(true);
         error.textContent = current.unavailable ? '無法讀取儲存空間。請再試一次。' : '這格記錄已變更，請重新選擇。';
@@ -492,20 +505,25 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     if (!row) return;
     if (stage === 'menu') {
       if (id === 'bonus') setStage('bonusSlots');
+      else if (id === 'maxBonus') setStage('maxSlots');
       else if (id === 'free' && freeInspect) setStage('freeSlots');
       else if (id === 'resume') void start({kind:'resume',expectedRaw:suspend.raw});
       else setStage({records:'loadSlots',delete:'deleteSlots',new:'newGame'}[id]);
     } else if (stage === 'newGame') void start({kind:id === 'start' ? 'new' : 'prologue'});
-    else if (row.slot && stage === 'freeSlots') showFreeStageChoices(row);
+    else if (row.slot && stage === 'maxSlots') {
+      maxDonor = {slot:row.slot,raw:row.record.raw};
+      setStage('maxSecret');
+    } else if (row.slot && stage === 'freeSlots') showFreeStageChoices(row);
     else if (row.slot) void start({kind:stage === 'deleteSlots' ? 'delete' : 'load',slot:row.slot,expectedRaw:row.record.raw});
   }
   function goBack() {
     if (disposed || pending) return;
-    if (stage === 'menu' || stage === 'titleSecret') setStage('title');
-    else if (['loadSlots','deleteSlots','newGame','freeSlots','bonusSlots'].includes(stage)) setStage('menu');
+    if (stage === 'maxSecret') { maxDonor = null; setStage('maxSlots'); }
+    else if (stage === 'menu' || stage === 'titleSecret') setStage('title');
+    else if (['loadSlots','deleteSlots','newGame','freeSlots','bonusSlots','maxSlots'].includes(stage)) setStage('menu');
   }
   function refreshVisible() {
-    if (disposed || pending || freeBattle || !['menu','loadSlots','deleteSlots','freeSlots','bonusSlots'].includes(stage)) return;
+    if (disposed || pending || freeBattle || !['menu','loadSlots','deleteSlots','freeSlots','bonusSlots','maxSlots'].includes(stage)) return;
     if (stage === 'freeSlots') ++freeRevision;
     const focus = options.contains(document.activeElement); render(focus);
   }
@@ -520,7 +538,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   listen(transfer,'toggle',() => {if (transfer.open) void start({kind:'transfer'});});
   listen(options,'focusin',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled && !pending) focusRow(b.dataset.option);});
   listen(window,'keydown', event => {
-    if (stage !== 'titleSecret' || pending || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!isSecret() || pending || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') { event.preventDefault(); goBack(); return; }
     if (!secret.includes(event.key) || secretState === 'accepted') return;
     event.preventDefault();
@@ -530,17 +548,17 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     const b = event.target.closest('button');
     if (!b || b.disabled || disposed || pending) return;
     if (stage === 'title' && b.dataset.secretAction === 'open') setStage('titleSecret');
-    else if (stage === 'titleSecret') {
+    else if (isSecret()) {
       if (b.dataset.titleDirection) inputTitleDirection(b.dataset.titleDirection);
       else if (b.dataset.secretAction === 'launch' && secretState === 'accepted')
-        void start({kind:'titleReplay',sequence:[...secretInput]});
-      else if (b.dataset.secretAction === 'reset') setStage('titleSecret');
+        void start(stage === 'maxSecret' ? {kind:'maxReplay',slot:maxDonor.slot,expectedRaw:maxDonor.raw,sequence:[...secretInput]} : {kind:'titleReplay',sequence:[...secretInput]});
+      else if (b.dataset.secretAction === 'reset') setStage(stage);
     }
   });
   listen(options,'click',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled) choose(b.dataset.option);});
   listen(options,'keydown',event => {
     const button = event.target.closest('button');
-    if (!button || pending || stage === 'titleSecret') return;
+    if (!button || pending || isSecret()) return;
     if (event.key === 'Escape') { event.preventDefault(); goBack(); return; }
     if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
     event.preventDefault();

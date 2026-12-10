@@ -3,6 +3,9 @@
 import {advanceThreeKingdomsCumulativeProjection,restoreThreeKingdomsCumulativeProjection} from './three-kingdoms-free-result-projection.mjs';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 const bases=['KONGMING-LUOYANG-II-POST-MANUAL/1\n','KONGMING-LUOYANG-II-COMPLETION-MENU-MANUAL/1\n'];
+import {appendMaxVictory,restoreMaxProgress} from './max-clear-progress.mjs';
+import {maxPreviewMask,maxJournalLimit} from './max-progress-meta.mjs';
+const journalKey='freeMaxVictories';
 const bound=1999488;
 const key='freeThreeProjection';
 const need=(ok,message)=>{if(!ok)throw new RangeError(message);};
@@ -15,15 +18,40 @@ export function hasThreeKingdomsFrame(wire){
 }
 export function splitThreeKingdomsClosure(text){
  const magic=prefix(text);
- if(!magic||!text.includes('"'+key+'":'))return Object.freeze({stockInner:text,projection:null});
- need(text.length<=bound,'Bounded Free 三國決戰 file');
+ if(!magic||!text.includes('"'+key+'":')&&!text.includes('"'+journalKey+'":'))
+   return Object.freeze({stockInner:text,projection:null,entries:undefined});
+ need(text.length<=bound,'Bounded Luoyang Free Mode file');
  const raw=text.slice(magic.length),body=JSON.parse(raw);
- need(body&&Object.hasOwn(body,key)&&JSON.stringify(body)===raw,'Canonical Free 三國決戰 closure');
- const projection=body[key];
+ need(body&&JSON.stringify(body)===raw,'Canonical Luoyang Free Mode closure');
+ const projection=Object.hasOwn(body,key)?body[key]:null,entries=body[journalKey];
+ need(!Object.hasOwn(body,key)||projection,'Missing Free 三國決戰 projection');
+ maxPreviewMask(entries);
  delete body[key];
- const stockInner=magic+JSON.stringify(body);
- need(projection&&stockInner.length<text.length,'Missing Free 三國決戰 projection');
- return Object.freeze({stockInner,projection});
+ delete body[journalKey];
+ return Object.freeze({stockInner:magic+JSON.stringify(body),projection,entries});
+}
+export function restoreLuoyangFreeProgress(sourceApi,model,{projection,entries}){
+ need(checkThreeKingdomsUnlock(sourceApi,model)==='unlocked','Exact original good ending required');
+ let {campaign}=sourceApi.stockCarry(model);
+ if(projection)campaign={...campaign,persistentState:restoreThreeKingdomsExtras(sourceApi,model,projection)};
+ return restoreMaxProgress(campaign,entries,!!projection);
+}
+export function appendLuoyangFreeVictory(sourceApi,model,innerText,stage,receipt,selected){
+ const closure=splitThreeKingdomsClosure(innerText);
+ need((closure.entries?.length??0)<maxJournalLimit,'Luoyang Free Mode record full');
+ const magic=prefix(closure.stockInner);
+ need(magic,'Expected native Map49 manual proof');
+ const {campaign}=restoreLuoyangFreeProgress(sourceApi,model,closure);
+ const {entries}=appendMaxVictory(campaign,closure.entries,stage,receipt,selected);
+ const data=JSON.parse(closure.stockInner.slice(magic.length));
+ if(closure.projection)data[key]=closure.projection;
+ data[journalKey]=entries;
+ const next=magic+JSON.stringify(data);
+ need(next.length<=bound,'Luoyang Free Mode reward exceeds save limit');
+ const reread=splitThreeKingdomsClosure(next);
+ need(reread.stockInner===closure.stockInner,'Free reward altered native proof');
+ restoreLuoyangFreeProgress(sourceApi,model,reread);
+ return next;
 }
 export function checkThreeKingdomsUnlock(sourceApi,model){
  if(!sourceApi?.ownsModel?.(model))return 'invalid';

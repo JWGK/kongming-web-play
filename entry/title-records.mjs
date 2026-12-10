@@ -1,5 +1,5 @@
 import {createCampaignStorage} from '../campaign-storage.mjs';
-import {classifyBonusFrame, inspectFramePrefix} from '../ng-plus/title-bonus.mjs?v=0.73.145-free-wuzhang';
+import {classifyBonusFrame, inspectFramePrefix} from '../ng-plus/title-bonus.mjs?v=0.73.171-max';
 import {previewClearSlot} from '../ng-plus/clear-slot.mjs?v=0.73.123-luoyang-two';
 import {decompressRecordText, recordTextChecksum} from './local-record-codec.mjs';
 
@@ -76,7 +76,8 @@ function readFrame(text, channel) {
       checksum !== recordTextChecksum(prefix + JSON.stringify(fields) + '\n' + body)) return null;
   const turns = header.totalTurns ?? header.turns;
   if (turns !== null && (!Number.isInteger(turns) || turns < 0 || turns > 0xffffffff)) return null;
-  return {body, turns, nativeTurns: header.turns, runCycle: header.version === 2 && Number.isSafeInteger(header.runCycle) && header.runCycle >= 2 ? header.runCycle : 1};
+  if(Object.hasOwn(header,"freeWins") && (!Number.isInteger(header.freeWins)||header.freeWins<1||header.freeWins>511))return null;
+  return {body, turns, nativeTurns: header.turns, freeWins:header.freeWins??0, runCycle: header.version === 2 && Number.isSafeInteger(header.runCycle) && header.runCycle >= 2 ? header.runCycle : 1};
 }
 
 function jsonLocation(body) {
@@ -242,7 +243,7 @@ export function createTitleRecords(window) {
           const frame = readFrame(logical, slot === 0 ? 'suspend' : 'manual');
           const clear = slot !== 0 && hint.clear ? classifyBonusFrame(frame) : null;
           const cycleLabel = replayLabel(frame);
-          if (clear || cycleLabel) ending = Object.freeze({label: clear?.label, cycleLabel});
+          if (clear || cycleLabel) ending = Object.freeze({...clear, cycleLabel});
         }
       }
     } catch { /* Invalid or unreadable bytes are not a completion. */ }

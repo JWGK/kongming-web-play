@@ -113,14 +113,14 @@ export function storyFreeMarks(record,opCount,validSite){
  }
  return rows;
 }
-function shrinkReceipt(before,receipt){
+export function shrinkReceipt(before,receipt){
  const {warehouseCounts,discoveryBytes,...rest}=receipt;
  need(bytes(warehouseCounts,255)&&bytes(discoveryBytes,32)&&
    before.discoveryBytes.every((v,i)=>(v&discoveryBytes[i])===v),'COMPACT_RESOURCES');
  return {...rest,warehouseChanges:warehouseCounts.flatMap((n,i)=>n===before.warehouseCounts[i]?[]:[[i,n]]),
    discoveries:Array.from({length:255},(_,id)=>id).filter(id=>bit(discoveryBytes,id)&&!bit(before.discoveryBytes,id))};
 }
-function expandReceipt(before, compact){
+export function expandReceipt(before, compact){
  const {warehouseChanges,discoveries,...rest}=compact??{};
  need(Array.isArray(warehouseChanges)&&warehouseChanges.length<=255&&Array.isArray(discoveries)&&
    discoveries.length<=255&&!Object.hasOwn(rest,'warehouseCounts')&&!Object.hasOwn(rest,'discoveryBytes'),'RECEIPT');
@@ -146,8 +146,8 @@ export function addStoryFreeMark(stage,record,receipt,selected,validSite,before)
  storyFreeMarks(next,atOp,validSite);
  return next;
 }
-export function projectStoryFreeReward(stage,campaign,receipt,selected){
- need(storyFreeGate(campaign.nativeRecordState,stage)==='unlocked','NOT_UNLOCKED');
+export function projectStoryFreeReward(stage,campaign,receipt,selected,{afterGoodEnding=false}={}){
+ need(afterGoodEnding||storyFreeGate(campaign.nativeRecordState,stage)==='unlocked','NOT_UNLOCKED');
  const before=campaign.persistentState;
  return stage===5?projectJietingVictory(before,receipt,selected).persistentState:
   stage===6?projectChencangQishanVictory(before,receipt,selected).persistentState:
