@@ -1,6 +1,5 @@
-import {mountTitle} from './title.mjs?v=0.73.172-title-frames';
+import {mountTitle} from './title.mjs?v=0.73.173-title-entry';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
-import {createTitleRecords} from './title-records.mjs?v=0.73.171-max';
 
 const handoff = document.getElementById('title-handoff');
 const heading = document.getElementById('title-handoff-heading');
@@ -34,7 +33,11 @@ async function prepareTitle() {
     const response = await fetch(new URL('./title-scenes.json', import.meta.url));
     if (!response.ok) throw new Error('Title images unavailable');
     const data = await response.json();
-    const records = createTitleRecords(window);
+    // Boot does not inspect saves. The main menu can fetch the classifiers on demand.
+    let recordsRequest;
+    const loadRecords = () => recordsRequest ??= import('./title-records.mjs?v=0.73.171-max')
+      .then(({createTitleRecords}) => createTitleRecords(window))
+      .catch(error => { recordsRequest = undefined; throw error; });
     sound = createTitleAudio(document);
     const freeInspect = async (raw, stageId, slot) => {
       const runtime=await loadRuntime();
@@ -42,7 +45,7 @@ async function prepareTitle() {
     };
     const initialUrl = new URL(window.location.href);
     const openFreeMode = initialUrl.searchParams.get("menu") === "free-mode";
-    await mountTitle({data, ...records, sound, freeInspect, openFreeMode, async launch(action, releaseTitle) {
+    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, async launch(action, releaseTitle) {
       const description = {
         resume: '正在從中斷處繼續',
         load: '正在讀取第 ' + action.slot + ' 格記錄',
