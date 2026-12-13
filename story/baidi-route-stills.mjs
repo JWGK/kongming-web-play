@@ -1,7 +1,7 @@
 import {jianningJianglingFrames} from "./jianning-jiangling-still-frames.mjs?v=0.73.99-jiangling-route";
 import {jianglingAfterFrames} from "./jiangling-after-still-frames.mjs?v=0.73.99-jiangling-route";
 import {jianglingFrames} from "./jiangling-still-frames.mjs?v=0.73.99-jiangling-route";
-import {baidiRouteFrames as frames} from './baidi-route-still-frames.mjs?v=0.73.98-baidi-route';
+import {baidiRouteFrames as frames} from './baidi-route-still-frames.mjs?v=0.73.174-baxi-caption';
 const chapter='chapter5-baxi-return',aftermath='chapter5-baidi-return',version='chapter5-baxi-return-presentation/1';
 const commonAfter="chapter5-jianning-after",commonCamp="chapter5-jiangling-continuation";
 const jianningCommon=(id,c)=>[5,12].includes(c?.[2])&&id==="chapter5-jianning-return"||c?.[2]===12&&id==="chapter5-jianning-route";
@@ -19,6 +19,11 @@ const captions=new Map([
   ['5:1:12:3:9',[0x1d4fb5,16670,['白帝城　蜀軍幕舎','白帝城　蜀軍營帳'],'白帝城　蜀軍營帳']],
   ['5:1:14:1:4',[0x1d55fd,19936,['江陵'],'江陵']],
 ]);
+// These location cues already have a dedicated, one-shot dialogue page.
+const dialogueLocationTitles = new Set([...captions.values()].map(row=>row[3]));
+export function shouldPaintBaidiCanvasText(text) {
+  return !!text && !dialogueLocationTitles.has(text);
+}
 export function baidiRouteCaption(recipe){
   const commonVersion=recipe?.sourceCursor?.[2]===12&&[commonAfter+"-presentation/1",commonCamp+"-presentation/1"].includes(recipe.version)||recipe?.sourceCursor?.[2]===14&&recipe.version==="chapter5-jiangling-return-presentation/1";
   if(!baidiRouteCursor(recipe?.sourceCursor)||!commonVersion&&recipe.version!==(recipe.sourceCursor[2]===14?'private-baidi-jiangling-return-presentation/1':recipe.sourceCursor[2]===12?(recipe.sourceCursor[3]>2||recipe.sourceCursor[3]===2&&recipe.sourceCursor[4]>=22?'chapter5-baidi-jiangling-continuation-presentation/1':aftermath+'-presentation/1'):version)||recipe.opcode!==11||recipe.kind!=='caption')return null;
