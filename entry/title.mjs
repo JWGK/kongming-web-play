@@ -19,7 +19,7 @@ function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', alig
   parent.append(el);
 }
 
-export async function mountTitle({data, launch, readSlot, readSuspend, readClearSlot, sound, freeInspect = null, openFreeMode = false}) {
+export async function mountTitle({data, launch, loadRecords, sound, freeInspect = null, openFreeMode = false}) {
   const byId = id => document.getElementById(id);
   const begin = byId('entry-begin'), next = byId('entry-next'), back = byId('entry-back'), skip = byId('entry-skip');
   const options = byId('entry-options'), image = byId('entry-image'), overlay = byId('entry-image-overlay');
@@ -34,6 +34,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   const isSecret = () => stage === 'titleSecret' || stage === 'maxSecret';
   const countWins = mask => Array.from({length:10},(_,i)=>Number(!!(mask & (1<<i)))).reduce((a,b)=>a+b,0);
   let pending = false, disposed = false, resumingFrame = false, paused = false;
+  let records, recordRequest;
   let suspend, slots = [], clearSlots = [], freeRevision = 0, freeBattle = null;
   const images = new Map();
   function requestImage(screen) {
@@ -94,10 +95,10 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
 
   function refreshRecords() {
     const detail = stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots';
-    suspend = readSuspend();
-    if (['menu','bonusSlots','maxSlots'].includes(stage)) suspend.cycleLabel = readClearSlot(0, suspend.raw)?.cycleLabel;
-    slots = Array.from({length: 5}, (_, i) => readSlot(i + 1, detail));
-    if (['menu','bonusSlots','maxSlots'].includes(stage)) clearSlots = slots.map((record, i) => ({...record, ending: readClearSlot(i + 1, record.raw)}));
+    suspend = records.readSuspend();
+    if (['menu','bonusSlots','maxSlots'].includes(stage)) suspend.cycleLabel = records.readClearSlot(0, suspend.raw)?.cycleLabel;
+    slots = Array.from({length: 5}, (_, i) => records.readSlot(i + 1, detail));
+    if (['menu','bonusSlots','maxSlots'].includes(stage)) clearSlots = slots.map((record, i) => ({...record, ending: records.readClearSlot(i + 1, record.raw)}));
   }
   function rows() {
     if (stage === 'newGame') return data.newGameMenu.map(row => ({...row, enabled: true, label: menuLabels[row.id]}));
@@ -174,6 +175,32 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     byId('entry-resume').hidden = true;
     error.hidden = true;
     render(true);
+  }
+  async function openRecordStage(value) {
+    if (disposed || pending) return;
+    if (records) { setStage(value); return; }
+    const token = generation;
+    if (recordRequest === token) return;
+    recordRequest = token;
+    const fromGate = stage === 'gate';
+    const notice = fromGate ? status : prompt;
+    error.hidden = true;
+    notice.textContent = '正在載入記錄選單…';
+    notice.hidden = false;
+    try {
+      records = await loadRecords();
+      if (disposed || pending || token !== generation) return;
+      setStage(value);
+    } catch (failure) {
+      if (disposed || pending || token !== generation) return;
+      notice.hidden = !fromGate;
+      if (fromGate) notice.textContent = '請點按開始。';
+      error.textContent = '暫時未能載入記錄選單。請關閉遊戲再開啟；存檔未有改動。';
+      error.hidden = false;
+      console.warn('Unable to load title records', failure);
+    } finally {
+      if (recordRequest === token) recordRequest = undefined;
+    }
   }
   function render(moveFocus) {
     if (disposed || pending) return;
@@ -297,6 +324,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     catch { if (token === generation && !disposed) failFrame(); return; }
     if (disposed || token !== generation) return;
     resumingFrame = false;
+    status.textContent = '請點按開始。';
     begin.textContent = '點按開始';
     stage = 'boot';
     render(true);
@@ -321,13 +349,13 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   async function start(action) {
     if (disposed || pending || freeBattle) return;
     if (Object.hasOwn(action, 'expectedRaw')) {
-      const current = action.kind === 'resume' ? readSuspend() : readSlot(action.slot);
-      if (action.kind === 'maxReplay' && (current.raw !== action.expectedRaw || !readClearSlot(action.slot,current.raw)?.max)) {
+      const current = action.kind === 'resume' ? records.readSuspend() : records.readSlot(action.slot);
+      if (action.kind === 'maxReplay' && (current.raw !== action.expectedRaw || !records.readClearSlot(action.slot,current.raw)?.max)) {
         maxDonor = null; setStage('maxSlots');
         error.textContent = '這格記錄已變更，請重新選擇。'; error.hidden = false;
         return;
       }
-      if (current.unavailable || current.raw !== action.expectedRaw || (stage === 'bonusSlots' && !readClearSlot(action.slot, current.raw)?.label)) {
+      if (current.unavailable || current.raw !== action.expectedRaw || (stage === 'bonusSlots' && !records.readClearSlot(action.slot, current.raw)?.label)) {
         render(true);
         error.textContent = current.unavailable ? '無法讀取儲存空間。請再試一次。' : '這格記錄已變更，請重新選擇。';
         error.hidden = false;
@@ -488,7 +516,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
     const revision = ++freeRevision, raw = row.record.raw;
     const slot = row.slot;
     const current = () => !disposed && stage === 'freeSlots' && freeRevision === revision &&
-      readSlot(slot).raw === raw;
+      records.readSlot(slot).raw === raw;
     if (!current()) { refreshVisible(); return; }
     options.querySelector('#free-xinye-preparation')?.remove();
     prompt.hidden = false;
@@ -543,7 +571,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   }
   listen(begin,'click',playOpening);
   listen(skip,'click',() => {if (!pending && stage === 'boot') setStage('title');});
-  listen(next,'click',() => {if (!pending && stage === 'title') setStage('menu');});
+  listen(next,'click',() => {if (!pending && stage === 'title') void openRecordStage('menu');});
   listen(back,'click',goBack);
   listen(byId('game-new'),'click',() => {
     if (disposed || pending) return;
@@ -582,7 +610,7 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   });
   listen(image,'click',event => {
     if (pending) return;
-    if (stage === 'title') {setStage('menu'); return;}
+    if (stage === 'title') {void openRecordStage('menu'); return;}
     if (stage !== 'menu') return;
     const rect = image.getBoundingClientRect();
     const x = (event.clientX - rect.left) * 240 / rect.width, y = (event.clientY - rect.top) * 160 / rect.height;
@@ -620,9 +648,9 @@ export async function mountTitle({data, launch, readSlot, readSuspend, readClear
   byId('game-lobby').hidden = true;
   byId('game-save-status').textContent = '進度不會自動儲存。請使用「中斷」或原作的記錄提示／城內選單儲存。';
   byId('battle-title').textContent = '戰場'; byId('battle-victory').textContent = ''; byId('game-phase').textContent = '劇情';
-  if(openFreeMode && freeInspect) setStage("freeSlots");
+  render(false);
+  if(openFreeMode && freeInspect) await openRecordStage('freeSlots');
   else {
-    render(false);
     // Preload only these two small entry assets, not the campaign or save data.
     // Do not make either image a prerequisite for showing the opening button.
     void requestImage(data.bootFrames[0]);
