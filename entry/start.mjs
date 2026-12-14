@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.182-formation';
+import {mountTitle} from './title.mjs?v=0.73.183-officer-names';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 
 const handoff = document.getElementById('title-handoff');

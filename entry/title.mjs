@@ -397,9 +397,10 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     if (!disposed) { refreshVisible(); back.focus({preventScroll:true}); }
   }
   async function showFreePreparation(preparation, current) {
-    const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait}] = await Promise.all([
+    const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait},{officerDisplayName}] = await Promise.all([
       import("../story/deployment-picker.mjs?v=0.73.182-formation"),
-      import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster")
+      import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster"),
+      import("../story/officer-display-name.mjs?v=0.73.183-officer-names")
     ]);
     if (!current()) return;
     const panel = byId('game-preparation').cloneNode(true);
@@ -416,7 +417,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     result.setAttribute('role','status');
     const selected = new Set(), optionalButtons = new Map();
     const pickedIds = () => preparation.optional.map(a => a.definitionIndex).filter(id => selected.has(id));
-    const displayName = actor => actor.name + ' Lv.' + actor.level;
+    const displayName = actor => officerDisplayName(actor.name) + ' Lv.' + actor.level;
     const update = () => {
       count.textContent = '出陣人數：' + (preparation.required.length + selected.size) +
         ' / ' + (preparation.required.length + preparation.capacity);
