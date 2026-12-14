@@ -396,64 +396,56 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     document.body.classList.remove('free-xinye-active');
     if (!disposed) { refreshVisible(); back.focus({preventScroll:true}); }
   }
-  function showFreePreparation(preparation, current) {
-    const panel = document.createElement('fieldset');
+  async function showFreePreparation(preparation, current) {
+    const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait}] = await Promise.all([
+      import("../story/deployment-picker.mjs?v=0.73.182-formation"),
+      import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster")
+    ]);
+    if (!current()) return;
+    const panel = byId('game-preparation').cloneNode(true);
     panel.id = 'free-xinye-preparation';
-    const legend = document.createElement('legend');
+    panel.hidden = false;
+    for (const child of panel.querySelectorAll('[id]')) child.id = 'free-' + child.id;
+    panel.setAttribute('aria-labelledby','free-preparation-title');
     const stageLabel=preparation.title??'新野城';
-    legend.textContent = stageLabel+'・選將';
-    const count = document.createElement('p'), result = document.createElement('p');
-    result.setAttribute('role', 'status');
-    panel.append(legend, count);
-    const button = (label, action) => {
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.textContent = label;
-      element.onclick = () => {
-        if (!current()) { refreshVisible(); return; }
-        action();
-      };
-      panel.append(element);
-      return element;
-    };
+    panel.querySelector('.eyebrow').textContent=stageLabel+'・出陣準備';
+    const count = panel.querySelector('#free-preparation-count');
+    const roster = panel.querySelector('#free-preparation-units');
+    const deployBattle = panel.querySelector('#free-preparation-confirm');
+    const result = document.createElement('p');
+    result.setAttribute('role','status');
     const selected = new Set(), optionalButtons = new Map();
-    const labelFor = actor => actor.name + ' Lv.' + actor.level;
     const pickedIds = () => preparation.optional.map(a => a.definitionIndex).filter(id => selected.has(id));
-    for (const actor of preparation.required) {
-      const fixed = document.createElement('p');
-      fixed.textContent = labelFor(actor) + '（必須出陣）';
-      panel.append(fixed);
-    }
+    const displayName = actor => actor.name + ' Lv.' + actor.level;
     const update = () => {
-      count.textContent = '已選 ' + (preparation.required.length + selected.size) +
-        '／' + (preparation.required.length + preparation.capacity);
-      for (const [id, control] of optionalButtons) {
-        control.setAttribute('aria-pressed', String(selected.has(id)));
-        control.disabled = !selected.has(id) && selected.size >= preparation.capacity;
+      count.textContent = '出陣人數：' + (preparation.required.length + selected.size) +
+        ' / ' + (preparation.required.length + preparation.capacity);
+      for (const [actor, control] of optionalButtons) {
+        const picked=selected.has(actor.definitionIndex);
+        control.disabled = false;
+        updateDeploymentCardButton(control,{name:displayName(actor),selected:picked,atCapacity:!picked && selected.size>=preparation.capacity});
       }
     };
-    for (const actor of preparation.optional) {
-      const {definitionIndex:id} = actor;
-      optionalButtons.set(id, button(labelFor(actor), () => {
-        if (selected.has(id)) selected.delete(id);
-        else if (selected.size < preparation.capacity) selected.add(id);
-        result.textContent = '';
-        update();
+    const appendActor = (actor,required) => {
+      const control=document.createElement('button');
+      const path=campaignPreparationPortrait(actor.definitionIndex);
+      roster.append(renderDeploymentCard(document,control,{
+        name:displayName(actor),required,portraitUrl:path?new URL('../'+path,import.meta.url).href:null
       }));
-    }
-    button('確認部署預覽', () => {
-      try {
-        // Keep source roster order instead of making click order affect placement.
-        const ids = pickedIds();
-        const deployment = preparation.deploy(ids);
-        result.textContent = '部署預覽：' + deployment.units.slice(0, 15)
-          .filter(a => a.position).map(a => labelFor({name: a.nameJa.replaceAll('関','關'), level:a.level}) +
-            ' (' + a.position.x + ', ' + a.position.y + ')').join('、') + '。';
-      } catch {
-        result.textContent = '未能建立部署，未有更改記錄。';
-      }
-    });
-    const deployBattle = button('確認出陣', async () => {
+      if(required)return;
+      optionalButtons.set(actor,control);
+      control.addEventListener('click',()=>{
+        if (!current()) { refreshVisible(); return; }
+        const id=actor.definitionIndex;
+        if(selected.has(id))selected.delete(id);
+        else if(selected.size<preparation.capacity)selected.add(id);
+        result.textContent='';
+        update();
+      });
+    };
+    for(const actor of preparation.required)appendActor(actor,true);
+    for(const actor of preparation.optional)appendActor(actor,false);
+    deployBattle.addEventListener('click',async () => {
       const ids = pickedIds();
       // Navigation and storage events remain available during lazy load.
       // A request may only attach to the exact DOM panel and raw record that launched it.
@@ -479,7 +471,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         if (freeBattle === view && view) closeFreeBattle();
         else view?.destroy();
         if (active()) {
-          for (const el of panel.querySelectorAll('button')) el.disabled = false;
+          deployBattle.disabled = false;
           update(); result.textContent = '未能開啟'+stageLabel+'，原存檔未有改動。';
         }
         console.warn('Free Mode '+(preparation.context??'6:0:0')+' confirm deployment',failure);
@@ -489,7 +481,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     panel.append(result);
     options.append(panel);
     update();
-    panel.querySelector('button')?.focus({preventScroll:true});
+    panel.querySelector('button:not([disabled])')?.focus({preventScroll:true});
   }
   function showFreeStageChoices(row) {
     ++freeRevision;
@@ -535,7 +527,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         roster: '記錄已驗證，但此版本未支援隊伍內部分武將、兵種或裝備。',
       };
       prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid);
-      if (result.status === 'ready') showFreePreparation(result.preparation, current);
+      if (result.status === 'ready') await showFreePreparation(result.preparation, current);
     } catch (failure) {
       console.warn('Free Mode slot inspection failed',failure?.message);
       if (current()) prompt.textContent = '暫未能核對記錄，請再試。';
@@ -658,3 +650,4 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
   }
   return {dispose:commit};
 }
+
