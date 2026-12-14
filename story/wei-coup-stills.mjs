@@ -12,6 +12,16 @@ const jianglingConditionalFrames=Object.freeze({
 const aftermathFrames=Object.freeze({...weiCoupFrames,...jianglingConditionalFrames});
 const frames=Object.freeze({...aftermathFrames,...map45TownFrames,...map45PostFrames});
 const locations=new Map([["5:1:14:1:17", [1922623, "江陵　会議場", "江陵　議事廳"]], ["5:1:15:0:4", [1922953, "洛陽", "洛陽"]], ["5:1:15:0:9", [1922968, "洛陽　司馬懿邸", "洛陽　司馬懿府邸"]], ["5:1:15:1:11", [1923157, "華山　草原", "華山　草原"]], ["5:1:15:2:12", [1923376, "洛陽　宮殿", "洛陽　宮殿"]], ["5:2:0:0:12", [1949549, "洛陽　会議場", "洛陽　議事廳"]], ["5:2:0:1:4", [1949636, "成都", "成都"]], ["5:2:0:1:13", [1949685, "成都　宮殿", "成都　宮殿"]], ["5:2:0:8:6", [1949753, "成都　邸宅", "成都　府邸"]], ["5:2:0:14:13", [1949927, "成都　会議場", "成都　議事廳"]], ["5:2:0:16:22", [1950503, "城　会議場", "郿城　議事廳"]], ["5:2:0:33:5", [1950702, "長安　会議場", "長安　議事廳"]], ["5:2:2:1:4", [1952577, "洛陽", "洛陽"]]]);
+// These optional source records only say a line and return (opcodes 0,255).
+// Reuse the native room endpoint for the same dialogue group and route.
+const townTalkStillKeys=new Map();
+for(const [group,city,mode,reference] of [
+ [[3,4,5,6],7,8197,2], [[10],7,8198,9],
+ [Array.from({length:13},(_,i)=>18+i),23,8192,17],
+]){
+ const key=index=>JSON.stringify([[5,2,0,index,0],city,mode,null]);
+ for(const index of group)townTalkStillKeys.set(key(index),key(reference));
+}
 const pictureCache=new Map();
 function known(view){
  const c=view?.sourceCursor;
@@ -26,7 +36,8 @@ function known(view){
 }
 export function weiCoupPicture(view){
  if(!known(view))return null;
- const key=JSON.stringify([view.sourceCursor,view.room.currentCity,view.room.sceneMode,view.presentation?.kind??null]);
+ const rawKey=JSON.stringify([view.sourceCursor,view.room.currentCity,view.room.sceneMode,view.presentation?.kind??null]);
+ const key=townTalkStillKeys.get(rawKey)??rawKey;
  // The captured native east-west, north-fire, and both Baidi tactics room endpoints are
  // pixel-identical across every one of their 152 source keys.
  const origin=["5:1:3","5:1:4","5:1:10"].includes(view.originContextId)?"5:1:11":view.originContextId;
