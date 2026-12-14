@@ -62183,6 +62183,25 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       }
       return freeSecondChanganBindings.get(family);
     };
+    async function readFreeBaidiWeiCoupCheckpoint(frame){
+      if(!Nt?.createWeiCoupManualCodec)throw new RangeError("Missing original Baidi Wei coup save owner");
+      const codec=Nt.createWeiCoupManualCodec(), options={expectedChannel:"manual",expectedTurns:frame.turns};
+      const decoded=codec.decode(frame.innerText,options),campaign=decoded.source.campaign;
+      const binding=await readFreeSecondChanganOwner("baidi");
+      return {
+        campaign, validationData:()=>binding.validationData(campaign.persistentState),
+        reframe(carry){
+          const next={...decoded,source:{...decoded.source,campaign:{...campaign,persistentState:carry}}};
+          const reward=frameFreeJietingManual(frame,codec.encode(next)), verified=qr(reward);
+          if(verified.channel!==frame.channel||verified.turns!==frame.turns||
+             verified.runCycle!==frame.runCycle||verified.totalTurns!==frame.totalTurns||
+             !Bn(codec.decode(verified.innerText,options),next))
+            throw new RangeError("Free reward altered Baidi Wei coup history");
+          return reward;
+        }
+      };
+    }
+    if(freeChanganProbe==="free-baidi-wei-coup")return readFreeBaidiWeiCoupCheckpoint;
     if(freeChanganProbe==="free-second-changan")return readFreeSecondChanganOwner;
     let Ln = $e?.baidiMap42Runtime?.identity.tables, Zn = Ln ? bC({
       rules: Ln.statsRules,
@@ -62912,6 +62931,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       freeImperialOptions:readFreeImperialOptions,
       freeStoryManual:readFreeStoryManual,
       freeSecondChanganOwner:readFreeSecondChanganOwner,
+      freeBaidiWeiCoupOwner:readFreeBaidiWeiCoupCheckpoint,
       engine: na,
       restoreBattle: Ed,
       chapters: Object.freeze([...b]),
@@ -72933,6 +72953,15 @@ async function admitTypedFreeStorySlot(raw,stageId,slot) {
       YR();$C();cW();lW();
       const envelope=qr(wire);
       if(envelope.channel!=="manual"||!envelope.wrapped)return null;
+      if(gm(envelope.innerText)){
+        try{
+          const chosen=await (await loadFreeBaidiWeiCoupReadOnly())(envelope);
+          return {...chosen,frame:envelope,key,wire,status:storyFreeGate(chosen.campaign.nativeRecordState,stageId)};
+        }catch(error){
+          console.warn("Baidi Wei coup Free story admission:",error?.name,error?.message);
+          return {status:"invalid"};
+        }
+      }
       if(hasThreeKingdomsFrame(wire)){
         try{return await admitMaxClearFreeSlot(wire,key);}
         catch(error){console.warn("Luoyang Free story admission:",error?.message);return {status:"invalid"};}
@@ -74829,6 +74858,16 @@ export async function inspectFreeWuzhangSlot(raw,slot){
 
 // Free 長安 reads only the owning post-Map45 ordinary contract and never
 // starts or mounts a story game to validate a save at the title screen.
+let freeBaidiWeiCoupReadOnlyPromise=null;
+function loadFreeBaidiWeiCoupReadOnly(){
+ if(campaignLoading)return campaignLoading.then(game=>game.freeBaidiWeiCoupOwner);
+ if(!freeBaidiWeiCoupReadOnlyPromise){
+  const earlier=[freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeStoryOwnerPromise,freeSecondChanganReadOnlyPromise];
+  freeBaidiWeiCoupReadOnlyPromise=Promise.all(earlier.map(p=>Promise.resolve(p).catch(()=>{}))).then(prepareCampaignLocale)
+   .then(()=>Ngt(null,()=>{},"free-baidi-wei-coup")).catch(error=>{freeBaidiWeiCoupReadOnlyPromise=null;throw error;});
+ }
+ return freeBaidiWeiCoupReadOnlyPromise;
+}
 let freeSecondChanganReadOnlyPromise=null;
 function loadFreeSecondChanganReadOnly(){
  if(campaignLoading)return campaignLoading.then(game=>game.freeSecondChanganOwner);
@@ -75072,7 +75111,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
    if(!wire)return status("checkpoint");
    frame=qr(wire);
    if(!frame.wrapped||frame.channel!=="manual")return status("checkpoint");
-   if(hasThreeKingdomsFrame(wire)||frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")||
+   if(hasThreeKingdomsFrame(wire)||gm(frame.innerText)||frame.innerText.startsWith("KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n")||
       frame.innerText.startsWith("KONGMING-HANGU-POST-MANUAL/1\n")||
       frame.innerText.startsWith("KONGMING-HUASHAN-POST-MANUAL/1\n")||
       frame.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")||
