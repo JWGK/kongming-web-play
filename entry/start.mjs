@@ -24,6 +24,35 @@ async function loadRuntime() {
   }
 }
 
+function keepResumeLoaderInView() {
+  const panel = document.getElementById('presentation-loading');
+  const cancel = document.getElementById('presentation-loading-cancel');
+  if (!panel || !cancel || typeof MutationObserver !== 'function') return () => {};
+  const body = document.body;
+  let showed = false;
+  const stop = () => {
+    watcher.disconnect();
+    body.classList.remove('title-resume-loading');
+  };
+  const sync = () => {
+    const loading = !panel.hidden && !cancel.hidden;
+    if (!loading) {
+      if (showed) stop();
+      return;
+    }
+    body.classList.add('title-resume-loading');
+    if (!showed) {
+      showed = true;
+      panel.scrollIntoView({block:'nearest'});
+    }
+  };
+  const watcher = new MutationObserver(sync);
+  for (const el of [panel,cancel]) watcher.observe(el,{attributes:true,attributeFilter:['hidden']});
+  // The original native action synchronously starts its cancellable load.
+  // Do not leave a watcher armed for a later scene if the resume did not use it.
+  return () => { sync(); if (!showed) stop(); };
+}
+
 async function prepareTitle() {
   gate.disabled = true;
   gate.onclick = null;
@@ -101,7 +130,9 @@ async function prepareTitle() {
             throw error;
           }
         } else {
-          await runtime.startFromTitle(action, confirmTitle, sound, report);
+          const endHandoff = action.kind === 'resume' ? keepResumeLoaderInView() : null;
+          try { await runtime.startFromTitle(action, confirmTitle, sound, report); }
+          finally { endHandoff?.(); }
         }
       } finally {
         handoff.hidden = true;
