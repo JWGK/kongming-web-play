@@ -362,13 +362,16 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         return;
       }
     }
+    // Keep the exact current menu artwork and option states before locking its controls.
+    const resumeMenu = action.kind === 'resume' && stage === 'menu' ? byId('entry-shell').cloneNode(true) : null;
+    if (resumeMenu) resumeMenu.querySelector('#entry-error').hidden = true;
     pending = true;
     cancelFrame();
     error.hidden = true;
     sound?.unlock();
     byId('entry-shell').setAttribute('aria-busy','true');
     for (const el of [begin,next,back,skip,...options.querySelectorAll('button')]) el.disabled = true;
-    try { await launch(action, commit, sound); commit(); }
+    try { await launch(action, commit, sound, resumeMenu); commit(); }
     catch (failure) {
       if (disposed) return;
       pending = false;
