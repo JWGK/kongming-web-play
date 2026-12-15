@@ -1,3 +1,7 @@
+// Mobile Safari may report a negative scrollTop during elastic scrolling.
+function nativeTerrainCameraY(scrollTop, zoomText) {
+  return Math.max(0, scrollTop) / (parseInt(zoomText, 10) / 16 || 2.75);
+}
 import { maxClearMask, maxJournalLimit } from "./free-mode/max-progress-meta.mjs";
 import freeEarlyGraphXinyeSource from "./free-mode/xinye-source.mjs";
 import { splitThreeKingdomsClosure, hasThreeKingdomsFrame, checkThreeKingdomsUnlock, appendThreeKingdomsReward, appendLuoyangFreeVictory, restoreLuoyangFreeProgress } from './free-mode/three-kingdoms-free-clear-transport.mjs?v=0.73.171-max';
@@ -60397,7 +60401,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
           ...Ao(p),
           terrainOverlay: b.createTerrainOverlay({
             getState: () => Xn.session.state,
-            getCameraY: () => Sh("map-scroll").scrollTop / (parseInt(Sh("zoom-value").textContent, 10) / 16 || 2.75)
+            getCameraY: () => nativeTerrainCameraY(Sh("map-scroll").scrollTop, Sh("zoom-value").textContent)
           })
         };
       }
@@ -60426,7 +60430,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
         ...Ao(Rn),
         terrainOverlay: Et ? void 0 : qn.createTerrainOverlay({
           getState: n(() => Xn.session.state, "getState"),
-          getCameraY: n(() => Sh("map-scroll").scrollTop / (parseInt(Sh("zoom-value").textContent, 10) / 16 || 2.75), "getCameraY")
+          getCameraY: n(() => nativeTerrainCameraY(Sh("map-scroll").scrollTop, Sh("zoom-value").textContent), "getCameraY")
         })
       };
     }, Yn = function (Xe) {
@@ -60436,7 +60440,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
         const proof=!warm&&cold?.pack&&cold.isCurrent()&&!Xn.session.chapter5BaxiSessionActive&&!Xn.session.chapter5JianningSessionActive?__kmBaidiColdWnW19.resolve(Nt,cold.obs.text,{expectedChannel:"suspend",expectedTurns:cold.obs.turns}):null;
         const b=warm?lease.pack:proof?.decoded.native===Xe?cold.pack:null;
         if(!b)throw new RangeError("Exact current Baidi native field resources required");
-        const p=b.packForState(Xe);return {activateLocale(){const prior=xh();Qc(createChapterLocaleScope([b.locale]));return()=>Qc(prior)},pack:p,dialogue:b.dialogue,systemDialogue:o,battleNameJa:"長安攻城戰Ⅱ",battleHint:"依原作戰場條件判定勝敗。",describeHeldItem:b.itemDescriptions.battle,itemName:id=>b.rules.itemDefinitions.find(x=>x.definitionId===id)?.nameJa,movementTimeline:b.movementTimeline,offPlanner:b.createOffPlanner({getState:()=>Xn.session.state}),drawUnit:b.drawUnit,seedStatName:b.seedStatName,...Ao(p),terrainOverlay:((paint)=>(c,state,tick)=>Xn.session.state===state?paint(c,state,tick):0)(b.createTerrainOverlay({getState:()=>Xn.session.state,getCameraY:()=>Sh("map-scroll").scrollTop/(parseInt(Sh("zoom-value").textContent,10)/16||2.75)}))};
+        const p=b.packForState(Xe);return {activateLocale(){const prior=xh();Qc(createChapterLocaleScope([b.locale]));return()=>Qc(prior)},pack:p,dialogue:b.dialogue,systemDialogue:o,battleNameJa:"長安攻城戰Ⅱ",battleHint:"依原作戰場條件判定勝敗。",describeHeldItem:b.itemDescriptions.battle,itemName:id=>b.rules.itemDefinitions.find(x=>x.definitionId===id)?.nameJa,movementTimeline:b.movementTimeline,offPlanner:b.createOffPlanner({getState:()=>Xn.session.state}),drawUnit:b.drawUnit,seedStatName:b.seedStatName,...Ao(p),terrainOverlay:((paint)=>(c,state,tick)=>Xn.session.state===state?paint(c,state,tick):0)(b.createTerrainOverlay({getState:()=>Xn.session.state,getCameraY:()=>nativeTerrainCameraY(Sh("map-scroll").scrollTop, Sh("zoom-value").textContent)}))};
       }
       if (Xe.rulesVersion === "chapter5-jiangling-engine-1") {
         if ((Ji.assertReady("chapter5-jiangling"), !jt || !Ln)) throw new TypeError("Baidi map42 presentation unavailable");
