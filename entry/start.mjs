@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.183-officer-names';
+import {mountTitle} from './title.mjs?v=0.73.187-resume-menu';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 
 const handoff = document.getElementById('title-handoff');
@@ -24,14 +24,31 @@ async function loadRuntime() {
   }
 }
 
-function keepResumeLoaderInView() {
+function keepResumeMenuInView(menu) {
   const panel = document.getElementById('presentation-loading');
   const cancel = document.getElementById('presentation-loading-cancel');
-  if (!panel || !cancel || typeof MutationObserver !== 'function') return () => {};
+  const entry = document.getElementById('entry-shell');
+  if (!menu || !entry || !panel || !cancel) return () => {};
+
+  const host = document.createElement('div');
+  host.id = 'title-resume-view';
+  host.inert = true;
+  host.setAttribute('aria-hidden','true');
+  const root = host.attachShadow({mode:'open'});
+  const style = document.createElement('style');
+  // Reuse already loaded rules, without another download. The isolated tree
+  // keeps the original IDs for styling without duplicating the runtime IDs.
+  style.textContent = [...document.styleSheets].flatMap(sheet => {
+    try { return [...sheet.cssRules].map(rule => rule.cssText); } catch { return []; }
+  }).join('\n');
+  root.append(style, menu);
+  entry.before(host);
   const body = document.body;
+  body.classList.add('title-resume-loading');
   let showed = false;
   const stop = () => {
     watcher.disconnect();
+    host.remove();
     body.classList.remove('title-resume-loading');
   };
   const sync = () => {
@@ -40,7 +57,6 @@ function keepResumeLoaderInView() {
       if (showed) stop();
       return;
     }
-    body.classList.add('title-resume-loading');
     if (!showed) {
       showed = true;
       panel.scrollIntoView({block:'nearest'});
@@ -48,8 +64,6 @@ function keepResumeLoaderInView() {
   };
   const watcher = new MutationObserver(sync);
   for (const el of [panel,cancel]) watcher.observe(el,{attributes:true,attributeFilter:['hidden']});
-  // The original native action synchronously starts its cancellable load.
-  // Do not leave a watcher armed for a later scene if the resume did not use it.
   return () => { sync(); if (!showed) stop(); };
 }
 
@@ -74,7 +88,7 @@ async function prepareTitle() {
     };
     const initialUrl = new URL(window.location.href);
     const openFreeMode = initialUrl.searchParams.get("menu") === "free-mode";
-    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, async launch(action, releaseTitle) {
+    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, async launch(action, releaseTitle, _sound, resumeMenu) {
       const description = {
         resume: '正在從中斷處繼續',
         load: '正在讀取第 ' + action.slot + ' 格記錄',
@@ -86,6 +100,7 @@ async function prepareTitle() {
         titleReplay: '正在準備秘技開局',
         menu: '正在開啟遊戲選單'
       };
+      const endHandoff = action.kind === 'resume' ? keepResumeMenuInView(resumeMenu) : null;
       heading.textContent = description[action.kind];
       progress.textContent = '正在載入遊戲程式…';
       handoff.hidden = false;
@@ -130,11 +145,10 @@ async function prepareTitle() {
             throw error;
           }
         } else {
-          const endHandoff = action.kind === 'resume' ? keepResumeLoaderInView() : null;
-          try { await runtime.startFromTitle(action, confirmTitle, sound, report); }
-          finally { endHandoff?.(); }
+          await runtime.startFromTitle(action, confirmTitle, sound, report);
         }
       } finally {
+        endHandoff?.();
         handoff.hidden = true;
         document.body.classList.remove('title-hydrating');
         if (!committed) document.body.classList.add('title-only');
