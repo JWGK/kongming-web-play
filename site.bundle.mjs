@@ -42702,7 +42702,7 @@ function __kmPlainStockManualDisplayR22(raw){
       (pr.append($("h3", "\u6240\u6301\u54C1")), Kt.inventory.length || pr.append($("p", "\u9053\u5177\u306F\u3042\u308A\u307E\u305B\u3093\u3002")));
       for (let xt of Kt.inventory) pr.append($("p", `${xt.nameJa ?? "\u672A\u89E3\u8AAD"}${Number.isInteger(xt.count) ? ` \xD7 ${xt.count}` : Number.isInteger(xt.inventoryIndex) && xt.inventoryIndex < 3 ? "\u3000\u88C5\u5099\u4E2D" : ""}`));
     }
-    (j("entry-next").textContent = D || pe || mt || gn || yn ? "\u7E7C\u7E8C" : le ? "\u78BA\u8A8D" : Kt.stage === "title" ? "\u958B\u59CB" : "\u6B21\u3078", j("entry-next").hidden = !__baidiMayPrepareW24() && !(__kmBaidiWeiW24(__baidiCurrentW24()) && Ip()) && !Kt.canAdvance && !D && !pe && !mt && !gn && !yn && !lk() || Kt.stage === "boot", lk() && (j("entry-next").disabled = !1, j("entry-next").textContent = A.chapterId === "chapter5-changan-return" ? "下一步" : "\u7E7C\u7E8C"), j("entry-back").hidden = !Kt.canBack, j("entry-skip").hidden = Kt.stage !== "boot");
+    (j("entry-next").textContent = D || pe || mt || gn || yn ? "\u7E7C\u7E8C" : le ? "\u78BA\u8A8D" : Kt.stage === "title" ? "\u958B\u59CB" : "\u6B21\u3078", j("entry-next").hidden = !__baidiMayPrepareW24() && !(__kmBaidiWeiW24(__baidiCurrentW24()) && Ip()) && !Kt.canAdvance && !D && !pe && !mt && !gn && !yn && !lk() || Kt.stage === "boot", lk() && (j("entry-next").disabled = !1, j("entry-next").textContent = ["chapter5-changan-return", "chapter5-second-changan-return"].includes(A.chapterId) ? "下一步" : "\u7E7C\u7E8C"), j("entry-back").hidden = !Kt.canBack, j("entry-skip").hidden = Kt.stage !== "boot");
     if (__map46OldW31()) { const next=j("entry-next");next.hidden=false;next.disabled=false;next.textContent="繼續"; }
     let ea = JSON.stringify([Se, A.ownershipEpoch ?? 0, Kt.kind, Kt.chapterId, Kt.chapterMode, Kt.stage, Kt.sequence, Kt.index, Ce, pn.active, hr, Kt.menuOptions, Mr?.transaction?.owner, !!__pendingBaidiWnRefreshW19]), Nr = Je;
     if ((Nr && A.chapterId === Nr.chapterId && Av() && A.ownershipEpoch === Nr.owner && (be = ""), Nr && A.chapterId === Nr.chapterId && Av() && Nr.signature === be && Nr.sessionIdentity === u.session.sessionIdentity && Nr.host === Av() && Nr.turns === u.session.campaignDisplayStats.total && Nr.eventEpoch === Se && A.ownershipEpoch === Nr.owner + 1 && A.revision === Nr.revision + 1 && Kt.selection === Nr.id && Nr.stable === AT(Kt, hr))) {
@@ -44284,6 +44284,16 @@ function __kmPlainStockManualDisplayR22(raw){
   }
   n(bse, "canSkipQishanRoot4CampTitle");
   function lk() {
+    if (A.chapterId === "chapter5-second-changan-return" && weiCoupDialogue(A.view) !== null) {
+      // Map45 can publish to either the Jianning host or the Baidi host.
+      // Do not let the old Qishan recovery state own either route's caption.
+      const baidi = __baidiPostCurrentW24();
+      const source = baidi ? A.chapter5BaxiReturnSourceView : A.chapter5JianningReturnSourceView;
+      const active = Ct?.inspect();
+      return mn === A.chapterId && (baidi ? er("completePresentation") : ep("completePresentation")) &&
+        weiCoupDialogue(source) !== null && active?.status === "running" &&
+        active.id === source?.presentation?.id && active.id === A.view.presentation?.id;
+    }
     if (A.chapterId === "chapter5-changan-return" && secondChanganDialogue(A.view) !== null) {
       const source = A.chapter5ChanganReturnSourceView;
       const active = Ct?.inspect();
@@ -68785,7 +68795,7 @@ function bindMap45PostUi({canvas,post,getCurrent,isCurrentPresentation,commitPre
  }
  const ui=Object.freeze({
   sync,
-  inspect(){return Object.freeze({active:!!slot?.view.presentation,canvasActive:!retired&&!!slot,status:retired?'retired':slot?.status??'idle'});},
+  inspect(){return Object.freeze({active:!!slot?.view.presentation,canvasActive:!retired&&!!slot,status:retired?'retired':slot?.status??'idle',id:slot?.view.presentation?.id??null});},
   capture(){if(!slot||retired)return null;const now=getCurrent();if(!now||now.api!==slot.api||now.model!==slot.model||!same(now.authority,slot.authority))return null;const token=Object.freeze({});snapshots.set(token,{ui,api:slot.api,model:slot.model,authority:[...slot.authority],paused:slot.paused});return token;},
   restore(token){const saved=snapshots.get(token);if(!saved||saved.ui!==ui||retired)return false;const now=getCurrent();if(!now||now.api!==saved.api||now.model!==saved.model||!same(now.authority,saved.authority))return false;invalidate();sync({paused:saved.paused});return true;},
   skipTitle(){
