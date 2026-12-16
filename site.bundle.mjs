@@ -43077,7 +43077,7 @@ function __kmPlainStockManualDisplayR22(raw){
             }
             if(sourcePreparation&&xt.id==="confirm"&&approved!==true){
               const owner=A,revision=A.revision;
-              u.confirmDeployment(()=>{if(A===owner&&A.revision===revision)zn.activate(true);});
+              kmAskStockDeployment(t,()=>A===owner&&A.revision===revision&&et.get(xt.id)===qt&&!qt.disabled,()=>zn.activate(true));
               return;
             }
 
@@ -44594,6 +44594,7 @@ function __kmPlainStockManualDisplayR22(raw){
       ["dialogue","narration","item-notice"].includes(A.view?.coreStage??A.view?.stage)||A.view?.presentation?.kind==="caption"
   }), t.addEventListener("click",event=>{
     const id=event.target?.id;
+    if((id==="game-confirm-yes"||id==="game-confirm-no")&&u.deploymentConfirmationPending?.()&&j("game-confirmation").dataset.deploymentConfirmation==="1")return;
     if(id&&__map46EntryW31?.hanguControl?.(id)){event.stopImmediatePropagation();event.preventDefault();return;}
     if(id&&__map46FieldW31?.isActive()&&__map46FieldW31.control(id)){event.stopImmediatePropagation();event.preventDefault();}
   },true), j("entry-next").addEventListener("click", () => {
@@ -56898,7 +56899,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     (me("battle-grid").setAttribute("aria-rowcount", et.rows), me("battle-grid").setAttribute("aria-colcount", et.columns), me("battle-grid").setAttribute("aria-label", `\u6230\u5834\uFF0C${et.rows} \u5217\u3001${et.columns} \u6B04`), me("map-heading").textContent = "\u6230\u5834", me("map-heading").append(Se("span", "", `${et.columns} \xD7 ${et.rows}`)));
   }
   n(Dn, "updateGridGeometry");
-  let os = mgt(t), Ja = n(We => os.character(We, fe.manifest), "character"), yo = n(We => qd(fe.assetForPath?.(We) ?? `${fe.baseUrl ?? "./assets/first-battle/"}${We}`), "mediaPath"), fr = n(We => We ? (map32NativeEnemyLabel(pt.state,We) ?? Ja(We.definitionIndex)?.nameJa ?? "\u672A\u89E3\u8AAD") : "\u90E8\u968A\u306A\u3057", "name"), Ju = n((We, Ze) => (We?.board?.terrainLabels?.find(At => At.id === Ze)?.nameJa?.trim() ?? Ykt[Ze]) ?? `\u5730\u5F62 ${Ze}`, "terrainName"), ma = n(We => pt.state?.units.find(Ze => Ze.state15 === 2 && o_(Ze.position, We)), "unitAt"), Zf = n(() => ma(vn), "inspected"), Ic = n(We => !!We && fe.manifest.scriptedUnitClassIds?.includes(We.classIndex) === !0, "scriptedUnit");
+  let os = mgt(t), Ja = n(We => os.character(We, fe.manifest), "character"), yo = n(We => qd(fe.assetForPath?.(We) ?? `${fe.baseUrl ?? "./assets/first-battle/"}${We}`), "mediaPath"), fr = n(We => We ? (map32NativeEnemyLabel(pt.state,We) ?? Ja(We.definitionIndex)?.nameJa ?? "\u672A\u89E3\u8AAD") : "\u90E8\u968A\u306A\u3057", "name"), Ju = n((We, Ze) => (We?.board?.terrainLabels?.find(At => At.id === Ze)?.nameJa?.trim() ?? Ykt[Ze]) ?? `\u5730\u5F62 ${Ze}`, "terrainName"), ma = n(We => kmUiSession().state?.units.find(Ze => Ze.state15 === 2 && o_(Ze.position, We)), "unitAt"), Zf = n(() => ma(vn), "inspected"), Ic = n(We => !!We && fe.manifest.scriptedUnitClassIds?.includes(We.classIndex) === !0, "scriptedUnit");
   function Sc() {
     me("game-log").replaceChildren(...Ce.map(({text: We, localized: Ze}) => {
       let At = Se("li");
@@ -57054,11 +57055,59 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     (na = null, gr.interrupt(), ms(We), vt = null, an = null, Ln = !1, Zn = !1, Qr = !1);
   }
   n(kd, "interrupt");
-  function Bc(We = pt.choices()) {
+  let kmHuashanView=null,kmBeforeHuashan=null;
+  const kmCurrentHuashan=()=>kmHuashanView?.read()?.state?kmHuashanView:null;
+  function kmUiSession(){
+    const scope=kmCurrentHuashan();
+    if(!scope)return pt;
+    return new Proxy({}, {get(_,key){
+      const active=scope.read();
+      if(key==="state")return active?.state??null;
+      if(key==="choices")return ()=>scope.read()?.choices??null;
+      if(key==="epoch")return active?.epoch??0;
+      if(key==="paused")return active?.paused??false;
+      if(key==="battleSettings")return active?.settings??pt.battleSettings;
+      if(key==="campaignDisplayStats")return {known:active?.turns!=null,total:active?.turns??null};
+      if(key==="dispatch")return (cmd,revision)=>{if(scope.read()?.state.revision!==revision||!scope.dispatch(cmd))throw new RangeError("Current Huashan tactical command refused");};
+      if(key==="pause")return flag=>scope.pause(flag);
+      const value=pt[key];return typeof value==="function"?value.bind(pt):value;
+    }});
+  }
+  kmStockHuashanViewByDocument.set(e,(scope,pack)=>{
+    if(!scope?.read()?.state||!pack?.manifest||nr||Ct)return false;
+    if(kmHuashanView!==scope){
+      if(kmCurrentHuashan())return false;
+      kmBeforeHuashan={pack:fe,layout:et,name:Re,hint:Bt,rules:nt,story:$t};
+      kmHuashanView=scope;fe=pack;et=Wa(pack.manifest);Re="華山之戰";Bt="依原作戰場條件判定勝敗。";
+      nt=scope.read().state.rulesVersion;$t=false;Ln=Zn=Qr=false;vt=an=na=null;Ht=null;
+      vn=hC(null,et);lr();
+    }
+    if(!scope.atomicPaint())ir();
+    return true;
+  });
+  function kmRestoreStockAfterHuashan(){
+    if(!kmBeforeHuashan||kmCurrentHuashan())return;
+    const old=kmBeforeHuashan;kmBeforeHuashan=null;kmHuashanView=null;fe=old.pack;et=old.layout;
+    Re=old.name;Bt=old.hint;nt=old.rules;$t=old.story;
+    Ln=Zn=Qr=false;vt=an=na=null;Ht=null;lr();
+  }
+  function Bc(We = kmUiSession().choices()) {
+    const pt=kmUiSession();
+    if(kmCurrentHuashan()?.read()?.blocked)return true;
+
     return Lr() !== null || nr || !pt.state || $t || cn || pt.paused || !!st || Nn || Ot || We?.phase !== "player" || !!We?.pendingEffect || !!We?.canAdvance || !!We?.sourceChoice || !!We?.sourceConfirmation;
   }
   n(Bc, "interactionLocked");
-  function ra(We, Ze = pt.state?.revision) {
+  function ra(We, Ze = kmUiSession().state?.revision) {
+    const map46=kmCurrentHuashan();
+    if(map46){
+      const before=map46.read();
+      if(Bc()||!before||before.state.revision!==Ze)return;
+      if(We.type!=="preview_destination")na=null;
+      if(!["preview_destination","select_unit","confirm_destination"].includes(We.type)){vt=null;an=null;Qr=false;}
+      if(map46.dispatch(We)){$?.playCue?.(We.type==="cancel"?1:0);ir();}
+      return;
+    }
     if (We.type === "confirm_source_prompt") {
       let At = pt.choices();
       if (nr || !pt.state || pt.paused || cn || $t || st || Nn || Ot || At?.stage !== "source_confirmation" || At.pendingEffect || !At.sourceConfirmation || typeof We.confirmed != "boolean") return;
@@ -57093,10 +57142,16 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     Ct || (Fi(), na = null, Ln = !1, Zn = !1, Ad(!1), T = e.activeElement, st = Ze, Ee = At.onNo ?? null, Ke = At.retryState ?? null, me("game-confirm-yes").disabled = At.yesDisabled === !0, me("game-confirmation-message").textContent = We, me("game-confirmation").hidden = !1, me("game-confirm-yes").textContent = At.yesLabel ?? "\u5B9F\u884C", me("game-confirm-no").textContent = At.noLabel ?? "\u623B\u308B", me(At.defaultNo ? "game-confirm-no" : "game-confirm-yes").focus(), ir());
   }
   n(Yn, "requestConfirmation");
-  function confirmDeployment(action) {
-    if(!st)Yn("選んだ武将で出陣します。よろしいですか？",action);
+  function confirmDeployment(action,options={}) {
+    if(st||Ct||typeof action!=="function")return false;
+    const dialog=me("game-confirmation");
+    dialog.dataset.deploymentConfirmation="1";
+    Yn("確定以所選武將出陣嗎？",action,options);
+    return !!st;
   }
+  kmStockDeploymentConfirmByDocument.set(e,confirmDeployment);
   function Ii() {
+    delete me("game-confirmation").dataset.deploymentConfirmation;
     (Fi(), st = null, Ee = null, Ke = null, me("game-confirmation").hidden = !0, me("game-confirm-yes").disabled = !1, ir(), T?.focus?.());
   }
   n(Ii, "dismissConfirmation");
@@ -59006,6 +59061,7 @@ ${Jn}`
   }
   n(i0, "center");
   function Ay(We, Ze, {activate: At = !0} = {}) {
+    const pt=kmUiSession();
     vn = {
       x: We,
       y: Ze
@@ -59044,6 +59100,7 @@ ${Jn}`
   }
   (n(lr, "buildGrid"), lr());
   function bo(We, Ze) {
+    const pt=kmUiSession();
     if (!(Bc() || Ln || Zn)) try {
       if(We==="attack"&&(kmLiveOffRngStates.has(pt.state)||pt.chapter4ImperialSessionActive||pt.chapter4ImperialB5Host||pt.chapter4ImperialB6Host)){
         Sn={type:"begin_attack_targeting"};
@@ -59069,6 +59126,7 @@ ${Jn}`
   }
   n(bo, "chooseMode");
   function Mi(We) {
+    const pt=kmUiSession();
     let Ze = me("game-options");
     (Ze.replaceChildren(), Ze.hidden = !vt || !vt.type.endsWith("-list") && !Qr);
     let At = Bc(We) || Ln || Zn, rn = pt.state.revision, kt = pt.epoch, tn = We.selection, bn = n(() => !Bc() && !Ln && !Zn && pt.state.revision === rn && pt.epoch === kt && pt.state.selection === tn, "current");
@@ -59305,7 +59363,10 @@ ${Jn}`
   }
   n(dc, "campSettingsAvailable");
   function ir() {
-    if (nr) return;
+    if(nr)return;
+    kmRestoreStockAfterHuashan();
+    const map46=kmCurrentHuashan(),pt=kmUiSession();
+
     let We = pt.state;
     (Ke && (me("game-confirm-yes").disabled = pt.paused || pt.state !== Ke || pt.choices()?.retry?.available !== !0), We?.board && Va(We.board, et), vn = zde(vn, et), vt && (vt.revision !== We?.revision || vt.epoch !== pt.epoch) && (vt = null, an = null, Qr = !1));
     let Ze;
@@ -59327,15 +59388,15 @@ ${Jn}`
       On && (On.value = (Ot ? jt : pt.battleSettings)[yr.id]);
     }
     (me("game-settings").setAttribute("aria-expanded", Ot), me("game-settings").disabled = Lr() !== null || Ot || !dc() && ($t || !We?.boardVisible || Ze?.phase !== "player" || Ze?.selection !== null || !!Ze?.pendingEffect || !!Ze?.canAdvance || !!Ze?.sourceChoice || !!Ze?.sourceConfirmation || pt.paused || cn || !!st || Nn), jd(Ze), Hu(Ze), Hi(Ze));
-    let At = Ns(Ze);
+    let At=map46?{suspend:{ready:map46.read().canSave,reason:map46.read().canSave?null:"須在我方回合、未選取部隊時中斷。"}}:Ns(Ze);
     const imperialSuspendActiveN20=pt.chapter4ImperialSessionActive===true,imperialSuspendReadyN20=imperialSuspendActiveN20&&imperialWnCanAskN20(Ze);
     const b5WnReadyN22=pt.chapter4ImperialB6Host?b6WnCanAskN23(Ze):pt.chapter4ImperialB5Host?b5WnCanAskN22(Ze):null;
     me("game-suspend").disabled = b5WnReadyN22!==null?!b5WnReadyN22:imperialSuspendActiveN20?!imperialSuspendReadyN20:!At.suspend.ready;
     const imperialSuspendReasonN20=b5WnReadyN22!==null?(b5WnReadyN22?null:"須在演出完畢且沒有選取部隊的我方回合保存。"):imperialSuspendActiveN20?(imperialSuspendReadyN20?null:"須在演出完畢且沒有選取部隊的我方回合保存。"):At.suspend.reason;
     for (let yr of ["game-suspend", "map-suspend"]) (me(yr).setAttribute("title", imperialSuspendReasonN20 ?? "\u4FDD\u5B58\u4E2D\u65B7\u8A18\u9304"), me(yr).setAttribute("aria-label", imperialSuspendReasonN20 ? "\u4E2D\u65B7\uFF1A" + imperialSuspendReasonN20 : "\u4E2D\u65B7"));
     let rn = pt.inspectSave();
-    (me("game-load").disabled = Le ? !0 : !rn.valid, me("game-new").disabled = Ct || Lr() !== null, me("game-save").disabled = Le ? !0 : !We, me("game-pause").disabled = !We || $t || cn || Lr() !== null, me("game-pause").textContent = pt.paused ? "\u518D\u958B" : "\u4E00\u6642\u505C\u6B62", me("game-lobby").hidden = !!We || !!Le, me("battle-workspace").hidden = $t || !We?.boardVisible, me("game-result").hidden = $t || !We?.settlement);
-    watchLateVictory141(We);
+    (me("game-load").disabled = Le ? !0 : !rn.valid, me("game-new").disabled = Ct || Lr() !== null, me("game-save").disabled = Le ? !0 : !We, me("game-pause").disabled = !We || $t || cn || Lr() !== null, me("game-pause").textContent = pt.paused ? "\u518D\u958B" : "\u4E00\u6642\u505C\u6B62", me("game-lobby").hidden = !!We || !!Le, me("battle-workspace").hidden = $t || !We?.boardVisible, me("game-result").hidden = !!map46 || $t || !We?.settlement);
+    if(!map46)watchLateVictory141(We);
     const map33ResultButton132 = e.getElementById("map33-result-continue"), map33ResultStatus132 = e.getElementById("map33-result-status");
     const isMap33Result132 = !$t && pt.qishanMap33SessionActive && isMap33Finished132(We);
     if (map33ResultButton132) {
@@ -59346,8 +59407,8 @@ ${Jn}`
     let kt = ygt(We, o);
     (me("battle-chapter-act") && (me("battle-chapter-act").textContent = kt?.labelZhHant ?? "", me("battle-chapter-act").hidden = !kt), me("battle-cumulative") && (me("battle-cumulative").textContent = `\u7D2F\u8A08\u56DE\u5408\uFF1A${pt.campaignDisplayStats.known ? pt.campaignDisplayStats.total : "\u672A\u8A18\u9304"}`));
     let tn = We?.victoryTextReference === void 0 ? null : vi.get(We.victoryTextReference);
-    if ((me("battle-title").textContent = We ? Re : "\u6230\u5834", me("battle-hint").textContent = Bt, me("battle-victory").textContent = We ? tn?.messages?.length ? tn.messages.map(yr => yr.textJa).join(`
-`) : Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? "\u64CA\u6557\u590F\u4FAF\u60C7" : "\u539F\u4F5C\u52DD\u5229\u689D\u4EF6\u8F09\u5165\u4E2D" : "", me("game-phase").textContent = $t ? "\u7269\u8A9E" : We ? `${D6e[We.phase] ?? We.phase}${pt.paused ? "\u30FB\u505C\u6B62\u4E2D" : ""}` : "\u958B\u59CB\u524D", me("battle-weather").textContent = We && !$t ? Ogt[We.weather] ?? String(We.weather) : "\u2014", me("battle-turn").textContent = We && !$t ? `${We.round} / ${We.turnLimit}` : "\u2014 / 30", We?.settlement && We.rulesVersion === "jieting-engine-1" && We.campaignContextId === "3:2:12" ? (me("game-result-title").textContent = "\u6230\u9B25\u7D50\u675F", me("game-result-summary").textContent = `${r(Re)}\u5DF2\u7D50\u675F\u3002\u6301\u6709\u91D1\u9322 ${We.settlement.currency}\u3000\u7D93\u9A57\u503C \uFF0B${We.settlement.bonusExperience}`) : We?.settlement && (me("game-result-title").textContent = We.terminal === "victory" ? "\u52DD\u5229" : "\u6557\u5317", me("game-result-summary").textContent = We.terminal === "victory" ? Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? `\u535A\u671B\u5761\u306E\u6226\u3044\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F\u3002\u7372\u5F97\u91D1 ${We.settlement.currency}\u3000\u7D4C\u9A13\u5024 \uFF0B${We.settlement.bonusExperience}` : `${r(Re)}\u5DF2\u7D50\u675F\u3002${We.rulesVersion === "hanzhong-retreat-engine-1" ? "\u6301\u6709\u91D1\u9322" : "\u7372\u5F97\u91D1\u9322"} ${We.settlement.currency}\u3000\u7D93\u9A57\u503C \uFF0B${We.settlement.bonusExperience}` : Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? `\u535A\u671B\u5761\u306E\u6226\u3044\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F\u3002\u30BF\u30FC\u30F3 ${We.round}` : `${r(Re)}\u5DF2\u7D50\u675F\u3002\u56DE\u5408 ${We.round}`), !$t && Number.isInteger(We?.currentBgmId) && $?.selectBgm?.(We.currentBgmId), cn || (Pe?.update(We), Pe && (tt = We, be = fe)), me("map-stage").style.setProperty("--cell-size", `${on}px`), me("battle-grid").style.setProperty("--cell-size", `${on}px`), me("zoom-value").textContent = `${on}px`, me("zoom-out").disabled = on === 32, me("zoom-in").disabled = on === 68, !We)) {
+    if ((me("battle-title").textContent = We ? Re : "\u6230\u5834", me("battle-hint").textContent = Bt, me("battle-victory").textContent = map46?"擊敗司馬師或經過30回合":We ? tn?.messages?.length ? tn.messages.map(yr => yr.textJa).join(`
+`) : Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? "\u64CA\u6557\u590F\u4FAF\u60C7" : "\u539F\u4F5C\u52DD\u5229\u689D\u4EF6\u8F09\u5165\u4E2D" : "", me("game-phase").textContent = $t ? "\u7269\u8A9E" : We ? `${D6e[We.phase] ?? We.phase}${pt.paused ? "\u30FB\u505C\u6B62\u4E2D" : ""}` : "\u958B\u59CB\u524D", me("battle-weather").textContent = We && !$t ? Ogt[We.weather] ?? String(We.weather) : "\u2014", me("battle-turn").textContent = We && !$t ? `${We.round} / ${We.turnLimit}` : "\u2014 / 30", We?.settlement && We.rulesVersion === "jieting-engine-1" && We.campaignContextId === "3:2:12" ? (me("game-result-title").textContent = "\u6230\u9B25\u7D50\u675F", me("game-result-summary").textContent = `${r(Re)}\u5DF2\u7D50\u675F\u3002\u6301\u6709\u91D1\u9322 ${We.settlement.currency}\u3000\u7D93\u9A57\u503C \uFF0B${We.settlement.bonusExperience}`) : We?.settlement && (me("game-result-title").textContent = We.terminal === "victory" ? "\u52DD\u5229" : "\u6557\u5317", me("game-result-summary").textContent = We.terminal === "victory" ? Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? `\u535A\u671B\u5761\u306E\u6226\u3044\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F\u3002\u7372\u5F97\u91D1 ${We.settlement.currency}\u3000\u7D4C\u9A13\u5024 \uFF0B${We.settlement.bonusExperience}` : `${r(Re)}\u5DF2\u7D50\u675F\u3002${We.rulesVersion === "hanzhong-retreat-engine-1" ? "\u6301\u6709\u91D1\u9322" : "\u7372\u5F97\u91D1\u9322"} ${We.settlement.currency}\u3000\u7D93\u9A57\u503C \uFF0B${We.settlement.bonusExperience}` : Re === "\u535A\u671B\u5761\u306E\u6226\u3044" ? `\u535A\u671B\u5761\u306E\u6226\u3044\u304C\u7D42\u4E86\u3057\u307E\u3057\u305F\u3002\u30BF\u30FC\u30F3 ${We.round}` : `${r(Re)}\u5DF2\u7D50\u675F\u3002\u56DE\u5408 ${We.round}`), !$t && Number.isInteger(We?.currentBgmId) && $?.selectBgm?.(We.currentBgmId), cn || map46 || (Pe?.update(We), Pe && (tt = We, be = fe)), me("map-stage").style.setProperty("--cell-size", `${on}px`), me("battle-grid").style.setProperty("--cell-size", `${on}px`), me("zoom-value").textContent = `${on}px`, me("zoom-out").disabled = on === 32, me("zoom-in").disabled = on === 68, !We)) {
       for (let yr of ["action-select", "action-confirm", "action-attack", "action-strategy", "action-item", "action-wait", "action-cancel", "game-end-phase", "game-retreat"]) me(yr).disabled = !0;
       return;
     }
@@ -59404,6 +59465,7 @@ ${Jn}`
   }
   n(ir, "render");
   function yu(We, Ze, At) {
+    const pt=kmUiSession();
     let rn = pt.state, kt = We.selection === null ? null : rn.units[We.selection], tn = kt ?? At, bn = At ?? kt;
     (me("map-unit-summary").textContent = tn ? `${fr(tn)}\u3000\u5175\u529B ${tn.troops}/${tn.stats.最大兵数}\u3000\u7B56\u7565\u503C ${tn.strategyPoints}` : `${D6e[rn.phase] ?? ""}\u3000\u9EDE\u6309\u90E8\u968A\u67E5\u770B`, me("map-inspect-toggle").disabled = !bn, me("map-inspect-toggle").setAttribute("aria-expanded", Zn), me("map-menu-toggle").setAttribute("aria-expanded", Ln), me("map-utility-panel").hidden = !Ln, me("map-unit-panel").hidden = !Zn);
     for (let [er, dr] of Object.entries({
@@ -59491,9 +59553,11 @@ ${Jn}`
   }
   (Rr("game-settings", () => {
     let We = dc();
-    (Ln = !1, Zn = !1, jt = ln(pt.battleSettings), Nt = n8[0].id, Ot = !0, We && (en = Le, Le.pause(!0)), me("game-settings-panel").hidden = !1, $?.playCue?.(GD.open), wi.get(Nt).focus(), ir());
+    (Ln = !1, Zn = !1, jt = ln(kmUiSession().battleSettings), Nt = n8[0].id, Ot = !0, We && (en = Le, Le.pause(!0)), me("game-settings-panel").hidden = !1, $?.playCue?.(GD.open), wi.get(Nt).focus(), ir());
   }), Rr("game-settings-close", () => Ad()), Rr("game-settings-apply", () => {
     if (Ot) try {
+      const map46=kmCurrentHuashan();
+      if(map46){map46.applySettings(ln(jt));Ad(false);return;}
       if (en === Le && ["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup"].includes(Le?.controller.chapterId)) {
         if (Le.applyChapter5JianningReturnSourceSettings(jt) === !1) return;
       } else if (en === Le && ["chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source"].includes(Le?.controller.chapterId)) {
@@ -59883,6 +59947,8 @@ ${Jn}`
   (n(s0, "suspendBattle"), Rr("game-suspend", s0), Rr("game-suspend-ack", () => {
     (Nn = !1, me("game-suspend-notice").hidden = !0, ir());
   }), Rr("game-new", () => {
+    const map46=kmCurrentHuashan();
+    if(map46){Yn("要返回標題畫面嗎？未儲存嘅進度會失去。",()=>map46.returnTitle(),{defaultNo:true});return;}
     if (($?.unlock?.(), Le)) {
       Le.restart();
       return;
@@ -59896,6 +59962,8 @@ ${Jn}`
     Ze.key === "Tab" ? (Ze.preventDefault(), me(We === "game-confirm-yes" ? "game-confirm-no" : "game-confirm-yes").focus()) : Ze.key === "Escape" && (Ze.preventDefault(), An());
   });
   (Rr("game-pause", () => {
+    const map46=kmCurrentHuashan();
+    if(map46){map46.pause(!map46.read()?.paused);ir();return;}
     cn || (Te = !pt.paused, kd(), pt.pause(Te), $?.pause?.(Te), !Te && ut && $?.unlock?.(), Pe?.setActive(!Te), Te || gr.start());
   }), Rr("game-delete-save", () => Yn("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u306B\u4FDD\u5B58\u3057\u305F\u6226\u95D8\u30C7\u30FC\u30BF\u3092\u524A\u9664\u3057\u307E\u3059\u3002\u73FE\u5728\u306E\u6226\u95D8\u306F\u7D9A\u3051\u3089\u308C\u307E\u3059\u3002", () => {
     (Vr(pt.deleteSave() ? "\u4E2D\u65AD\u8A18\u9332\u3092\u524A\u9664\u3057\u307E\u3057\u305F\u3002\u8A18\u93321\u301C5\u306F\u5909\u66F4\u3057\u307E\u305B\u3093\u3002" : pt.storageError), ir());
@@ -59903,14 +59971,14 @@ ${Jn}`
     type: "confirm_deployment",
     confirmed: !0
   }))), Rr("action-stay", () => {
-    let We = pt.choices();
+    let We = kmUiSession().choices();
     if (Bc(We) || !We.canActWithoutMoving) return;
-    let Ze = We.selection, At = pt.state.units[Ze].position;
+    let Ze = We.selection, At = kmUiSession().state.units[Ze].position;
     (ra({
       type: "preview_destination",
       x: At.x,
       y: At.y
-    }), !Bc() && pt.state.selection === Ze && o_(pt.state.transaction?.preview?.path.at(-1), At) && ra({
+    }), !Bc() && kmUiSession().state.selection === Ze && o_(kmUiSession().state.transaction?.preview?.path.at(-1), At) && ra({
       type: "confirm_destination"
     }));
   }), Rr("action-select", () => ra({
@@ -59925,15 +59993,15 @@ ${Jn}`
   }), Rr("action-wait", () => ra({
     type: "wait"
   })), Rr("action-attack", () => bo("attack", {
-    targets: pt.choices().attackTargets
+    targets: kmUiSession().choices().attackTargets
   })), Rr("action-strategy", () => bo("strategy-list", {})), Rr("action-item", () => bo("item-list", {})), Rr("game-target-confirm", () => {
     if(!vt||!vt.targets?.includes(an))return;
     const command=kmBattleTargetCommand(vt.type,an,vt);
     if(command)ra(command);
   }), Rr("game-retreat", () => {
-    let We = pt.state;
+    let We = kmUiSession().state;
     Yn("\u64A4\u9000\u5F8C\u6703\u6309\u539F\u4F5C\u7684\u91CD\u6230\u8CC7\u6599\u91CD\u65B0\u958B\u59CB\u76EE\u524D\u6230\u9B25\u3002\u662F\u5426\u78BA\u5B9A\uFF1F", () => {
-      pt.state === We && ra({
+      kmUiSession().state === We && ra({
         type: "retreat",
         confirmed: !0
       }, We.revision);
@@ -59973,18 +60041,18 @@ ${Jn}`
     let We = vt.type === "strategy" ? "strategy-list" : ["item", "transfer_item"].includes(vt.type) ? "item-list" : null;
     ($?.playCue?.(1), vt = We ? {
       type: We,
-      revision: pt.state.revision,
-      epoch: pt.epoch
+      revision: kmUiSession().state.revision,
+      epoch: kmUiSession().epoch
     } : null, an = null, Qr = !1, ir());
   }), Rr("zoom-in", () => {
     (on = Math.min(68, on + 12), ir(), i0());
   }), Rr("zoom-out", () => {
     (on = Math.max(32, on - 12), ir(), i0());
   }), Rr("map-reset", () => {
-    (na = null, on = 44, vn = hC(pt.state, et), ir(), i0());
+    (na = null, on = 44, vn = hC(kmUiSession().state, et), ir(), i0());
   }), me("unit-jump").addEventListener("change", () => {
     na = null;
-    let We = pt.state?.units[Number(me("unit-jump").value)];
+    let We = kmUiSession().state?.units[Number(me("unit-jump").value)];
     We?.position && (vn = {
       ...We.position
     }, ir(), i0());
@@ -72691,7 +72759,15 @@ for(let We of we.eligible){
  const selected=Se.includes(We),card=mkMap46Card(We,V,false,selected);
  if(!selected&&Se.length>=we.slots.length)V.disabled=true;
  je.append(card);
-}let Te=Q("\u78BA\u8A8D\u51FA\u9663","formation:confirm",async()=>{let We=[...Se,...Array(we.slots.length-Se.length).fill(null)],{engine:V}=C,fe=V.prepareStart(We,{confirmed:!0,liveRng:true});try{let Oe=await f({engine:V,candidate:fe,originCursor:O.source.sourceCursor,turns:O.turns,settings:O.settings,isCurrent:K,commit:()=>V.commitCandidate(fe)});Bn(Oe===!0,"Native field presentation acceptance"),W=!0}catch(Oe){throw V.discardCandidate(fe),Oe}}),Le=x("preparation-confirm");Le.disabled=p,G&&Le.removeEventListener("click",G,!0),G=We=>{K()&&(We.stopImmediatePropagation(),We.preventDefault(),Te.click())},Le.addEventListener("click",G,!0)}async function se(){Bn(!E&&i(),"Current old held21 application view only"),S=kmHuaRenderer({getLeaseStamp:()=>M?.presentationStamp()}),M=n.openHuashanPredecessorLease({compileRoom:S.compileRoom,renderFrame:async we=>(D=te(),S.renderFrame(we)),publish(we){return Bn(K(),"Current paired old entry owner"),O=we,he(),!0},rollback(we){return we?(D&&L(D),O=we,he(),!0):(q(),!0)}}),E=!0;try{return M.begin(),s&&typeof n.bindHuashanPredecessorBank=="function"&&(y=n.bindHuashanPredecessorBank(M,s.storage)),p=!0,await ae(),Bn(K(),"Original old entry session did not change"),p=!1,he(),!0}catch(we){throw p=!1,q(),we}}async function N(we){Bn(K()&&W&&!F&&!p,"Current unmounted native post entry");let Se=we(),je=te(),Te=M,Le=S,We=O,V=y,fe=P;Bn(Se,"Actual drained native Map46 field");let Oe=a().nativeCanvas("game-canvas");Bn(Se.state.boardVisible&&Oe.width===608&&Oe.height===320,"Exact native result frame");let be=a().makeScratch(240,160),Re=be.getContext("2d");Re.imageSmoothingEnabled=!1,Re.fillStyle="#000",Re.fillRect(0,0,240,160),Re.drawImage(Oe,0,17,240,126);let ze,me,Be=we,ue=null;T=Object.freeze({}),me=kmHuaRenderer({getLeaseStamp:()=>we()===Se?T:null});let Fe=()=>{H=null,A=null;let Je=F&&P!==Se.state.currentBgmId;F=!1,W=!0,M=Te,S=Le,O=We,y=V,Je&&u(Se.state.currentBgmId),P=fe,L(je)};p=!0;try{if(_&&s){let Je=await _.createPostPersistence(),Ge=Object.freeze({engine:Se.engine,state:Se.state,settings:Se.settings,turns:Se.turns});Bn(we()===Se,"Unchanged native post field across codec readiness"),ue=Je.sourceApi;let lt=Je.completionTurns({engine:Se.engine,state:Se.state,anchorTurns:Se.turns}),Ye=Object.freeze({...Se,turns:lt});Be=()=>we()===Se?Ye:null,H=Object.freeze({codec:Je.codec,sourceApi:Je.sourceApi,args:Ge})}return ze=await ov({readCurrent:Be,...ue?{sourceApi:ue}:{},compileRoom:me.compileRoom,renderFrame:async Je=>(D=te(),me.renderFrame(Je)),publish(Je){return Bn(K()&&we()===Se&&F,"Current stock post publication"),O=Je,he(),!0},rollback(Je){return Je?(D&&L(D),O=Je,he(),!0):(Fe(),!0)}}),M=ze,S=me,F=!0,W=!1,y=null,P=Se.state.currentBgmId,L(be),ze.begin(),await ae(),Bn(K()&&we()===Se,"Same actual completion after post renderer"),Te?.retire(),Le?.retire(),!0}catch(Je){throw ze?.retire(),me.retire(),Fe(),Je}finally{D=null,p=!1,F&&K()&&he()}}async function ke({sourceApi:we,codec:Se,decoded:je,openRestored:Te,totalTurns}={}){Bn(m===!0&&!E&&i()&&we?.ownsModel(je?.model)&&Se?.ownsDecoded(je)&&typeof Te=="function","Actual authenticated cold post record and current title owner");let Le=we.view(je.model);Bn(Le.stage==="hub"&&(je.saveKind==="council"||Le.nativeManualMarker===1)&&iv(Le.sourceCursor,[5,2,5,3,0]),"Exact original cold post mode0 town group"),T=Object.freeze({}),p=!0,S=kmHuaRenderer({getLeaseStamp:()=>i()?T:null});try{return M=await Te({decoded:je,totalTurns,isCurrent:i,compileRoom:S.compileRoom,renderFrame:async We=>(D=te(),S.renderFrame(We)),publish(We){return Bn(K()&&F,"Exact cold post paired owner"),O=We,he(),!0},rollback(We){return We?(D&&L(D),O=We,he(),!0):(q(),!0)}}),await S.renderFrame(S.compileRoom(Le.room)),Bn(i(),"Same exact physical slot after cold scene paint"),E=!0,F=!0,W=!1,M.begin(),await ae(),Bn(K(),"Exact current cold post owner after publication"),!0}catch(We){throw q(),We}finally{D=null,p=!1,K()&&he()}}
+}let Te=Q("\u78BA\u8A8D\u51FA\u9663","formation:confirm",()=>{
+ const roster=C,chosen=[...Se],source=O;
+ return kmAskStockDeployment(t,()=>K()&&!W&&C===roster&&O===source&&chosen.length===Se.length&&chosen.every((id,index)=>id===Se[index]),()=>QeStart(chosen),()=>he());
+});async function QeStart(chosen){p=true;try{
+ let We=[...chosen,...Array(we.slots.length-chosen.length).fill(null)],{engine:V}=C,fe=V.prepareStart(We,{confirmed:!0,liveRng:true});
+ try{let Oe=await f({engine:V,candidate:fe,originCursor:O.source.sourceCursor,turns:O.turns,settings:O.settings,isCurrent:K,commit:()=>V.commitCandidate(fe)});Bn(Oe===!0,"Native field presentation acceptance");W=!0}
+ catch(Oe){V.discardCandidate(fe);throw Oe}
+ }catch(error){console.warn("Huashan formation start refused",error);if(K()){x("entry-error").hidden=false;x("entry-error").textContent="未能出陣，請再試。"}}finally{p=false}
+}let Le=x("preparation-confirm");Le.disabled=p,G&&Le.removeEventListener("click",G,!0),G=We=>{K()&&(We.stopImmediatePropagation(),We.preventDefault(),Te.click())},Le.addEventListener("click",G,!0)}async function se(){Bn(!E&&i(),"Current old held21 application view only"),S=kmHuaRenderer({getLeaseStamp:()=>M?.presentationStamp()}),M=n.openHuashanPredecessorLease({compileRoom:S.compileRoom,renderFrame:async we=>(D=te(),S.renderFrame(we)),publish(we){return Bn(K(),"Current paired old entry owner"),O=we,he(),!0},rollback(we){return we?(D&&L(D),O=we,he(),!0):(q(),!0)}}),E=!0;try{return M.begin(),s&&typeof n.bindHuashanPredecessorBank=="function"&&(y=n.bindHuashanPredecessorBank(M,s.storage)),p=!0,await ae(),Bn(K(),"Original old entry session did not change"),p=!1,he(),!0}catch(we){throw p=!1,q(),we}}async function N(we){Bn(K()&&W&&!F&&!p,"Current unmounted native post entry");let Se=we(),je=te(),Te=M,Le=S,We=O,V=y,fe=P;Bn(Se,"Actual drained native Map46 field");let Oe=a().nativeCanvas("game-canvas");Bn(Se.state.boardVisible&&Oe.width===608&&Oe.height===320,"Exact native result frame");let be=a().makeScratch(240,160),Re=be.getContext("2d");Re.imageSmoothingEnabled=!1,Re.fillStyle="#000",Re.fillRect(0,0,240,160),Re.drawImage(Oe,0,17,240,126);let ze,me,Be=we,ue=null;T=Object.freeze({}),me=kmHuaRenderer({getLeaseStamp:()=>we()===Se?T:null});let Fe=()=>{H=null,A=null;let Je=F&&P!==Se.state.currentBgmId;F=!1,W=!0,M=Te,S=Le,O=We,y=V,Je&&u(Se.state.currentBgmId),P=fe,L(je)};p=!0;try{if(_&&s){let Je=await _.createPostPersistence(),Ge=Object.freeze({engine:Se.engine,state:Se.state,settings:Se.settings,turns:Se.turns});Bn(we()===Se,"Unchanged native post field across codec readiness"),ue=Je.sourceApi;let lt=Je.completionTurns({engine:Se.engine,state:Se.state,anchorTurns:Se.turns}),Ye=Object.freeze({...Se,turns:lt});Be=()=>we()===Se?Ye:null,H=Object.freeze({codec:Je.codec,sourceApi:Je.sourceApi,args:Ge})}return ze=await ov({readCurrent:Be,...ue?{sourceApi:ue}:{},compileRoom:me.compileRoom,renderFrame:async Je=>(D=te(),me.renderFrame(Je)),publish(Je){return Bn(K()&&we()===Se&&F,"Current stock post publication"),O=Je,he(),!0},rollback(Je){return Je?(D&&L(D),O=Je,he(),!0):(Fe(),!0)}}),M=ze,S=me,F=!0,W=!1,y=null,P=Se.state.currentBgmId,L(be),ze.begin(),await ae(),Bn(K()&&we()===Se,"Same actual completion after post renderer"),Te?.retire(),Le?.retire(),!0}catch(Je){throw ze?.retire(),me.retire(),Fe(),Je}finally{D=null,p=!1,F&&K()&&he()}}async function ke({sourceApi:we,codec:Se,decoded:je,openRestored:Te,totalTurns}={}){Bn(m===!0&&!E&&i()&&we?.ownsModel(je?.model)&&Se?.ownsDecoded(je)&&typeof Te=="function","Actual authenticated cold post record and current title owner");let Le=we.view(je.model);Bn(Le.stage==="hub"&&(je.saveKind==="council"||Le.nativeManualMarker===1)&&iv(Le.sourceCursor,[5,2,5,3,0]),"Exact original cold post mode0 town group"),T=Object.freeze({}),p=!0,S=kmHuaRenderer({getLeaseStamp:()=>i()?T:null});try{return M=await Te({decoded:je,totalTurns,isCurrent:i,compileRoom:S.compileRoom,renderFrame:async We=>(D=te(),S.renderFrame(We)),publish(We){return Bn(K()&&F,"Exact cold post paired owner"),O=We,he(),!0},rollback(We){return We?(D&&L(D),O=We,he(),!0):(q(),!0)}}),await S.renderFrame(S.compileRoom(Le.room)),Bn(i(),"Same exact physical slot after cold scene paint"),E=!0,F=!0,W=!1,M.begin(),await ae(),Bn(K(),"Exact current cold post owner after publication"),!0}catch(We){throw q(),We}finally{D=null,p=!1,K()&&he()}}
 async function kmOpenRestoredHuaPrelude({sourceApi,decoded,openRestored,totalTurns}={}){
  Bn(m===!0&&!E&&i()&&s&&sourceApi?.ownsModel(decoded?.model)&&typeof openRestored==="function","Current typed Hua prelude and bank");
  const source=sourceApi.view(decoded.model);
@@ -72763,7 +72839,7 @@ function se(fe,Oe,{activate:be=!0}={}){
    kmHuashanPreview=kmRememberBattlePreview(M,before,H,fe,Oe);
  }
 }
-function N(fe=S.choices(M),Oe=M){let be=_e(fe)&&!B,Re=new Set,ze=fe.selection===W?.actorSlot?W:null;if(x("game-options").replaceChildren(),x("game-options").hidden=!(be&&ze),x("game-target-status").textContent="",x("game-target-status").hidden=!(be&&ze&&ze.kind!=="menu"),be)if(fe.selection===null){if(Re.add("game-end-phase"),k&&fe.canRetreat)for(let Be of["game-retreat","map-retreat"])Re.add(Be);_&&!_.status().unknownWrite&&(Re.add("game-suspend"),Re.add("map-suspend"))}else if(ze)if(Re.add("action-cancel"),ze.kind==="menu"){const optionState=Oe,area=x("game-options");
+function N(fe=S.choices(M),Oe=M){if(kmHuaUsesStockView){if(j()&&M===Oe)kmStockHuashanViewByDocument.get(t)?.(kmHuaStockView,y);return;}let be=_e(fe)&&!B,Re=new Set,ze=fe.selection===W?.actorSlot?W:null;if(x("game-options").replaceChildren(),x("game-options").hidden=!(be&&ze),x("game-target-status").textContent="",x("game-target-status").hidden=!(be&&ze&&ze.kind!=="menu"),be)if(fe.selection===null){if(Re.add("game-end-phase"),k&&fe.canRetreat)for(let Be of["game-retreat","map-retreat"])Re.add(Be);_&&!_.status().unknownWrite&&(Re.add("game-suspend"),Re.add("map-suspend"))}else if(ze)if(Re.add("action-cancel"),ze.kind==="menu"){const optionState=Oe,area=x("game-options");
 kmPaintBattleActionRows(area,fe,ze.group,{
  button:label=>Object.assign(t.createElement("button"),{textContent:v(label)}),
  current:()=>j()&&!B&&W===ze&&M===optionState&&_e(),locked:!be,
@@ -72784,9 +72860,35 @@ kmPaintBattleActionRows(area,fe,ze.group,{
    tag:(button,slot)=>button.dataset.map46BattleTarget=String(slot)
  });
  Ne(fe).includes(ze.target)&&Re.add("game-target-confirm"),x("game-target-status").textContent=ze.target===null?"\u9078\u64C7\u539F\u4F5C\u5141\u8A31\u7684\u5C0D\u8C61":ye(Oe.units[ze.target]);}else Re.add("action-cancel"),fe.canActWithoutMoving&&Re.add("action-stay"),Oe.transaction?.preview&&!Oe.transaction.confirmed&&Re.add("action-confirm"),fe.canWait&&Re.add("action-wait"),fe.attackTargets?.length&&Re.add("action-attack"),fe.strategies?.some(Be=>Be.usable&&Be.targets?.length)&&Re.add("action-strategy"),kmBattleActionRows(fe,"item").some(({actions})=>actions.some(action=>action.targets.length))&&Re.add("action-item");for(let Be of K){let ue=x(Be);ue.disabled=!Re.has(Be),ue.hidden=!Re.has(Be)}x("action-stage").textContent=ze?ze.kind==="menu"?ze.group==="strategy"?"\u9078\u64C7\u7B56\u7565":"\u9078\u64C7\u9053\u5177":"\u9078\u64C7\u5C0D\u8C61":fe.selection===null?"\u9078\u64C7\u90E8\u968A":fe.canWait?"\u9078\u64C7\u884C\u52D5":"\u9078\u64C7\u76EE\u7684\u5730";let me=Oe.transaction?.preview?.path?.at(-1);me&&!ze?x("action-status").textContent=`\u9810\u89BD\u79FB\u52D5\uFF1A${me.x+1}\uFF0C${me.y+1}`:x("action-status").textContent=""}const kmHuaOwnsLiveCanvas=()=>j()&&!F;
-function ke(fe,Oe=ae(M),be=M,Re=S.choices(be)){fn(j(),"Same original entry identity before field paint");let ze=i().nativeCanvas("game-canvas"),me=ze.getContext("2d");fn(me,"Original live Canvas2D"),kmHuashanCanvasOwner.set(ze,kmHuaOwnsLiveCanvas),(ze.width!==608||ze.height!==320)&&(ze.width=608,ze.height=320),me.imageSmoothingEnabled=!1,me.drawImage(fe,0,0),C??=kmMountNativeTacticalGrid({document:t,cellAction:se,columns:38,rows:20});let Be=_e(Re)&&!B,ue=Ne(Re),Fe=Re.selection===null?Re.controllableSlots[0]??null:Re.selection,Je=be.units[Fe]?.position;for(let[Ge,lt]of C.cells){let[Ye,Ce]=Ge.split(",").map(Number),Me=Oe.get(Ge),le=Be&&(Re.selection===null?Me&&Re.controllableSlots.includes(Me.u.slotIndex):W?!!Me&&ue.includes(Me.u.slotIndex):Re.stage==="destination_selection"&&(Me&&Re.controllableSlots.includes(Me.u.slotIndex)||Je?.x===Ye&&Je?.y===Ce||Ee(Re,Ye,Ce)));lt.setAttribute("aria-label",`\u5EA7\u6A19 ${Ye+1}\uFF0C${Ce+1}`+(Me?" "+Me.label:"")),lt.setAttribute("aria-disabled",String(!le)),lt.tabIndex=Je?.x===Ye&&Je?.y===Ce?0:-1,lt.classList.toggle("is-reachable",!!le&&Re.selection!==null)}x("battle-title").textContent="\u83EF\u5C71\u4E4B\u6230",x("battle-victory").textContent="\u64CA\u6557\u53F8\u99AC\u5E2B\u6216\u7D93\u904E30\u56DE\u5408",x("game-phase").textContent=be.phase==="player"?"\u6211\u8ECD":be.phase==="enemy"?"\u6575\u8ECD":be.phase==="allied"?"\u53CB\u8ECD":"\u6230\u5834\u6F14\u51FA",x("battle-turn").textContent=`${be.round} / ${be.turnLimit}`,x("battle-cumulative").textContent="\u7D2F\u8A08\u56DE\u5408\uFF1A"+(O===null?"\u672A\u8A18\u9304":O+Math.max(0,be.round-1)),x("battle-workspace").hidden=!be.boardVisible,x("game-preparation").hidden=!0,x("game-lobby").hidden=!0,x("entry-shell").hidden=!0,N(Re,be)}function de(fe){fn(j(),"Current private field authority");let Oe=M,be=S.prepareReduce(Oe,fe),Re=S.inspectCandidate(be),ze=!1;try{let me=Re.state.boardVisible?he(Re.state):null,Be=me?ae(Re.state):null;fn(j()&&M===Oe,"Same source lease and native member after staged drawing"),me&&(ze=!0,ke(me,Be,Re.state,Re.choices)),fn(j()&&M===Oe,"Paired presentation retained the original native member"),M=S.commitCandidate(be),H++}catch(me){if(S.discardCandidate(be),ze&&j()&&M===Oe&&Oe.boardVisible)try{ke(he(Oe))}catch(Be){throw new AggregateError([me,Be],"Map46 renderer rollback uncertain; no owner candidate published")}throw me}}// Use the standard campaign pump. Scenario-specific media and save proofs remain owned by this lease.
+let kmHuaUsesStockView=false,kmHuaFieldPaused=false;
+const kmHuaStockView={
+ read(){
+  if(!j()||!M||F)return null;
+  const choices=S.choices(M);
+  return {state:M,choices,epoch:H,settings:T,turns:O===null?null:O+Math.max(0,M.round-1),
+   paused:kmHuaFieldPaused,blocked:!!E||!!P||B||G||$,
+   canSave:!!_&&_e(choices)&&!kmHuaFieldPaused&&choices.selection===null};
+ },
+ atomicPaint:()=>B,
+ dispatch:cmd=>!kmHuaFieldPaused&&Se(cmd),
+ applySettings(settings){if(j()&&!F&&!B&&M?.phase==="player"&&M.selection===null){T=settings;return true;}return false;},
+ returnTitle(){if(j()&&!F&&typeof k==="function")return k();},
+ pause(flag){
+  kmHuaFieldPaused=!!flag;
+  if(flag)kmHuaStockPump.interrupt();else if(j()&&!F)we();
+ }
+};
+function ke(fe,Oe=ae(M),be=M,Re=S.choices(be)){fn(j(),"Same original entry identity before field paint");let ze=i().nativeCanvas("game-canvas"),me=ze.getContext("2d");fn(me,"Original live Canvas2D"),kmHuashanCanvasOwner.set(ze,kmHuaOwnsLiveCanvas),(ze.width!==608||ze.height!==320)&&(ze.width=608,ze.height=320),me.imageSmoothingEnabled=!1,me.drawImage(fe,0,0);
+ if(j()&&M===be&&kmStockHuashanViewByDocument.get(t)?.(kmHuaStockView,y)){
+  kmHuaUsesStockView=true;
+  x("entry-shell").hidden=true;
+  x("game-preparation").hidden=true;
+  return;
+ }
+ if(kmHuaUsesStockView)return;
+ C??=kmMountNativeTacticalGrid({document:t,cellAction:se,columns:38,rows:20});let Be=_e(Re)&&!B,ue=Ne(Re),Fe=Re.selection===null?Re.controllableSlots[0]??null:Re.selection,Je=be.units[Fe]?.position;for(let[Ge,lt]of C.cells){let[Ye,Ce]=Ge.split(",").map(Number),Me=Oe.get(Ge),le=Be&&(Re.selection===null?Me&&Re.controllableSlots.includes(Me.u.slotIndex):W?!!Me&&ue.includes(Me.u.slotIndex):Re.stage==="destination_selection"&&(Me&&Re.controllableSlots.includes(Me.u.slotIndex)||Je?.x===Ye&&Je?.y===Ce||Ee(Re,Ye,Ce)));lt.setAttribute("aria-label",`\u5EA7\u6A19 ${Ye+1}\uFF0C${Ce+1}`+(Me?" "+Me.label:"")),lt.setAttribute("aria-disabled",String(!le)),lt.tabIndex=Je?.x===Ye&&Je?.y===Ce?0:-1,lt.classList.toggle("is-reachable",!!le&&Re.selection!==null)}x("battle-title").textContent="\u83EF\u5C71\u4E4B\u6230",x("battle-victory").textContent="\u64CA\u6557\u53F8\u99AC\u5E2B\u6216\u7D93\u904E30\u56DE\u5408",x("game-phase").textContent=be.phase==="player"?"\u6211\u8ECD":be.phase==="enemy"?"\u6575\u8ECD":be.phase==="allied"?"\u53CB\u8ECD":"\u6230\u5834\u6F14\u51FA",x("battle-turn").textContent=`${be.round} / ${be.turnLimit}`,x("battle-cumulative").textContent="\u7D2F\u8A08\u56DE\u5408\uFF1A"+(O===null?"\u672A\u8A18\u9304":O+Math.max(0,be.round-1)),x("battle-workspace").hidden=!be.boardVisible,x("game-preparation").hidden=!0,x("game-lobby").hidden=!0,x("entry-shell").hidden=!0,N(Re,be)}function de(fe){fn(j(),"Current private field authority");let Oe=M,be=S.prepareReduce(Oe,fe),Re=S.inspectCandidate(be),ze=!1;try{let me=Re.state.boardVisible?he(Re.state):null,Be=me?ae(Re.state):null;fn(j()&&M===Oe,"Same source lease and native member after staged drawing"),me&&(ze=!0,ke(me,Be,Re.state,Re.choices)),fn(j()&&M===Oe,"Paired presentation retained the original native member"),M=S.commitCandidate(be),H++}catch(me){if(S.discardCandidate(be),ze&&j()&&M===Oe&&Oe.boardVisible)try{ke(he(Oe))}catch(Be){throw new AggregateError([me,Be],"Map46 renderer rollback uncertain; no owner candidate published")}throw me}}// Use the standard campaign pump. Scenario-specific media and save proofs remain owned by this lease.
 const kmHuaPumpSession={
- get state(){return M;},get epoch(){return H;},get paused(){return !j()||F||!!E||$;},
+ get state(){return M;},get epoch(){return H;},get paused(){return !j()||F||!!E||$||kmHuaFieldPaused;},
  get sessionIdentity(){return S;},choices(){return S.choices(M);},
  dispatch(command,revision){
   fn(j()&&M.revision===revision,"Exact active stock command revision");
@@ -72816,7 +72918,8 @@ function we(){
  fn(j(),"Current native opening authority");
  kmHuaStockPump.start();
 }
-function Se(fe){if(!(B||!j())){B=!0;try{return de(fe),we(),!0}catch(Oe){return x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u52D5\u4F5C\u672A\u80FD\u5B8C\u6210\uFF1B\u6C92\u6709\u5132\u5B58\u8B8A\u66F4\u3002",console.warn("Private native Map46 action refused",Oe),!1}finally{B=!1,j()&&!F&&M.boardVisible&&ke(he(M))}}}function je(fe){if(!fe||!_||B||!j()||fe.state!==M)return;let Oe=S.choices(M);if(!(!_e(Oe)||Oe.selection!==null)){B=!0;try{let be=M,Re=()=>j()&&M===be;fn(_.save({engine:S,state:be,turns:O,settings:T,isCurrent:Re,expectedPrevious:fe.old,overwriteConfirmed:fe.old!==null}),"Verified scoped Wn write"),$=!0,x("game-suspend-notice").hidden=!1,x("game-suspend-ack").focus?.(),x("game-save-status").textContent="\u4E2D\u65B7\u8A18\u9304\u5DF2\u5132\u5B58\u3002\u624B\u52D5\u8A18\u9304\u6C92\u6709\u66F4\u6539\uFF1B\u53EF\u7E7C\u7E8C\u672C\u5C40\u3002"}catch(be){let Re=_.status().unknownWrite;x("battle-error").hidden=!1,x("battle-error").textContent=Re?"\u672A\u80FD\u78BA\u8A8D\u4E2D\u65B7\u8A18\u9304\u7684\u5132\u5B58\u7D50\u679C\u3002\u8ACB\u5148\u6838\u5C0D\uFF0C\u4E0D\u8981\u91CD\u5BEB\u3002":"\u672A\u80FD\u5132\u5B58\u4E2D\u65B7\u8A18\u9304\uFF1B\u672A\u6709\u6539\u52D5\u672C\u5C40\u3002",console.warn("Map46 requested suspend refused",be)}finally{B=!1,j()&&ke(he(M))}}}function Te(fe){if(!j())return!1;if(G||F)return K.includes(fe);if(fe==="game-suspend-ack"&&_&&$)return $=!1,x("game-suspend-notice").hidden=!0,N(),!0;if(fe==="game-confirm-no"||fe==="game-confirm-yes"){if(!P)return!1;let be=P,Re=A;return P=!1,A=null,x("game-confirmation").hidden=!0,x("game-confirm-yes").textContent=L[0],x("game-confirm-no").textContent=L[1],x("game-confirm-yes").disabled=!1,fe==="game-confirm-yes"?be==="suspend"?je(Re):be==="retreat"?Se({type:"retreat",confirmed:!0}):be==="defeat-retry"?S.choices(M).retry?.available&&Se({type:"retry_battle",confirmed:!0}):Se({type:"end_player_phase"}):be==="defeat-retry"?(p=!1,C?.retire(),k()):N(),!0}if(!K.includes(fe))return!1;if(!_e()||B||x(fe).disabled)return!0;let Oe=S.choices(M);if(fe==="game-end-phase")return P="end-phase",x("game-confirmation-message").textContent="\u7D50\u675F\u6211\u8ECD\u56DE\u5408\uFF1F",x("game-confirmation").hidden=!1,N(),!0;if((fe==="game-retreat"||fe==="map-retreat")&&k)return Oe.canRetreat&&(P="retreat",x("game-confirmation-message").textContent="\u64A4\u9000\u4E26\u6309\u539F\u4F5C\u8CC7\u6599\u91CD\u958B\u672C\u6230\uFF1F",x("game-confirmation").hidden=!1,N()),!0;if((fe==="game-suspend"||fe==="map-suspend")&&_){try{fn(Oe.selection===null&&!_.status().unknownWrite,"Original stable player save only"),A=Object.freeze({state:M,old:_.read()}),P="suspend",x("game-confirmation-message").textContent=A.old===null?"\u5132\u5B58\u4E2D\u65B7\u8A18\u9304\uFF1F":"\u8986\u5BEB\u73FE\u6709\u7684\u4E2D\u65B7\u8A18\u9304\uFF1F",x("game-confirmation").hidden=!1,N()}catch{x("battle-error").hidden=!1,x("battle-error").textContent="\u4E2D\u65B7\u8A18\u9304\u76EE\u524D\u4E0D\u80FD\u5132\u5B58\u3002"}return!0}if(fe==="action-confirm")Se({type:"confirm_destination"});else if(fe==="action-cancel")W?(W=null,ke(he(M))):Se({type:"cancel"});else if(fe==="action-attack"&&kmLiveOffRngStates.has(M)){if(Se({type:"begin_attack_targeting"})){W={kind:"attack",actorSlot:Oe.selection,target:null};ke(he(M))}}else if(fe==="action-attack"||fe==="action-strategy"||fe==="action-item")W=fe==="action-attack"?{kind:"attack",actorSlot:Oe.selection,target:null}:{kind:"menu",group:fe==="action-item"?"item":"strategy",actorSlot:Oe.selection},ke(he(M));else if(fe==="game-target-confirm"){let be=W;if(!be||!Ne(Oe).includes(be.target))return!0;let Re=kmBattleTargetCommand(be.kind,be.target,be.kind==="strategy"?{strategyIndex:be.index}:{inventoryIndex:be.index});if(Re){W=null;Se(Re)}}else if(fe==="action-wait")Se({type:"wait"});else if(fe==="action-stay"){let{x:be,y:Re}=Oe.actionPosition;if(Se({type:"preview_destination",x:be,y:Re})){let ze=M.transaction?.preview?.path?.at(-1);!M.transaction.confirmed&&ze?.x===be&&ze?.y===Re&&Se({type:"confirm_destination"})}}return!0}async function Le({engine:fe,candidate:Oe,commit:be,isCurrent:Re,turns:ze,settings:me}){fn(!p&&Re(),"One actual stable Map46 entry");let{state:Be}=fe.inspectCandidate(Oe),ue=await Y(Be);fn(Re(),"Old view changed during private field media preflight");for(let Fe of["game-canvas","map-stage","battle-grid","battle-title","battle-victory","game-phase","battle-workspace","game-preparation","game-lobby","entry-shell","game-scene","scene-text","scene-next","battle-error"])x(Fe);S=fe,w=Re,O=ze,T=me,M=be(),p=!0;try{ke(ue),we()}catch(Fe){x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u6F14\u51FA\u672A\u80FD\u5B8C\u6210\u3002\u5DF2\u78BA\u8A8D\u7684\u51FA\u9663\u53CA\u539F\u6709\u8A18\u9304\u4FDD\u7559\u3002",console.warn("Private native opening interrupted after publication",Fe)}return!0}async function We({engine:fe,state:Oe,isCurrent:be,turns:Re,settings:ze,expectedRound:me=null}){fn(!p&&be()&&Df(fe)&&Oe.currentMapIndex===46&&["5:2:3","5:2:4"].includes(Oe.variantId)&&(me===null||Oe.round===me)&&Oe.phase==="player","Exact decoded stable Map46 native owner");let Be=fe.choices(Oe);fn(!Be.pendingEffect&&!Be.canAdvance&&Be.selection===null&&Oe.pendingEffects.length===0&&Oe.tasks.length===0,"Drained current Map46 source host");let ue=await Y(Oe);fn(be(),"Title Wn or owner changed during exact private media preflight"),S=fe,w=be,O=Re,T=ze,M=Oe,p=!0;try{ke(ue),fn(be(),"Exact private field publication"),u(Bp({domain:"battle",cursor:[5,2,Oe.variantId==="5:2:3"?3:4,1,1],id:Oe.currentBgmId}))}catch(Fe){throw p=!1,M=null,C?.retire(),C=null,Fe}return!0}function V(){if(!j())return!1;if(G&&!F)return D||(D=!0,x("scene-next").disabled=!0,(async()=>{try{fn(await m(q)===!0&&q(),"Exact native completion accepted by stock post"),F=!0,x("game-scene").hidden=!0,x("battle-workspace").hidden=!0,x("battle-error").hidden=!0}catch(be){q()&&(x("game-scene").hidden=!1,x("battle-workspace").hidden=!M.boardVisible,x("entry-shell").hidden=!0,x("battle-error").hidden=!1,x("battle-error").textContent="\u672A\u80FD\u958B\u555F\u6230\u5F8C\u5287\u60C5\uFF1B\u52DD\u5229\u7D50\u679C\u4ECD\u7136\u4FDD\u7559\u3002"),console.warn("Private Map46 post handoff refused",be)}finally{D=!1,x("scene-next").disabled=F||!q()}})()),!0;if(!E)return F;let fe=E;if(fe.index+1<fe.pages.length)return fe.index++,x("scene-text").textContent=fe.pages[fe.index],!0;let Oe=M;E=null;try{de({type:"acknowledge",effectId:fe.e.id}),we()}catch(be){M===Oe?(E=fe,x("scene-text").textContent=fe.pages[fe.index]):x("scene-next").disabled=!0,x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u6F14\u51FA\u672A\u80FD\u5B8C\u6210\uFF1B\u6C92\u6709\u5132\u5B58\u8B8A\u66F4\u3002",console.warn("Private native Map46 scene continuation refused",be)}return!0}return Object.freeze({open:Le,openCold:We,sceneNext:V,control:Te,isActive:j})}jf();Dp();jf();es();Dp();var Nf=(t,n)=>{if(!t)throw new RangeError(n)},YR=2001e3,rv=Object.freeze({"5:1:3":"jianning","5:1:4":"jianning","5:1:10":"baidi","5:1:11":"baidi"});function f7(t,n){let i=n==="suspend"?Sp:n==="manual"?Rp:null;return t===null||typeof t!="string"||!i?!1:t.slice(0,320).includes(i)||n==="manual"&&t.slice(0,320).includes("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")}function cv(t,n,{outer:i}={}){Nf(typeof i=="function"&&f7(t,n)&&t.length<=YR,"Bounded physical Map46 marker and expected original role");let o=i(t),a=n==="suspend"?Sp:o.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")?"KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n":Rp;Nf(o.wrapped&&o.channel===n&&o.innerText.startsWith(a),"Valid original physical display channel");let s=JSON.parse(o.innerText.slice(a.length)),f=n==="suspend"?s.anchor:JSON.parse(s.proof.precursor.slice(s.proof.precursor.indexOf(`
+function Se(fe){if(!(B||!j())){B=!0;try{return de(fe),we(),!0}catch(Oe){return x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u52D5\u4F5C\u672A\u80FD\u5B8C\u6210\uFF1B\u6C92\u6709\u5132\u5B58\u8B8A\u66F4\u3002",console.warn("Private native Map46 action refused",Oe),!1}finally{B=!1,j()&&!F&&M.boardVisible&&ke(he(M))}}}function je(fe){if(!fe||!_||B||!j()||fe.state!==M)return;let Oe=S.choices(M);if(!(!_e(Oe)||Oe.selection!==null)){B=!0;try{let be=M,Re=()=>j()&&M===be;fn(_.save({engine:S,state:be,turns:O,settings:T,isCurrent:Re,expectedPrevious:fe.old,overwriteConfirmed:fe.old!==null}),"Verified scoped Wn write"),$=!0,x("game-suspend-notice").hidden=!1,x("game-suspend-ack").focus?.(),x("game-save-status").textContent="\u4E2D\u65B7\u8A18\u9304\u5DF2\u5132\u5B58\u3002\u624B\u52D5\u8A18\u9304\u6C92\u6709\u66F4\u6539\uFF1B\u53EF\u7E7C\u7E8C\u672C\u5C40\u3002"}catch(be){let Re=_.status().unknownWrite;x("battle-error").hidden=!1,x("battle-error").textContent=Re?"\u672A\u80FD\u78BA\u8A8D\u4E2D\u65B7\u8A18\u9304\u7684\u5132\u5B58\u7D50\u679C\u3002\u8ACB\u5148\u6838\u5C0D\uFF0C\u4E0D\u8981\u91CD\u5BEB\u3002":"\u672A\u80FD\u5132\u5B58\u4E2D\u65B7\u8A18\u9304\uFF1B\u672A\u6709\u6539\u52D5\u672C\u5C40\u3002",console.warn("Map46 requested suspend refused",be)}finally{B=!1,j()&&ke(he(M))}}}function Te(fe){if(!j())return!1;
+ if(kmHuaUsesStockView&&(/^action-/.test(fe)||fe==="game-target-confirm"||fe==="game-end-phase"))return false;if(G||F)return K.includes(fe);if(fe==="game-suspend-ack"&&_&&$)return $=!1,x("game-suspend-notice").hidden=!0,N(),!0;if(fe==="game-confirm-no"||fe==="game-confirm-yes"){if(!P)return!1;let be=P,Re=A;return P=!1,A=null,x("game-confirmation").hidden=!0,x("game-confirm-yes").textContent=L[0],x("game-confirm-no").textContent=L[1],x("game-confirm-yes").disabled=!1,fe==="game-confirm-yes"?be==="suspend"?je(Re):be==="retreat"?Se({type:"retreat",confirmed:!0}):be==="defeat-retry"?S.choices(M).retry?.available&&Se({type:"retry_battle",confirmed:!0}):Se({type:"end_player_phase"}):be==="defeat-retry"?(p=!1,C?.retire(),k()):N(),!0}if(!K.includes(fe))return!1;if(!_e()||B||x(fe).disabled)return!0;let Oe=S.choices(M);if(fe==="game-end-phase")return P="end-phase",x("game-confirmation-message").textContent="\u7D50\u675F\u6211\u8ECD\u56DE\u5408\uFF1F",x("game-confirmation").hidden=!1,N(),!0;if((fe==="game-retreat"||fe==="map-retreat")&&k)return Oe.canRetreat&&(P="retreat",x("game-confirmation-message").textContent="\u64A4\u9000\u4E26\u6309\u539F\u4F5C\u8CC7\u6599\u91CD\u958B\u672C\u6230\uFF1F",x("game-confirmation").hidden=!1,N()),!0;if((fe==="game-suspend"||fe==="map-suspend")&&_){try{fn(Oe.selection===null&&!_.status().unknownWrite,"Original stable player save only"),A=Object.freeze({state:M,old:_.read()}),P="suspend",x("game-confirmation-message").textContent=A.old===null?"\u5132\u5B58\u4E2D\u65B7\u8A18\u9304\uFF1F":"\u8986\u5BEB\u73FE\u6709\u7684\u4E2D\u65B7\u8A18\u9304\uFF1F",x("game-confirmation").hidden=!1,N()}catch{x("battle-error").hidden=!1,x("battle-error").textContent="\u4E2D\u65B7\u8A18\u9304\u76EE\u524D\u4E0D\u80FD\u5132\u5B58\u3002"}return!0}if(fe==="action-confirm")Se({type:"confirm_destination"});else if(fe==="action-cancel")W?(W=null,ke(he(M))):Se({type:"cancel"});else if(fe==="action-attack"&&kmLiveOffRngStates.has(M)){if(Se({type:"begin_attack_targeting"})){W={kind:"attack",actorSlot:Oe.selection,target:null};ke(he(M))}}else if(fe==="action-attack"||fe==="action-strategy"||fe==="action-item")W=fe==="action-attack"?{kind:"attack",actorSlot:Oe.selection,target:null}:{kind:"menu",group:fe==="action-item"?"item":"strategy",actorSlot:Oe.selection},ke(he(M));else if(fe==="game-target-confirm"){let be=W;if(!be||!Ne(Oe).includes(be.target))return!0;let Re=kmBattleTargetCommand(be.kind,be.target,be.kind==="strategy"?{strategyIndex:be.index}:{inventoryIndex:be.index});if(Re){W=null;Se(Re)}}else if(fe==="action-wait")Se({type:"wait"});else if(fe==="action-stay"){let{x:be,y:Re}=Oe.actionPosition;if(Se({type:"preview_destination",x:be,y:Re})){let ze=M.transaction?.preview?.path?.at(-1);!M.transaction.confirmed&&ze?.x===be&&ze?.y===Re&&Se({type:"confirm_destination"})}}return!0}async function Le({engine:fe,candidate:Oe,commit:be,isCurrent:Re,turns:ze,settings:me}){fn(!p&&Re(),"One actual stable Map46 entry");let{state:Be}=fe.inspectCandidate(Oe),ue=await Y(Be);fn(Re(),"Old view changed during private field media preflight");for(let Fe of["game-canvas","map-stage","battle-grid","battle-title","battle-victory","game-phase","battle-workspace","game-preparation","game-lobby","entry-shell","game-scene","scene-text","scene-next","battle-error"])x(Fe);S=fe,w=Re,O=ze,T=me,M=be(),p=!0;try{ke(ue),we()}catch(Fe){x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u6F14\u51FA\u672A\u80FD\u5B8C\u6210\u3002\u5DF2\u78BA\u8A8D\u7684\u51FA\u9663\u53CA\u539F\u6709\u8A18\u9304\u4FDD\u7559\u3002",console.warn("Private native opening interrupted after publication",Fe)}return!0}async function We({engine:fe,state:Oe,isCurrent:be,turns:Re,settings:ze,expectedRound:me=null}){fn(!p&&be()&&Df(fe)&&Oe.currentMapIndex===46&&["5:2:3","5:2:4"].includes(Oe.variantId)&&(me===null||Oe.round===me)&&Oe.phase==="player","Exact decoded stable Map46 native owner");let Be=fe.choices(Oe);fn(!Be.pendingEffect&&!Be.canAdvance&&Be.selection===null&&Oe.pendingEffects.length===0&&Oe.tasks.length===0,"Drained current Map46 source host");let ue=await Y(Oe);fn(be(),"Title Wn or owner changed during exact private media preflight"),S=fe,w=be,O=Re,T=ze,M=Oe,p=!0;try{ke(ue),fn(be(),"Exact private field publication"),u(Bp({domain:"battle",cursor:[5,2,Oe.variantId==="5:2:3"?3:4,1,1],id:Oe.currentBgmId}))}catch(Fe){throw p=!1,M=null,C?.retire(),C=null,Fe}return!0}function V(){if(!j())return!1;if(G&&!F)return D||(D=!0,x("scene-next").disabled=!0,(async()=>{try{fn(await m(q)===!0&&q(),"Exact native completion accepted by stock post"),F=!0,x("game-scene").hidden=!0,x("battle-workspace").hidden=!0,x("battle-error").hidden=!0}catch(be){q()&&(x("game-scene").hidden=!1,x("battle-workspace").hidden=!M.boardVisible,x("entry-shell").hidden=!0,x("battle-error").hidden=!1,x("battle-error").textContent="\u672A\u80FD\u958B\u555F\u6230\u5F8C\u5287\u60C5\uFF1B\u52DD\u5229\u7D50\u679C\u4ECD\u7136\u4FDD\u7559\u3002"),console.warn("Private Map46 post handoff refused",be)}finally{D=!1,x("scene-next").disabled=F||!q()}})()),!0;if(!E)return F;let fe=E;if(fe.index+1<fe.pages.length)return fe.index++,x("scene-text").textContent=fe.pages[fe.index],!0;let Oe=M;E=null;try{de({type:"acknowledge",effectId:fe.e.id}),we()}catch(be){M===Oe?(E=fe,x("scene-text").textContent=fe.pages[fe.index]):x("scene-next").disabled=!0,x("battle-error").hidden=!1,x("battle-error").textContent="\u6230\u5834\u6F14\u51FA\u672A\u80FD\u5B8C\u6210\uFF1B\u6C92\u6709\u5132\u5B58\u8B8A\u66F4\u3002",console.warn("Private native Map46 scene continuation refused",be)}return!0}return Object.freeze({open:Le,openCold:We,sceneNext:V,control:Te,isActive:j})}jf();Dp();jf();es();Dp();var Nf=(t,n)=>{if(!t)throw new RangeError(n)},YR=2001e3,rv=Object.freeze({"5:1:3":"jianning","5:1:4":"jianning","5:1:10":"baidi","5:1:11":"baidi"});function f7(t,n){let i=n==="suspend"?Sp:n==="manual"?Rp:null;return t===null||typeof t!="string"||!i?!1:t.slice(0,320).includes(i)||n==="manual"&&t.slice(0,320).includes("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")}function cv(t,n,{outer:i}={}){Nf(typeof i=="function"&&f7(t,n)&&t.length<=YR,"Bounded physical Map46 marker and expected original role");let o=i(t),a=n==="suspend"?Sp:o.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")?"KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n":Rp;Nf(o.wrapped&&o.channel===n&&o.innerText.startsWith(a),"Valid original physical display channel");let s=JSON.parse(o.innerText.slice(a.length)),f=n==="suspend"?s.anchor:JSON.parse(s.proof.precursor.slice(s.proof.precursor.indexOf(`
 `)+1)).anchor;Nf(typeof f=="string"&&f.length<=524288&&f.startsWith(`KONGMING-SECOND-CHANGAN-RETURN-MANUAL/1
 `),"Exact bounded original prior source anchor");let u=JSON.parse(f.slice(f.indexOf(`
 `)+1)),b=rv[u.source?.originContextId];return Nf(b===u.family&&b,"Known original claimed routing branch"),Object.freeze({frame:o,family:b})}function ZR({storage:t,session:n,outer:i,bindings:o,schedule:a=s=>setTimeout(s,0)}={}){Nf([t,n,i,o,a].every(b=>typeof b=="function"),"Actual title storage and strict family binding");let s=null;function f(){let b=t(),I=n();if(b===null||!f7(b,"suspend"))return s=null,null;if(s?.raw===b&&s.session===I)return s;let m={raw:b,session:I,phase:"pending",decoded:null,binding:null,promise:null};return s=m,m.promise=new Promise(_=>a(()=>{if(s!==m||t()!==b||n()!==I){_(null);return}try{let{frame:k,family:v}=cv(b,"suspend",{outer:i}),x=o(I,v);Nf(x,"Available exact old source validation capability");let decoded=x.createFixedCodec().decode(k.innerText,{expectedChannel:"suspend",expectedTurns:k.turns});let h=Object.freeze({...decoded,state:d4.get(decoded.engine).markFixedLive(decoded.state,seedFromVerifiedRecord(k.innerText))});Nf(s===m&&t()===b&&n()===I&&rv[h.originContextId]===v,"Exact current title read scope and source family"),Object.assign(m,{phase:"admitted",decoded:h,binding:x})}catch(k){if(s===m&&t()===b&&n()===I)m.phase="malformed",m.error=k;else{_(null);return}}_(m.phase)})),m}let u=b=>Object.freeze({phase:b.phase,settled:b.promise});return Object.freeze({inspect(){let b=f();return b?u(b):null},take(){let b=f();if(b?.phase!=="admitted")return null;let I=()=>s===b&&t()===b.raw&&n()===b.session;return Nf(I(),"Exact unchanged original title Wn"),Object.freeze({decoded:b.decoded,binding:b.binding,isCurrent:I,expectedPhysical:b.raw,consume(){return Nf(I(),"Exact one-time Map46 title admission"),s=null,!0}})}})}
@@ -76064,4 +76167,14 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
    }});
   }
  })});
+}
+
+// The story and field owners borrow the real stock confirmation, never commit at the first tap.
+const kmStockDeploymentConfirmByDocument=new WeakMap();
+const kmStockHuashanViewByDocument=new WeakMap();
+function kmAskStockDeployment(doc,current,commit,repaint){
+ if(!current())return false;
+ const ask=kmStockDeploymentConfirmByDocument.get(doc);
+ if(!ask)return false;
+ return ask(()=>{if(current())return commit();},{onNo:()=>{if(current())repaint?.();}});
 }
