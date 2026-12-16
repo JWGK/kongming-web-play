@@ -41211,11 +41211,7 @@ async function loadStorySlot(slot,raw){
       return null;
     },
     load:kmHuaLoadCouncil,translate:value=>r(value),
-    className:id=>u.className?.(id)??"兵種未解讀",
-    tooltip(persistent,owner,id){
-      const info=typeof Dr.townOptional==="function"?Dr.townOptional(persistent,owner,id):Dr.town(persistent,owner,id);
-      return info?lP(t,info,{context:"town"}):null;
-    }
+    className:id=>u.className?.(id)??"兵種未解讀"
   });
   function __map46OldW31(){
     if(!__map46HostW31||!ue||!$e||Ce||Le||ot||Te!==null||un||u.inspect().confirmationOpen||A.sourcePublicationPending||Ct?.inspect().active)return null;
@@ -72326,11 +72322,13 @@ function kmPaintHuaMenu(source){
  if(!scope||!kmHuaMenu)return false;
  const {party,persistentState,inventory}=scope;
  const view=campMenuView(kmHuaMenu,{persistentState},kmHuaHint(source),inventory,!!s);
+ const noItems=view.stage==="inventoryView"&&view.inventory?.length===0;
+ let itemDescriptions;
  x("entry-menu").hidden=true;
  x("entry-back").hidden=false;x("entry-back").disabled=p;
  x("entry-next").hidden=true;
  stockDialogue.clear();x("entry-dialogue").hidden=true;
- Y(view.promptJa??"");
+ Y(view.promptJa??(noItems?(kmHuaMenu.transaction?.owner==="warehouse"?"倉庫沒有道具。":"此武將沒有道具。"):""));
  if(view.stage==="saveSlots"||view.stage==="loadSlots"){
   const saving=view.stage==="saveSlots";
   Y(kmCouncilSlot?(saving?"要覆寫第 "+kmCouncilSlot.slot+" 格記錄嗎？":"要讀取第 "+kmCouncilSlot.slot+" 格記錄嗎？"):
@@ -72363,8 +72361,16 @@ function kmPaintHuaMenu(source){
  const ownerUnit=persistentState.party.find(row=>row.definitionIndex===owner);
  const describe=itemId=>{
   if(!inventory||!Number.isInteger(itemId)||itemId<0||itemId>=255)return null;
-  const rendered=kmHuaTownServices?.tooltip?.(persistentState,owner,itemId);
-  if(rendered)return rendered;
+  try{
+   Vw();
+   const campaign=scope.townCampaign;
+   itemDescriptions??=dD({origin:campaign,campaign});
+   const description=itemDescriptions.describeTownItem({persistentState,itemSlotId:itemId,definitionIndex:owner==="warehouse"?null:owner});
+   if(description)return kmPaintLuoyangSharedTownDescription(t,description);
+  }catch(error){
+   // Descriptions are optional. Never suppress the authenticated item row.
+   console.warn("Chang’an council item description unavailable",error);
+  }
   const item=inventory.inspect(itemId,owner==="warehouse"?null:owner);
   if(!item?.townZhHant&&!item?.battleZhHant)return null;
   const description=t.createElement("p");
