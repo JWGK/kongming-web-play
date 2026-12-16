@@ -34634,7 +34634,8 @@ function __baidiPostCurrentW24(){return __kmBaidiPostW24(__baidiCurrentW24());}
   }
   n(Xl, "refreshChanganSiegeSourcePresentation");
   function Ny() {
-    if (Le || ot || co || !dg(A.chapterId) || A.sourcePublicationPending) return;
+    const currentFamily = () => dg(A.chapterId) || __baidiPostCurrentW24() || __baidiTownCurrentW24();
+    if (Le || ot || co || !currentFamily() || A.sourcePublicationPending) return;
     let x;
     try {
       x = rn();
@@ -34646,7 +34647,7 @@ function __baidiPostCurrentW24(){return __kmBaidiPostW24(__baidiCurrentW24());}
     } catch (D) {
       let Ae = Yn(D), ie = !1;
       try {
-        ie = !Le && !ot && !co && dg(A.chapterId) && !A.sourcePublicationPending && An(x, rn());
+        ie = !Le && !ot && !co && currentFamily() && !A.sourcePublicationPending && An(x, rn());
       } catch {}
       if (!ie) return;
       (co = {
