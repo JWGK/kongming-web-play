@@ -1,3 +1,4 @@
+const kmNativeNoticeNames=Object.freeze({131:Object.freeze({raw:"\uE00A\u827E",zh:"\u9127\u827E"}),91:Object.freeze({raw:"\u5F35\uE003",zh:"\u5F35\u90C3"}),117:Object.freeze({raw:"\u697D\uE032",zh:"\u6A02\u7D9D"}),138:Object.freeze({raw:"\u937E\u4F1A",zh:"\u937E\u6703"})});
 // Stock tactical grid for campaign sessions and typed late-scenario leases.
 function kmMountTacticalGrid({document,board,columns,rows,cells=new Map(),pressed=new WeakSet(),current=()=>true,cellAction,element}){
  let active=true;
@@ -58857,7 +58858,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       ($e = Kd, me("game-scene").classList.toggle("narration-panel", tn), me("game-scene").classList.toggle("level-up-popup", rn), me("game-scene").classList.toggle("result-popup", !!kt), me("game-scene").setAttribute("data-result-kind", kt?.kind ?? ""), me("scene-heading").hidden = !Jn, kt && (me("scene-heading").textContent = kt.heading), me("scene-next").textContent = Jn ? "\u78BA\u8A8D" : "\u4E0B\u4E00\u6B65", Jn ? (me("game-scene").setAttribute("role", "dialog"), me("game-scene").setAttribute("aria-modal", "true"), me("game-scene").setAttribute("aria-labelledby", "scene-heading")) : (me("game-scene").removeAttribute("role"), me("game-scene").removeAttribute("aria-modal"), me("game-scene").removeAttribute("aria-labelledby")), me("game-scene").hidden = !1, me("scene-next").disabled = !1);
       function ho() {
         let zo = We.messages[er];
-        (dr = 0, kr = !1, me("scene-speaker").textContent = zo.speakerDefinition === null ? "" : scopedBattle&&zo.speakerName?zo.speakerName:Ja(zo.speakerDefinition)?.nameJa ?? "\u672A\u89E3\u8AAD", Mc(me("scene-portrait"), zo.speakerDefinition,portraitPack), me("scene-counter").textContent = We.messages.length > 1 ? `${er + 1} / ${We.messages.length}` : "", me("scene-text").textContent = "", o4(me("scene-announcement"), zo.textJa), Jn ? (kr = !0, dr = zo.textJa.length, o4(me("scene-text"), zo.textJa), me("scene-next").focus()) : ai());
+        (dr = 0, kr = !1, me("scene-speaker").textContent = zo.speakerDefinition === null ? "" : (scopedBattle||kt)&&zo.speakerName?zo.speakerName:Ja(zo.speakerDefinition)?.nameJa ?? "\u672A\u89E3\u8AAD", Mc(me("scene-portrait"), zo.speakerDefinition,portraitPack), me("scene-counter").textContent = We.messages.length > 1 ? `${er + 1} / ${We.messages.length}` : "", me("scene-text").textContent = "", o4(me("scene-announcement"), zo.textJa), Jn ? (kr = !0, dr = zo.textJa.length, o4(me("scene-text"), zo.textJa), me("scene-next").focus()) : ai());
       }
       n(ho, "pageStart");
       function ai() {
@@ -58969,6 +58970,14 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     playback.revision=ctx.state.revision;
     return mu(effect,scope,{...ctx,playback});
   });
+  // Use the active roster for notices; definition metadata retains native glyph codes.
+  function kmNoticeUnitName(unit, definition, preferred) {
+    const raw=unit?.nameJa??Ja(definition)?.nameJa;
+    const native=kmNativeNoticeNames[definition];
+    if(native?.raw===raw&&native?.zh)return native.zh;
+    const chosen=preferred??raw??"未解讀";
+    return /[\uE000-\uF8FF]/u.test(chosen)?(r(chosen)||chosen):chosen;
+  }
   async function mu(We, Ze, ctx=null) {
     if(!Ze.isCurrent())return false;
     const state=ctx?.state??pt.state, settings=ctx?.settings??pt.battleSettings, renderer=ctx?.renderer??Pe;
@@ -59006,12 +59015,19 @@ ${Jn}`
       translate: r,
       itemName: _e,
       className: n(tn => Xn.get(tn), "className"),
-      unitName: n((tn, bn) => bn !== void 0 ? Ja(bn)?.nameJa ?? "\u672A\u89E3\u8AAD" : name(state.units[tn]), "unitName"),
+      unitName: n((tn, bn) => {
+        const row=state.units[tn];
+        const unit=bn===void 0||row?.definitionIndex===bn?row:null;
+        return kmNoticeUnitName(unit,bn??unit?.definitionIndex,unit||bn===void 0?name(unit):null);
+      }, "unitName"),
       unitDefinition: n((tn, bn) => bn !== void 0 ? bn : state.units[tn]?.definitionIndex ?? null, "unitDefinition")
     });
     if (rn) return show({
       messages: [{
         speakerDefinition: rn.definition,
+        speakerName: rn.definition===null?null:kmNoticeUnitName(
+          state.units.find(unit=>unit?.definitionIndex===rn.definition),
+          rn.definition,null),
         textJa: rn.text
       }]
     }, We, Ze, {
@@ -72963,7 +72979,7 @@ async function kmOpenRestoredHuaPrelude({sourceApi,decoded,openRestored,totalTur
 
 function de(){return Bn(m===!0&&!E&&i(),"Exact private cold field ownership"),E=!0,W=!0,!0}return Object.freeze({async openHanguCold(we){return de(),Z=H4({...I,document:t,media:a(),name:b,isCurrent:K,renderOld:()=>he(),playBgm:u}),Z.openCold(we)},async openHanguPostCold(we){return de(),Z=H4({...I,document:t,media:a(),name:b,isCurrent:K,renderOld:()=>he(),playBgm:u}),Z.openColdPost(we)},hanguSceneNext:()=>Z?.sceneNext(),hanguControl:we=>Z?.control(we),begin:se,beginCold:de,openPost:N,openRestoredPost:ke,releaseReplaced:()=>q({silent:true}),openRestoredPrelude:kmOpenRestoredHuaPrelude,paint:he,isActive:()=>E,next(){if(kmScopedStoryPaused(t))return;if(Z?.isActive()){Z.postNext?.();return}if(K()&&!p&&kmHuaCue)return _e(()=>{kmHuaCue=null;he()});
  if(K()&&!p&&kmHuaTown?.view.canAdvance)return stockDialogue.reveal()||_e(()=>kmHuaCityAction("advance"));
- K()&&!p&&O?.source.stage==="dialogue"&&(stockDialogue.reveal()||_e(()=>Pe({type:"advance",arg:null})))},resume(){E&&_e(async()=>{})},resumeStory(){return Z?.isActive()?(Z.postResume?.()??true):_e(async()=>{})},retire:q})}jf();var fn=(t,n)=>{if(!t)throw new RangeError(n)},KR=["up","right","down","left"],av=Object.freeze({131:Object.freeze({raw:"\uE00A\u827E",zh:"\u9127\u827E"}),91:Object.freeze({raw:"\u5F35\uE003",zh:"\u5F35\u90C3"}),117:Object.freeze({raw:"\u697D\uE032",zh:"\u6A02\u7D9D"}),138:Object.freeze({raw:"\u937E\u4F1A",zh:"\u937E\u6703"})});function $R({document:t,loadPrevious:n,media:i,drawUnit:o,layout:a,sourceContext:s,validate:f,playBgm:u,playCue:b=null,name:I,openPost:m,suspendWriter:_=null,returnAfterDefeat:k=null,translate:v=x=>x}={}){fn(t&&[n,i,o,a,s,f,u,I,m].every(fe=>typeof fe=="function"),"Original stock canvas and reviewed field adapters");let x=fe=>{let Oe=t.getElementById(fe);return fn(Oe,"Original field surface "+fe),Oe},h=null,J=null,M=null,S=null,y=null,E=null,p=!1,w=null,C=null,B=!1,P=!1,O=null,W=null,G=null,D=!1,F=!1,T=null,H=0,A=null,$=!1,U=null,K=["action-stay","action-select","action-confirm","action-attack","action-strategy","action-item","action-wait","action-cancel","game-target-confirm","game-end-phase",..._?["game-suspend","map-suspend"]:[],...k?["game-retreat","map-retreat"]:[]],ce=new Set([109,131,138,91,114,116,117,236,237,238,248,249,250,272,273,274,296,297,298,308,309,310]),te=Object.freeze({5:Object.freeze([10,131]),6:Object.freeze([182,138])}),L=["game-confirm-yes","game-confirm-no"].map(fe=>x(fe).textContent),j=()=>p&&w?.()===!0,q=()=>j()&&G?.state===M?G:null,Q=async()=>await n();async function Y(fe){let Oe=await Q();return h=await bb({previous:Oe,getCurrent:()=>J,readBytes:i().readBytes,decodeImage:i().decodeImage,sourceContextPack:s,validateBoardLayout:f,mediaBoardLayout:a}),he(fe)}function Z(fe){return Object.freeze({...fe,campaignContextId:fe.variantId,profileId:fe.variantId==="5:2:3"?"west":"surround"})}let kmHuaStockRenderer=null,kmHuaStockSurface=null,kmHuaStockPack=null;
+ K()&&!p&&O?.source.stage==="dialogue"&&(stockDialogue.reveal()||_e(()=>Pe({type:"advance",arg:null})))},resume(){E&&_e(async()=>{})},resumeStory(){return Z?.isActive()?(Z.postResume?.()??true):_e(async()=>{})},retire:q})}jf();var fn=(t,n)=>{if(!t)throw new RangeError(n)},KR=["up","right","down","left"];function $R({document:t,loadPrevious:n,media:i,drawUnit:o,layout:a,sourceContext:s,validate:f,playBgm:u,playCue:b=null,name:I,openPost:m,suspendWriter:_=null,returnAfterDefeat:k=null,translate:v=x=>x}={}){fn(t&&[n,i,o,a,s,f,u,I,m].every(fe=>typeof fe=="function"),"Original stock canvas and reviewed field adapters");let x=fe=>{let Oe=t.getElementById(fe);return fn(Oe,"Original field surface "+fe),Oe},h=null,J=null,M=null,S=null,y=null,E=null,p=!1,w=null,C=null,B=!1,P=!1,O=null,W=null,G=null,D=!1,F=!1,T=null,H=0,A=null,$=!1,U=null,K=["action-stay","action-select","action-confirm","action-attack","action-strategy","action-item","action-wait","action-cancel","game-target-confirm","game-end-phase",..._?["game-suspend","map-suspend"]:[],...k?["game-retreat","map-retreat"]:[]],ce=new Set([109,131,138,91,114,116,117,236,237,238,248,249,250,272,273,274,296,297,298,308,309,310]),te=Object.freeze({5:Object.freeze([10,131]),6:Object.freeze([182,138])}),L=["game-confirm-yes","game-confirm-no"].map(fe=>x(fe).textContent),j=()=>p&&w?.()===!0,q=()=>j()&&G?.state===M?G:null,Q=async()=>await n();async function Y(fe){let Oe=await Q();return h=await bb({previous:Oe,getCurrent:()=>J,readBytes:i().readBytes,decodeImage:i().decodeImage,sourceContextPack:s,validateBoardLayout:f,mediaBoardLayout:a}),he(fe)}function Z(fe){return Object.freeze({...fe,campaignContextId:fe.variantId,profileId:fe.variantId==="5:2:3"?"west":"surround"})}let kmHuaStockRenderer=null,kmHuaStockSurface=null,kmHuaStockPack=null;
 function kmHuaCanAnimate(){
  return j()&&!F&&!G&&!kmHuaFieldPaused&&!t.hidden&&M?.boardVisible===true;
 }
@@ -73012,7 +73028,7 @@ function he(fe){
  kmHuaStockRenderer.update(fe);if(j()&&!F&&!G)kmHuaInstallAnimation();kmHuaAnimationSync();
  return kmHuaStockSurface;
 }
-function Pe(fe){let Oe=fe.value_u16??fe.reference??fe.sourceReference??fe.textReference,be=typeof Oe=="string"?Oe.match(/(?:^|:)([0-9]+)(?::(?:dialogue|narration))?$/):null,Re=Number.isInteger(Oe)?Oe:be?Number(be[1]):null;if(Re!=null){let ze=as.bySystemId["5:2:"+Re];if(typeof ze=="string")return[ze];let me=Object.keys(as.byPageId).filter(Be=>Be.startsWith("5:2:"+Re+":"));if(me.length)return me.map(Be=>as.byPageId[Be])}return null}function ae(fe){let Oe=new Map;for(let be of fe.units.filter(Re=>Re.state15===2&&Re.position)){let Re=y?.manifest?.units?.[be.definitionIndex],ze=av[be.definitionIndex],me;ze?(fn(Re?.definitionIndex===be.definitionIndex&&Re.nameJa===ze.raw&&be.nameJa===ze.raw,"Exact native reviewed Map46 glyph identity"),me=ze.zh):(me=I(be.definitionIndex,be.nameJa),fn(typeof me=="string"&&!/[\uE000-\uF8FF]/u.test(me),"Reviewed Map46 unit label")),Oe.set(be.position.x+","+be.position.y,{label:me,u:be})}return Oe}function _e(fe=M?S.choices(M):null){return!G&&!F&&!$&&fe?.phase==="player"&&!fe.canAdvance&&!fe.pendingEffect&&!E&&!P}let Ee=(fe,Oe,be)=>fe.destinations?.some(Re=>Re.x===Oe&&Re.y===be||Re.position?.x===Oe&&Re.position?.y===be)===!0;function Ne(fe){return kmBattleLegalTargets(fe,W)}function ye(fe){if(!fe)return"";let Oe=av[fe.definitionIndex];return Oe?(fn(fe.nameJa===Oe.raw,"Exact original Map46 unit glyph in event"),Oe.zh):I(fe.definitionIndex,fe.nameJa)}let kmHuashanPreview=null;
+function Pe(fe){let Oe=fe.value_u16??fe.reference??fe.sourceReference??fe.textReference,be=typeof Oe=="string"?Oe.match(/(?:^|:)([0-9]+)(?::(?:dialogue|narration))?$/):null,Re=Number.isInteger(Oe)?Oe:be?Number(be[1]):null;if(Re!=null){let ze=as.bySystemId["5:2:"+Re];if(typeof ze=="string")return[ze];let me=Object.keys(as.byPageId).filter(Be=>Be.startsWith("5:2:"+Re+":"));if(me.length)return me.map(Be=>as.byPageId[Be])}return null}function ae(fe){let Oe=new Map;for(let be of fe.units.filter(Re=>Re.state15===2&&Re.position)){let Re=y?.manifest?.units?.[be.definitionIndex],ze=kmNativeNoticeNames[be.definitionIndex],me;ze?(fn(Re?.definitionIndex===be.definitionIndex&&Re.nameJa===ze.raw&&be.nameJa===ze.raw,"Exact native reviewed Map46 glyph identity"),me=ze.zh):(me=I(be.definitionIndex,be.nameJa),fn(typeof me=="string"&&!/[\uE000-\uF8FF]/u.test(me),"Reviewed Map46 unit label")),Oe.set(be.position.x+","+be.position.y,{label:me,u:be})}return Oe}function _e(fe=M?S.choices(M):null){return!G&&!F&&!$&&fe?.phase==="player"&&!fe.canAdvance&&!fe.pendingEffect&&!E&&!P}let Ee=(fe,Oe,be)=>fe.destinations?.some(Re=>Re.x===Oe&&Re.y===be||Re.position?.x===Oe&&Re.position?.y===be)===!0;function Ne(fe){return kmBattleLegalTargets(fe,W)}function ye(fe){if(!fe)return"";let Oe=kmNativeNoticeNames[fe.definitionIndex];return Oe?(fn(fe.nameJa===Oe.raw,"Exact original Map46 unit glyph in event"),Oe.zh):I(fe.definitionIndex,fe.nameJa)}let kmHuashanPreview=null;
 function se(fe,Oe,{activate:be=!0}={}){
  if(!be||!j()||B||!_e())return;
  const Re=S.choices(M),before=M,unit=M.units.find(u=>u.state15===2&&u.position?.x===fe&&u.position?.y===Oe);
@@ -73104,7 +73120,7 @@ function kmHuaAuthoredBattleMessages(effect){
   return {textJa:as.byPageId[key],messageIndex,pageIndex};
  }).sort((a,b)=>a.messageIndex-b.messageIndex||a.pageIndex-b.pageIndex);
  fn(pages.length===speakers.length,"Exact reviewed localized Huashan battle pages");
- return {reference,messages:pages.map((page,index)=>{const id=speakers[index];return {...page,speakerDefinition:id,speakerName:id===null?null:av[id]?.zh??I(id,y?.manifest.dialogueDefinitions?.[id]?.nameJa)};})};
+ return {reference,messages:pages.map((page,index)=>{const id=speakers[index];return {...page,speakerDefinition:id,speakerName:id===null?null:kmNativeNoticeNames[id]?.zh??I(id,y?.manifest.dialogueDefinitions?.[id]?.nameJa)};})};
 }
 async function kmHuaPresentAuthoredDialogue(effect,scope){
  const show=kmStockBattleDialogueByDocument.get(t);
