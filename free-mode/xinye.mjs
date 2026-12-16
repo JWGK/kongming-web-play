@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createXinyeFreeScenarioInventory} from './xinye-scenario.mjs';
-import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.119-rng-off';
+import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './xinye-source.mjs';
 import {xinyeZhHant} from './xinye-locale.mjs';
 import {createXinyeResultClaim} from './xinye-result.mjs';

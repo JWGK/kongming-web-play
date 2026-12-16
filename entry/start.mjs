@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.200-save';
+import {mountTitle} from './title.mjs?v=0.73.219-shared-stock-field';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 
 const handoff = document.getElementById('title-handoff');
@@ -6,7 +6,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.218-finale-officer-names', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.219-shared-stock-field', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -88,7 +88,7 @@ async function prepareTitle() {
     };
     const initialUrl = new URL(window.location.href);
     const openFreeMode = initialUrl.searchParams.get("menu") === "free-mode";
-    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, async launch(action, releaseTitle, _sound, resumeMenu) {
+    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, mountFreeBattle:async args=>(await loadRuntime()).prepareFreeStockBattle(args), async launch(action, releaseTitle, _sound, resumeMenu) {
       const description = {
         resume: '正在從中斷處繼續',
         load: '正在讀取第 ' + action.slot + ' 格記錄',

@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createNanmanTotalFreeScenarioInventory} from './nanman-total-scenario.mjs';
-import {createFreeNanmanTotalTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.133-free-nanman-total';
+import {createFreeNanmanTotalTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './nanman-total-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createNanmanTotalResultClaim} from './result-receipts.mjs?v=0.73.133-free-nanman-total';

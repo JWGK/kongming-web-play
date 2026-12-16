@@ -1,3 +1,5 @@
+import {runBattlePlayerCommand} from "./engine/player-commands.mjs?v=0.73.219-shared-stock-field";
+import {createLiveTacticalProof} from "./engine/live-tactical-proof.mjs?v=0.73.219-shared-stock-field";
 const kmNativeNoticeNames=Object.freeze({131:Object.freeze({raw:"\uE00A\u827E",zh:"\u9127\u827E"}),91:Object.freeze({raw:"\u5F35\uE003",zh:"\u5F35\u90C3"}),117:Object.freeze({raw:"\u697D\uE032",zh:"\u6A02\u7D9D"}),138:Object.freeze({raw:"\u937E\u4F1A",zh:"\u937E\u6703"}),101:Object.freeze({raw:"\u83EF\uE015",zh:"\u83EF\u6B46"}),103:Object.freeze({raw:"\u9673\u7FA3",zh:"\u9673\u7FA4"})});
 // Stock tactical grid for campaign sessions and typed late-scenario leases.
 function kmMountTacticalGrid({document,board,columns,rows,cells=new Map(),pressed=new WeakSet(),current=()=>true,cellAction,element}){
@@ -1609,12 +1611,8 @@ function nQ({validationData:e,createEntityData:t}={}){ds(typeof t=="function"||e
     return (T.pendingEffects.push(Ce), Ce);
   }
   n(_e, "emit");
-  const kmCheckedCore = new WeakSet();
-  function kmPublishCore(T) {
-    const state = rh(T);
-    kmCheckedCore.add(state);
-    return state;
-  }
+  const kmCheckedCore=createLiveTacticalProof(rh);
+  const kmPublishCore=kmCheckedCore.publish;
   function De(T) {
     if(kmCheckedCore.has(T))return T;
     if ((Rt(T?.schemaVersion === "1.0.0" && T.scenarioId === xe, "battle_save_schema"), Rt(T.rulesVersion === (e.rulesVersion ?? "bowangpo-engine-1"), "battle_save_rules_version"), te && (T.preparationPreludeCursor !== void 0 && fo(T.preparationPreludeCursor, 0, a.postPreparationEffects.length - 1, "constructor tail cursor"), T.campaignLifespan !== null && fo(T.campaignLifespan, 0, ne ? 4294967295 : 200, "campaign lifespan"), Rt(Array.isArray(T.lifespanAdjustments) && T.lifespanAdjustments.every(ut => a.allowedLifespanAdjustments.includes(ut.amount) && Number.isInteger(ut.recordIndex)), "lifespan_adjustment_ledger")), ne && T.nativeLifespanProjection !== void 0)) {
@@ -2727,6 +2725,17 @@ function nQ({validationData:e,createEntityData:t}={}){ds(typeof t=="function"||e
     }, T.transaction.preview = ue, T.transaction.confirmed = !0, $e.flags16 = ue.orientationFlags | 64);
   }
   n(vt, "prepareOriginAction");
+  const kmStoryPlayerActions=Object.freeze({
+    guard:Rt,integer:fo,emit:_e,finish:Re,permission:k$,path:options=>Pe.path(options),
+    choices:he,attackTargeting:state=>kmLiveOffRngStates.has(state),attackTargetingError:"live_attack_targeting_requires_available_target",
+    draw:advanceOriginalLcg,strategies:unit=>YP({unit,rules:t}),allowedItems:()=>gue({physicalProfile:oe}),
+    prepare:vt,face:Ct,board:et,refresh:$,rules:t,statsRules:e.statsRules,itemInstances:vn,
+    attack:cue,strategy:zD,item:iCe,transfer:sCe,consume:on,restart:be,
+    attackProfile:state=>({offHpDraws:kmLiveOffRngStates.has(state),physicalProfile:L?"chapter5-jiangling":oe}),
+    strategyProfile:(state,unit)=>({offHpDraws:kmLiveOffRngStates.has(state),physicalProfile:_ || v || w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee?L&&unit.classIndex===32?"chapter5-jiangling":oe:null}),
+    itemProfile:state=>({kmOffBookDraws:kmLiveOffRngStates.has(state),physicalProfile:_ || v || w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee?oe:null}),
+    sourceSealPanel:Boolean(w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee),contextId:a?.contextId,
+  });
   function an(T, $e) {
     if ((De(T), !$e || typeof $e.type != "string")) throw new TypeError("Command required");
     if ($e.expectedRevision !== void 0 && $e.expectedRevision !== T.revision) throw new RangeError("Stale command revision");
@@ -2784,221 +2793,7 @@ function nQ({validationData:e,createEntityData:t}={}){ds(typeof t=="function"||e
       return kmPublishCore(De(ue));
     }
     if (ue.phase !== "player" || ue.terminal) throw new RangeError("Not in player choice");
-    let Ce = ue.selection === null ? null : ue.units[ue.selection];
-    switch ($e.type) {
-      case "select_unit":
-        {
-          if (ue.selection !== null) throw new RangeError("Cancel current selection first");
-          let ut = fo($e.slotIndex, 0, 44, "slotIndex");
-          (Rt(k$(ue.units[ut]).allowed, "unit_not_controllable"), ue.selection = ut, ue.transaction = {
-            origin: {
-              ...ue.units[ut].position
-            },
-            preview: null,
-            confirmed: !1
-          });
-          break;
-        }
-      case "preview_destination":
-        {
-          Rt(Ce && !ue.transaction.confirmed, "not_selecting_destination");
-          let ut = Pe.path({
-            board: ue.board,
-            units: ue.units,
-            mover: Ce,
-            destination: {
-              x: $e.x,
-              y: $e.y
-            }
-          });
-          if (!ut) throw new RangeError("Illegal destination");
-          ue.transaction.preview = ut;
-          break;
-        }
-      case "confirm_destination":
-        {
-          Rt(Ce && !ue.transaction.confirmed && ue.transaction.preview, "no_destination_preview");
-          let ut = ue.transaction.preview;
-          (Ce.position = {
-            ...ut.path.at(-1)
-          }, Ce.facing18 = ut.finalFacing, Ce.flags16 = ut.orientationFlags | 64, ue.transaction.confirmed = !0, _e(ue, "unit_movement", {
-            slotIndex: Ce.slotIndex,
-            ...ut
-          }));
-          break;
-        }
-      case "cancel":
-        {
-          (Rt(Ce, "nothing_selected"), ue.transaction.confirmed && (Ce.position = {
-            ...ue.transaction.origin
-          }, Ce.flags16 &= -65, _e(ue, "movement_cancelled", {
-            slotIndex: Ce.slotIndex,
-            position: Ce.position,
-            facing18: Ce.facing18,
-            flags16: Ce.flags16
-          })), ue.selection = null, ue.transaction = null);
-          break;
-        }
-      case "begin_attack_targeting":
-        {
-          Rt(kmLiveOffRngStates.has(ue) && Ce && he(ue).attackTargets?.length>0,"live_attack_targeting_requires_available_target");
-          for(let kmDraw=0;kmDraw<16;kmDraw++)ue.rngState=advanceOriginalLcg(ue.rngState,2).state;
-          break;
-        }
-      case "begin_strategy_targeting":
-        {
-          Rt(Ce, "strategy_targeting_requires_selection");
-          let ut = YP({
-            unit: Ce,
-            rules: t
-          }).find(Te => Te.strategyIndex === $e.strategyIndex && Te.usable);
-          (Rt(ut, "strategy_targeting_unavailable"), $e.strategyIndex < 20 && (ue.strategyContextIndex = $e.strategyIndex));
-          break;
-        }
-      case "begin_item_targeting":
-        {
-          (Rt(Ce && ue.transaction.confirmed, "item_targeting_requires_postmove"), fo($e.inventoryIndex, 3, 12, "inventory index"));
-          let ut = Ce.itemSlots[$e.inventoryIndex], Te = Ce.statsSource.itemInstances.find(en => en.slotId === ut), Ht = e.statsRules.itemDefinitions.find(en => en.definitionId === Te?.definitionId);
-          (Rt(Ht && gue({
-            physicalProfile: oe
-          }).includes(Ht.definitionId), "item_targeting_unavailable"), Ht.family === 23 && Ht.primaryMagnitude < 20 && (ue.strategyContextIndex = Ht.primaryMagnitude));
-          break;
-        }
-      case "wait":
-        {
-          (Rt(Ce && ue.transaction.confirmed, "wait_requires_postmove_menu"), Re(ue, Ce.slotIndex));
-          break;
-        }
-      case "attack":
-        {
-          (vt(ue, Ce), Ct(ue, Ce.slotIndex, $e.targetSlot));
-          let ut = cue({
-            offHpDraws:kmLiveOffRngStates.has(ue),
-            units: ue.units,
-            attackerSlot: Ce.slotIndex,
-            defenderSlot: $e.targetSlot,
-            board: et(ue),
-            rngState: ue.rngState,
-            configurationScale: ue.configurationScale,
-            refreshUnit: $,
-            physicalProfile: L ? "chapter5-jiangling" : oe
-          });
-          (on(ue, ut), Re(ue, Ce.slotIndex));
-          break;
-        }
-      case "strategy":
-        {
-          let ut = !!Ce && !ue.transaction.confirmed, Te = Ce?.flags16 & 64;
-          vt(ue, Ce);
-          let Ht = zD({
-            offHpDraws:kmLiveOffRngStates.has(ue),
-            units: ue.units,
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            strategyIndex: $e.strategyIndex,
-            board: et(ue),
-            rules: t,
-            rngState: ue.rngState,
-            configurationScale: ue.configurationScale,
-            refreshUnit: $,
-            statsRules: e.statsRules,
-            itemInstances: vn(ue),
-            warehouseCounts: ue.warehouseCounts,
-            physicalProfile: _ || v || w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee ? L && Ce.classIndex === 32 ? "chapter5-jiangling" : oe : null
-          });
-          if ((on(ue, Ht), $e.strategyIndex < 20 && (ue.strategyContextIndex = $e.strategyIndex), Ht.applied === !1 && _e(ue, "action_no_effect", {
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            strategyIndex: $e.strategyIndex,
-            reason: Ht.reason,
-            actionApplied: !1
-          }), Ht.applied !== !1)) Re(ue, Ce.slotIndex); else if (ut) {
-            let en = ue.units[Ce.slotIndex];
-            (en.flags16 = en.flags16 & -65 | Te, ue.transaction = {
-              origin: {
-                ...en.position
-              },
-              preview: null,
-              confirmed: !1
-            });
-          }
-          break;
-        }
-      case "item":
-        {
-          Rt(Ce && ue.transaction.confirmed, "item_requires_postmove_menu");
-          let ut = Ce.statsSource.itemInstances.find(en => en.slotId === Ce.itemSlots[$e.inventoryIndex]), Te = e.statsRules.itemDefinitions.find(en => en.definitionId === ut?.definitionId), Ht = iCe({
-            kmOffBookDraws:kmLiveOffRngStates.has(ue),
-            units: ue.units,
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            inventoryIndex: $e.inventoryIndex,
-            board: et(ue),
-            rules: t,
-            rngState: ue.rngState,
-            configurationScale: ue.configurationScale,
-            refreshUnit: $,
-            statsRules: e.statsRules,
-            itemInstances: vn(ue),
-            warehouseCounts: ue.warehouseCounts,
-            physicalProfile: _ || v || w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee ? oe : null
-          });
-          (on(ue, Ht), Te?.family === 23 && Te.primaryMagnitude < 20 && (ue.strategyContextIndex = Te.primaryMagnitude), Ht.applied === !1 && ((w || z || N || J || M || U || Z || B || E || R || P || S || K || V || I || O || Q || de || F || map45 || L || G || Y || ee) && Te?.definitionId === 174 && Te.family === 23 && Te.primaryMagnitude === 52 && Ht.reason === "target_already_sealed" ? _e(ue, "message_panel", {
-            textKey: "action_unavailable",
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            inventoryIndex: $e.inventoryIndex,
-            definitionId: 174,
-            strategyIndex: 52,
-            reason: Ht.reason,
-            actionApplied: !1,
-            sourceContextId: a.contextId,
-            presentationFeedback: "fengming_seal_target_unavailable"
-          }) : _e(ue, "action_no_effect", {
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            inventoryIndex: $e.inventoryIndex,
-            reason: Ht.reason,
-            actionApplied: !1
-          })), Ht.applied !== !1 && Re(ue, Ce.slotIndex));
-          break;
-        }
-      case "retreat":
-        {
-          if (ue.selection !== null) throw new RangeError("Cancel current selection first");
-          if ((Rt(!ue.scenario.retreatLocked || !!(ue.controlConfigurationByte & 1), "retreat_disabled_by_original_scenario"), $e.confirmed !== !0)) throw new RangeError("Retreat requires explicit confirmation");
-          be(ue, "manual_retreat");
-          break;
-        }
-      case "transfer_item":
-        {
-          Rt(Ce && ue.transaction.confirmed, "transfer_requires_postmove_menu");
-          let ut = sCe({
-            units: ue.units,
-            actorSlot: Ce.slotIndex,
-            targetSlot: $e.targetSlot,
-            inventoryIndex: $e.inventoryIndex,
-            board: et(ue),
-            refreshUnit: $
-          });
-          ut.applied && (ut.rngState = ue.rngState, on(ue, ut), Re(ue, Ce.slotIndex));
-          break;
-        }
-      case "end_player_phase":
-        {
-          if (ue.selection !== null) throw new RangeError("Cancel current selection first");
-          (ue.phase = "allied", ue.tasks.push({
-            type: "poison",
-            side: 1
-          }, {
-            type: "ai_begin",
-            allied: !0
-          }));
-          break;
-        }
-      default:
-        throw new RangeError("Unknown battle command");
-    }
+    runBattlePlayerCommand(ue,$e,kmStoryPlayerActions);
     return kmPublishCore(De(ue));
   }
   n(an, "reduce");
@@ -57131,6 +56926,154 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     if(!scope.atomicPaint())ir();
     return true;
   });
+  // Free Mode owns the scenario and reward receipt; the standard scoped
+  // battlefield owns all input, effect presentation, animation and pause.
+  function kmMountFreeStockBattle({play,art,leave,current}){
+    if(!current()||kmCurrentHuashan()||!play?.inspect||!art?.map)return null;
+    const first=play.inspect(), canvas=me("game-canvas");
+    if(!/^free-.+-6:0:[0-9]$/.test(first.scenarioId))throw new RangeError("Expected an owned Free Mode field");
+    const {width:columns,height:rows}=first.board;
+    const width=columns*16,height=rows*16;
+    if(art.map.naturalWidth!==width||art.map.naturalHeight!==height)throw new RangeError("Free Mode map layout mismatch");
+    const inherited=fe;
+    const pack={...inherited,manifest:{...inherited.manifest,map:{columns,rows,cellPixels:16,width,height,path:"free-board"}},images:new Map(inherited.images),
+      assetForPath:path=>inherited.assetForPath?.(path)??(path.startsWith("assets/")?"./"+path:(inherited.baseUrl??"./assets/first-battle/")+path)};
+    pack.images.set("free-board",art.map);
+    const surface=globalThis.document.createElement("canvas");
+    const animation=[0,1,2,1], facing={up:0,right:1,down:2,left:3};
+    let settings=ln(pt.battleSettings),active=false,paused=false,saving=false,failed=false,notice=null,epoch=0,leg=play.leg?.()??1;
+    let presentationOwner=Object.freeze({});
+    const body=globalThis.document.body;let titleOnly=false,priorBgm=255;
+    const remember=()=>active&&!e.hidden&&!paused&&!failed;
+    const copy=()=>{
+      if(!active)return;
+      const ctx=canvas.getContext("2d");
+      if(canvas.width!==width)canvas.width=width;
+      if(canvas.height!==height)canvas.height=height;
+      ctx.imageSmoothingEnabled=false;ctx.drawImage(surface,0,0);
+    };
+    const frame=callback=>requestAnimationFrame(time=>{if(remember()){callback(time);copy();}});
+    const renderer=agt({canvas:surface,pack,requestFrame:frame,movementTimeline:LTe,holdPendingMotion:true,
+      drawUnit(ctx,p,unit,x,y,options){
+        const sprite=art.inspect({...unit,facing18:facing[options.direction]??unit.facing18});
+        if(!sprite?.image.complete||!sprite.image.naturalWidth)return;
+        const clock=options.phase==="moving"?options.movementIteration:options.gameTick;
+        const column=options.phase==="still"?0:animation[Math.floor(clock/4)%4];
+        ctx.save();ctx.translate(Math.round(x*16)+8,Math.round(y*16)+16);
+        if(sprite.flip)ctx.scale(-1,1);
+        ctx.drawImage(sprite.image,column*32,sprite.row*32,32,32,-16,-32,32,32);ctx.restore();
+      }
+    });
+    renderer.setActive(false);
+    const resultBox=Se("section","game-result");
+    resultBox.id="free-stock-result";resultBox.hidden=true;
+    resultBox.setAttribute("role","status");
+    const resultLabel=Se("p",""),claim=Se("button","",play.saveReward?"領取獎勵並儲存":"確認戰果"),back=Se("button","","返回自由模式");
+    claim.type=back.type="button";
+    resultBox.append(resultLabel,claim,back);
+    async function accept(){
+      if(!active||saving||!play.result.canAccept())return;
+      saving=true;paint();
+      try{notice=play.saveReward?await play.saveReward():(play.result.accept()?"accepted":"spent");}
+      catch(error){notice="failed";console.warn("Free Mode reward",art.stage.context,error);}
+      finally{saving=false;if(active)paint();}
+    }
+    claim.addEventListener("click",accept);
+    back.addEventListener("click",()=>{if(active&&!saving)leave();});
+    const scope={
+      freeMode:true,get battleName(){return "自由模式・"+art.stage.title;},victoryHint:art.stage.victory??"依原作戰場條件判定勝敗。",
+      read(){
+        if(!active)return null;
+        const state=play.inspect();
+        return {state,choices:play.choices(),epoch,settings,paused,turns:null,canSave:false,blocked:saving||failed};
+      },
+      atomicPaint:()=>false,
+      dispatch(command){if(!remember()||saving)return false;apply(command);pump.start();return true;},
+      applySettings(value){if(!active||play.inspect().phase!=="player"||play.inspect().selection!==null)return false;settings=value;return true;},
+      returnTitle(){if(active&&!saving)leave();},
+      pause(value){
+        paused=!!value;
+        if(paused)pump.interrupt();
+        renderer.setActive(remember());if(!paused)pump.start();
+      }
+    };
+    const refresh=()=>{
+      if(!active)return;
+      renderer.update(play.inspect());copy();
+      if(!kmStockHuashanViewByDocument.get(e)?.(scope,pack))throw new RangeError("Common battlefield mount refused");
+    };
+    function paint(){
+      if(!active)return;
+      const state=play.inspect(),done=state.phase==="settled"&&!state.pendingEffects.length;
+      resultBox.hidden=!done;claim.hidden=!done||!play.result.canAccept()||saving||notice==="changed"||notice==="spent"||notice==="unconfirmed";back.disabled=saving;
+      if(done){
+        const won=state.terminal==="victory";
+        resultLabel.textContent=won?art.stage.title+"勝利。"+(art.twoLegs?"首段 "+play.legOneTurns()+" 回合，次段 ":"用咗 ")+state.settlement.rawTurns+" 回合。"+
+          (art.isThree?"過關獎勵：150 經驗、方天畫戟。":art.isChangan?"過關獎勵：130 經驗、孟德新書。":"今局獲得 "+(state.settlement.currency-first.currency)+" 金。")+
+          (saving?" 正在儲存獎勵…":notice==="changed"?" 故事存檔已變更，今局冇覆寫。":
+           notice==="written"||notice==="unchanged"?" 獎勵已寫入所選故事存檔。":
+           notice==="unconfirmed"?" 未能確認儲存結果，請返回標題檢查。":
+           notice==="accepted"?" 已確認戰果。":notice?" 獎勵未有儲存。":"")
+          :"敗北。原存檔未有改動。";
+      }
+      refresh();
+    }
+    function apply(command){
+      play.dispatch(command);epoch++;
+      const next=play.leg?.()??1;
+      if(next!==leg){leg=next;presentationOwner=Object.freeze({});vt=an=na=null;Ht=null;}
+      paint();
+    }
+    function textFor(effect){
+      if(Number.isInteger(effect.value_u16))return (art.localText(effect.value_u16)??[]).map(row=>({
+        textJa:row.text,
+        speakerDefinition:row.speakerDefinition??row.definitionIndex??null,
+        speakerName:(row.speakerDefinition??row.definitionIndex)!=null?kmNoticeUnitName(play.inspect().units.find(unit=>unit.definitionIndex===(row.speakerDefinition??row.definitionIndex)),row.speakerDefinition??row.definitionIndex,row.nameJa):null
+      }));
+      if(effect.textKey==="turn_limit_retreat")return [{textJa:"已達回合上限。",speakerDefinition:null}];
+      if(effect.textKey==="protagonist_defeat")return [{textJa:"諸葛亮敗走。",speakerDefinition:null}];
+      return [];
+    }
+    const pump=vet({session:{
+      get state(){return active?play.inspect():null;},get epoch(){return epoch;},get sessionIdentity(){return play;},
+      get paused(){return !remember();},choices:()=>play.choices(),
+      dispatch(command,revision){if(!active||play.inspect().revision!==revision)throw new RangeError("Stale Free Mode tactical revision");apply(command);}
+    },async present(effect,ticket){
+      if(!ticket.isCurrent())return false;
+      const messages=["dialogue","message_panel"].includes(effect.type)?textFor(effect):[];
+      if(messages.length)return kmStockBattleDialogueByDocument.get(e)({messages},effect,ticket,{portraitPack:pack});
+      if(effect.type==="bgm_select"){await $?.selectBgm?.(effect.logicalId);return ticket.isCurrent();}
+      if(!kmStockOrdinaryEffectTypes.has(effect.type)&&!["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(effect.type))return ticket.isCurrent();
+      return kmStockOrdinaryEffectsByDocument.get(e)(effect,ticket,{
+        owner:presentationOwner,state:play.inspect(),settings,planner:effects=>XTe(effects.filter(row=>
+          kmStockOrdinaryEffectTypes.has(row.type)||["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(row.type))),
+        timeline:LTe,renderer,name:unit=>unit?kmNoticeUnitName(unit,unit.definitionIndex):"沒有部隊",cue:id=>$?.playCue?.(id),
+        show:(entry,next,lease,options)=>kmStockBattleDialogueByDocument.get(e)(entry,next,lease,{...options,portraitPack:pack})
+      });
+    },onIdle:paint,onError(error,detail){
+      failed=true;renderer.setActive(false);
+      me("battle-error").hidden=false;
+      me("battle-error").textContent=art.stage.title+"未能繼續（FREE-STOCK）；原存檔未有改動。";
+      resultBox.hidden=false;claim.hidden=true;resultLabel.textContent="請返回自由模式。";
+      console.warn("Free Mode stock tactical",art.stage.context,detail,error);
+    }});
+    return Object.freeze({
+      start(){
+        if(active||e.hidden)throw new RangeError("Free Mode battle source no longer current");
+        active=true;priorBgm=Number.isInteger($?.currentId)?$.currentId:255;titleOnly=body.classList.contains("title-only");body.classList.remove("title-only");me("battle-error").hidden=true;
+        me("game-scene").after(resultBox);
+        kmHuashanCanvasOwner.set(canvas,()=>active);
+        paint();renderer.setActive(remember());pump.start();
+      },
+      destroy(){
+        if(active){active=false;body.classList.toggle("title-only",titleOnly);pump.interrupt();kd({redraw:false});kmHuashanCanvasOwner.delete(canvas);
+          renderer.destroy();resultBox.remove();play.result.revoke();
+          kmRestoreStockAfterHuashan();ir();me("game-lobby").hidden=true;me("battle-error").hidden=true;$?.selectBgm?.(priorBgm);
+        }else{renderer.destroy();play.result.revoke();}
+      }
+    });
+  }
+
   function kmRestoreStockAfterHuashan(){
     if(!kmBeforeHuashan||kmCurrentHuashan())return;
     const old=kmBeforeHuashan;kmBeforeHuashan=null;kmHuashanView=null;fe=old.pack;et=old.layout;
@@ -59187,7 +59130,7 @@ ${Jn}`
   function bo(We, Ze) {
     const pt=kmUiSession();
     if (!(Bc() || Ln || Zn)) try {
-      if(We==="attack"&&(kmLiveOffRngStates.has(pt.state)||pt.chapter4ImperialSessionActive||pt.chapter4ImperialB5Host||pt.chapter4ImperialB6Host)){
+      if(We==="attack"&&(kmCurrentHuashan()?.freeMode===true||kmLiveOffRngStates.has(pt.state)||pt.chapter4ImperialSessionActive||pt.chapter4ImperialB5Host||pt.chapter4ImperialB6Host)){
         Sn={type:"begin_attack_targeting"};
         pt.dispatch({type:"begin_attack_targeting"},pt.state.revision);
       }
@@ -60410,7 +60353,7 @@ ${Jn}`
       mapInfoOpen: Zn,
       targetListOpen: Qr
     }), "inspect"),
-    present: mu
+    present: mu, mountFreeStockBattle:kmMountFreeStockBattle
   }));
 }var D6e,Ogt,Ykt,o_,ase,dL,jgt=Me(()=>{GN();hgt();Ko();Ko();Ko();Ko();e5();D9();Ko();D8();xbe();xgt();mS();wgt();Igt();zg();Br();$ye();hd();Sgt();A6e();Aie();WU();MH();RE();Egt();D6e={preparation:"\u51FA\u9663\u6E96\u5099",opening:"\u5C0E\u5165",round_start:"\u30BF\u30FC\u30F3\u958B\u59CB",player:"\u81EA\u8ECD",allied:"\u53CB\u8ECD",enemy:"\u6575\u8ECD",events:"\u30A4\u30D9\u30F3\u30C8",result:"\u6226\u95D8\u7D42\u4E86",settled:"\u7D42\u4E86"},Ogt={0:"\u6674",1:"\u6674",2:"\u6674",3:"\u66C7",4:"\u96E8",5:"\u96E8",6:"\u6674"},Ykt={0:"\u5E73\u5730",1:"\u8349\u539F",2:"\u68EE",4:"\u5C71\u5730",7:"\u6751",10:"\u5175\u7CE7",21:"\u708E",22:"\u6C34"},o_=n((e,t)=>e&&t&&e.x===t.x&&e.y===t.y,"same"),ase=n(e=>`${e.x},${e.y}`,"key"),dL=n(e=>e?`(${e.x}, ${e.y})`:"\u2014","pos");n(Rgt,"createGameUI")});function Agt({button:e,status:t}){let r="loading",a=0,o=0,i=!1,s=n(()=>`\u5DF2\u8655\u7406 ${a} \u7D44\u904A\u6232\u8CC7\u6599`+(o?`\uFF0C\u5176\u4E2D ${o} \u7D44\u66AB\u6642\u7121\u6CD5\u4F7F\u7528`:""),"detail");return e.disabled=!0,e.textContent="\u6B63\u5728\u8F09\u5165\u2026",t.textContent="\u6B63\u5728\u8F09\u5165\u57FA\u672C\u904A\u6232\u8CC7\u6599\uFF0C\u9996\u6B21\u958B\u555F\u53EF\u80FD\u9700\u8981\u8F03\u9577\u6642\u9593\u3002",Object.freeze({beginGroup(c=""){if(r!=="loading")return!1;if(i)throw new Error("Startup group already pending");if(typeof c!="string")throw new TypeError("Startup group label must be text");return i=!0,t.textContent=`\u6B63\u5728\u8F09\u5165\u53CA\u6AA2\u67E5\u7B2C ${a+1} \u7D44\u904A\u6232\u8CC7\u6599${c?`\uFF08${c}\uFF09`:""}\u3002${a?s()+"\u3002":""}`,!0},completeGroup(c){if(r!=="loading")return!1;if(!i||typeof c!="boolean")throw new Error("Startup group completion mismatch");return i=!1,a++,c||o++,t.textContent=s()+"\u3002",!0},preparing(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return t.textContent="\u6B63\u5728\u6E96\u5099\u904A\u6232\u756B\u9762\u3002"+s()+"\u3002",!0},ready(){if(r!=="loading")return!1;if(i)throw new Error("Startup group still pending");return r="ready",t.textContent=o?`\u53EF\u9EDE\u6309\u958B\u59CB\u3002${o} \u7D44\u5F8C\u7E8C\u904A\u6232\u8CC7\u6599\u66AB\u6642\u7121\u6CD5\u4F7F\u7528\uFF1B\u5982\u9700\u904A\u73A9\u76F8\u95DC\u6230\u5F79\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u65B0\u8F09\u5165\u3002`:"\u904A\u6232\u8CC7\u6599\u5DF2\u6E96\u5099\u5B8C\u6210\uFF0C\u8ACB\u9EDE\u6309\u958B\u59CB\u3002",e.textContent="\u9EDE\u6309\u958B\u59CB",!0},fail(){return r!=="loading"?!1:(r="failed",e.disabled=!0,e.textContent="\u8F09\u5165\u5931\u6557",t.textContent="\u904A\u6232\u8CC7\u6599\u672A\u80FD\u5B8C\u6574\u8F09\u5165\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u9801\u9762\u3002\u5DF2\u5132\u5B58\u7684\u8A18\u9304\u6C92\u6709\u8B8A\u66F4\u3002",!0)}})}var Pgt=Me(()=>{n(Agt,"createStartupProgress")});var Mgt={};Ea(Mgt,{application:()=>Bgt});async function r0(e,t=Gs,r=Ai){let a=Ji.group(),o={deferMedia:a.deferMedia,fetch:C2},i=await e({deferMedia:a.deferMedia,loadMedia:n(s=>t(s,o),"loadMedia"),preflightAssets:n(s=>r(s,o),"preflightAssets")});return a.register(Array.isArray(i)?i:[i]),i}var campaignInitializationQueue=Promise.resolve();
 function Ngt(...args){
@@ -74286,13 +74229,33 @@ async function typedJietingField(context){
   return {nextCatalog:{sourceRomSha256:stock.chapter.catalog.sourceRomSha256,board:stock.chapter.board},
     cacheStatsRules:await context.read("./post-chencang-statsRules.json")};
 }
-async function typedCqField(){
-  const {base,stock,catalog,strategyRules,owned:{statsRules}}=await loadFreeCqResources("normal");
-  const entry=stock.profiles.find(p=>p.contextId==="3:3:4");
-  if(entry?.mapIndex!==29)throw new RangeError("Exact Free Chencang board");
-  return {base,strategyRules,nextCatalog:{sourceRomSha256:catalog.sourceRomSha256,board:entry.board},
-    cacheStatsRules:withOriginalChencangRewardItem(statsRules)};
+// A typed source already owns and validates its save. The Free battlefield
+// only needs the original four pinned tables and the canonical stat catalogue.
+let typedCqFieldPending;
+function typedCqField(){
+  if(!typedCqFieldPending)typedCqFieldPending=(async()=>{
+    const read=async (path,expected,canonical=false)=>{
+      const response=await fetch(new URL(qd(um("./"+path)),import.meta.url));
+      if(!response.ok)throw new RangeError("Missing verified Free 陳倉・祁山 input");
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      const table=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      const input=canonical?new TextEncoder().encode(JSON.stringify(table)):bytes;
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",input)),v=>v.toString(16).padStart(2,"0")).join("");
+      if(hash!==expected)throw new RangeError("Exact original Free 陳倉・祁山 table required");
+      return table;
+    };
+    const [[base,stock,catalog,strategyRules],statsRules]=await Promise.all([
+      Promise.all(Object.entries(freeCqStaticPins).map(([path,pin])=>read(path,pin))),
+      read("post-chencang-statsRules.json","9d3c5d2fd10fc349e554eeafdd29c429800a3378a7644787c87d2142066d1cd7",true)
+    ]);
+    const entry=stock.profiles.find(p=>p.contextId==="3:3:4");
+    if(entry?.mapIndex!==29)throw new RangeError("Exact Free Chencang board");
+    return {base,strategyRules,nextCatalog:{sourceRomSha256:catalog.sourceRomSha256,board:entry.board},
+      cacheStatsRules:withOriginalChencangRewardItem(statsRules)};
+  })().catch(error=>{typedCqFieldPending=null;throw error;});
+  return typedCqFieldPending;
 }
+
 const earlyTypedFreeStages = Object.freeze([
   ["新野城",null,"createXinyePreparation",context=>({nextCatalog:context.nextCatalog})],
   ["益州","yizhou","createYizhouPreparation",async context=>({nextCatalog:(await freeYizhouInspectionContext(context)).fieldCatalog})],
@@ -74314,7 +74277,7 @@ async function inspectTypedFreeEarlySlot(raw,stageId,slot){
     if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit||(row.freeRewardCount??0)>=(row.afterGoodEnding?maxJournalLimit:24))return Object.freeze({status:"rewardJournalFull"});
     const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
     const [tactics,{projectXinyeDonor},{createFreeRewardWriter},{projectStoryFreeReward},context]=await Promise.all([
-      file===null?import("./free-mode/xinye.mjs?v=0.73.119-rng-off"):import("./free-mode/"+file+".mjs"),
+      file===null?import("./free-mode/xinye.mjs?v=0.73.219-shared-stock-field"):import("./free-mode/"+file+".mjs?v=0.73.219-shared-stock-field"),
       import("./free-mode/xinye-donor.mjs"),
       import("./free-mode/reward-write.mjs?v=0.73.171-max"),import("./free-mode/xinye-story-reward.mjs"),freeXinyeInspectionContext07340()
     ]);
@@ -74420,7 +74383,7 @@ export async function inspectFreeXinyeSlot07340(raw,slot){
   } catch { return reject("invalid"); }
 
   const [{createXinyePreparation},{projectXinyeDonor}] = await Promise.all([
-    import("./free-mode/xinye.mjs?v=0.73.119-rng-off"), import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/xinye.mjs?v=0.73.219-shared-stock-field"), import("./free-mode/xinye-donor.mjs"),
   ]);
   let projected;
   try {
@@ -74544,7 +74507,7 @@ export async function inspectFreeYizhouSlot(raw,slot) {
        carry.sourceContext?.section!==2||carry.sourceContext?.block!==7)return status("invalid");
   }catch{return status("invalid");}
   const [{createYizhouPreparation,yizhouUnlockStatus},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/yizhou.mjs"),import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/yizhou.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs"),
   ]);
   const unlock=yizhouUnlockStatus(carry.nativeRecordState);
   if(unlock!=="unlocked")return status(unlock);
@@ -74699,7 +74662,7 @@ export async function inspectFreeYangpingSlot(raw,slot) {
        carry.sourceContext?.section!==1||carry.sourceContext?.block!==3)return status("invalid");
   }catch{return status("invalid");}
   const [{createYangpingPreparation,yangpingUnlockStatus},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/yangping.mjs"),import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/yangping.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs"),
   ]);
   const unlock=yangpingUnlockStatus(carry.nativeRecordState);
   if(unlock!=="unlocked")return status(unlock);
@@ -74846,7 +74809,7 @@ export async function inspectFreeSanjiangSlot(raw,slot) {
        carry.sourceContext?.section!==3||carry.sourceContext?.block!==10)return status("invalid");
   }catch{return status("invalid");}
   const [{createSanjiangPreparation,sanjiangUnlockStatus},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/sanjiang.mjs"),import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/sanjiang.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs"),
   ]);
   const unlock=sanjiangUnlockStatus(carry.nativeRecordState);
   if(unlock!=="unlocked")return status(unlock);
@@ -75005,7 +74968,7 @@ export async function inspectFreeNanmanTotalSlot(raw,slot) {
     stockCarry=hasNanmanTotalProjection(carry)?source.deriveStock(carry,candidate.state.node):carry;
   }catch{return status("invalid");}
   const [{createNanmanTotalPreparation,nanmanTotalUnlockStatus},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/nanman-total.mjs"),import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/nanman-total.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs"),
   ]);
   const unlock=nanmanTotalUnlockStatus(carry.nativeRecordState);
   if(unlock!=="unlocked")return status(unlock);
@@ -75196,6 +75159,14 @@ async function prepareCampaignLocale() {
     return response.json();
   }));
   Lye(catalogs, {onMissing: value => console.warn("Missing zh-Hant display text:", value)});
+}
+export async function prepareFreeStockBattle({art,play,leave,current,audio}){
+  if(!campaignLoading)campaignLoading=loadCampaignFromTitle(audio).catch(error=>{campaignLoading=null;throw error;});
+  const campaign=await campaignLoading;
+  if(!current())return null;
+  const view=campaign.ui.mountFreeStockBattle({art,play,leave,current});
+  campaign.ui.setAudioEnabled(audio?.enabled===true).catch(error=>console.warn("Free Mode audio unavailable",error));
+  return view;
 }
 async function loadCampaignFromTitle(audio, onProgress) {
   await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise,freeStoryOwnerPromise].map(p=>Promise.resolve(p).catch(()=>{})));
@@ -75792,7 +75763,7 @@ export async function inspectFreeJietingSlot(raw,slot){
   const {source,carry}=restored, unlock=jietingManualEligibility(source,carry);
   if(unlock!=="unlocked")return status(unlock==="unsupported"?"checkpoint":unlock);
   const [{createJietingPreparation},{projectXinyeDonor},cacheStatsRules,originalValidation]=await Promise.all([
-    import("./free-mode/jieting-free.mjs"),import("./free-mode/xinye-donor.mjs"),
+    import("./free-mode/jieting-free.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs"),
     context.read("./post-chencang-statsRules.json"),context.read("./post-chencang-validationData.json")
   ]);
   const {chapter}=context, donor=carry.persistentState;
@@ -75892,7 +75863,7 @@ export async function inspectFreeChencangQishanSlot(raw,slot){
   const route=freeCqFrameFamily(chosen.frame.innerText);
   const resources=await loadFreeCqResources(route);
   const [{createChencangQishanPreparation},{chencangQishanManualEligibility},{advanceChencangQishanSnapshot},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/chencang-qishan-free.mjs"),import("./free-mode/chencang-qishan-free-checkpoints.mjs"),
+    import("./free-mode/chencang-qishan-free.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/chencang-qishan-free-checkpoints.mjs"),
     import("./free-mode/chencang-qishan-free-checkpoint-projection.mjs"),import("./free-mode/xinye-donor.mjs")]);
   const codecConfig={validatePublic:v=>v,checkCarry:v=>v};
   const original=route==="high"?OSe({...codecConfig,factorActors:U2t,expandActors:L2t}):FOe({...codecConfig,factorActors:jyt,expandActors:Ayt});
@@ -75984,7 +75955,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
   YR();$C();
   const [{admitWuzhangChanganDonor},{createCampaignStorage},{createFreeRewardWriter},{createWuzhangPreparation},{projectXinyeDonor}]=await Promise.all([
     import("./free-mode/wuzhang-changan-donor.mjs"),import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-    import("./free-mode/wuzhang-free.mjs"),import("./free-mode/xinye-donor.mjs")]);
+    import("./free-mode/wuzhang-free.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs")]);
   const key="kongming-first-battle.slot.v1."+slot;
   const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
   let campaign,prepareReward,fixedActor=null;
@@ -76327,7 +76298,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
  YR();$C();
  const [{changanManualMagic,readChanganFreeDonor},{createCampaignStorage},{createFreeRewardWriter},{createChanganPreparation},{projectXinyeDonor}]=await Promise.all([
    import("./free-mode/changan-free-manual-transport.mjs"),import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-   import("./free-mode/changan-free.mjs"),import("./free-mode/xinye-donor.mjs")]);
+   import("./free-mode/changan-free.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs")]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
  let chosen,frame,binding,typed;
@@ -76461,7 +76432,7 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
  YR();$C();
  const [{createCampaignStorage},{createFreeRewardWriter},{createThreeKingdomsPreparation,withOriginalThreeKingdomsAward},{projectXinyeDonor}]=await Promise.all([
   import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-  import("./free-mode/three-kingdoms-free.mjs"),import("./free-mode/xinye-donor.mjs")
+  import("./free-mode/three-kingdoms-free.mjs?v=0.73.219-shared-stock-field"),import("./free-mode/xinye-donor.mjs")
  ]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
