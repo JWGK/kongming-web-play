@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.190-dialogue';
+import {mountTitle} from './title.mjs?v=0.73.191-dialogue';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.126-title-bonus';
 
 const handoff = document.getElementById('title-handoff');
@@ -6,7 +6,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.190-dialogue', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.191-dialogue', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {

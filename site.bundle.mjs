@@ -30461,14 +30461,17 @@ function kmLateDialogue(document){
  let runs=null;
  const ui=PKe({document,paintBody(node,text){
   if(!runs){o4(node,text);return;}
-  const frag=document.createDocumentFragment();
+  // ownerDocument is the native DOM document, even with the localized document proxy.
+  // Native fragments must receive native Nodes; a Proxy is coerced to a string.
+  const nativeDocument=node.ownerDocument;
+  const frag=nativeDocument.createDocumentFragment();
   let left=Array.from(text).length,color=1;
   for(const run of runs){
    if(run.kind==="control"){color=run.value;continue;}
    if(!left)break;
    const part=Array.from(run.text).slice(0,left);
    left-=part.length;
-   const span=document.createElement("span");
+   const span=nativeDocument.createElement("span");
    span.dataset.nativeColor=String(color);span.textContent=part.join("");frag.append(span);
   }
   node.replaceChildren(frag);
