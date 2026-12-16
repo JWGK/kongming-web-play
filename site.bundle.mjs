@@ -72550,7 +72550,8 @@ function L(we){if(!we)return;J.width=we.width;J.height=we.height;J.getContext("2
  }w="save",he();return}let Te=je==="hub"?we.facility?{type:"enterFacility",arg:we.facility}:{type:"talk",arg:we.definitionIndex}:je==="readiness-confirm"?{type:"confirm",arg:Se}:{type:"choose",arg:Se};Pe(Te)}async function Ne(we,Se=!1){Bn(y&&s,"Original physical manual interface only");let je=s.previous(we);if(je!==null&&!Se){$=Object.freeze({slot:we,raw:je}),w=we,he();return}Se&&Bn($?.slot===we&&$.raw===je,"Exact unchanged selected overwrite bytes");let Te=await y.prepareWrite({slot:we,expectedPrevious:je,overwriteConfirmed:Se});if(!K())throw y.discard?.(Te),new RangeError("Current original storage lease");let Le=w;w=null;try{Bn(y.commit(Te).saved,"Verified original physical write")}catch(We){throw w=Le,We}if($=null,F&&k)try{k({engine:H.args.engine,state:H.args.state,isCurrent:K})}catch(We){console.warn("Current matching Map46 suspend cleanup unconfirmed after verified manual write",We),B="\u624B\u52D5\u8A18\u9304\u5DF2\u5132\u5B58\uFF0C\u4F46\u672A\u80FD\u78BA\u8A8D\u4E2D\u65B7\u8A18\u9304\u662F\u5426\u5DF2\u6E05\u9664\u3002"}he()}function ye(){let{prep:we,list:Se}=C;Y("\u51FA\u9663\u7DE8\u6210"),x("game-preparation").hidden=!1,x("preparation-count").textContent=`\u9078\u64C7\u6B66\u5C07\uFF1A${Se.length+1} / ${we.slots.length+1}`;let je=x("preparation-units");je.replaceChildren();
 const mkMap46Card=(id,button,required,selected)=>{
  const asset=campaignPreparationPortrait(id);
- return renderDeploymentCard(t,button,{name:b(id),required,selected,portraitUrl:asset?qd("./"+asset):null});
+ // Match the deployed portrait URL resolution used by Hangu and Luoyang.
+ return renderDeploymentCard(t,button,{name:b(id),required,selected,portraitUrl:asset?new URL("./"+asset,t.baseURI).href:null});
 };
 je.append(mkMap46Card(we.requiredDefinition,t.createElement("button"),true,true));
 for(let We of we.eligible){
