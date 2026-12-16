@@ -6,7 +6,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.212-luoyang-two-stock-operations', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.213-scoped-battle-resume', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {

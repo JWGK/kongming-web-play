@@ -57058,6 +57058,20 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
   n(kd, "interrupt");
   let kmHuashanView=null,kmBeforeHuashan=null;
   const kmCurrentHuashan=()=>kmHuashanView?.read()?.state?kmHuashanView:null;
+  function kmPauseScopedBattle(paused){
+    const scope=kmCurrentHuashan();
+    if(!scope)return false;
+    if(paused){
+      if(!scope.read()?.paused){
+        scope.pause(true);
+        // Cancel the active stock wait/dialogue, but don't draw the old battle.
+        kd({redraw:false});
+      }
+    }else scope.pause(false);
+    Te=paused;$?.pause?.(paused);
+    if(!paused&&ut)$?.unlock?.();
+    ir();return true;
+  }
   function kmUiSession(){
     const scope=kmCurrentHuashan();
     if(!scope)return pt;
@@ -59993,7 +60007,7 @@ ${Jn}`
   });
   (Rr("game-pause", () => {
     const map46=kmCurrentHuashan();
-    if(map46){map46.pause(!map46.read()?.paused);ir();return;}
+    if(map46){kmPauseScopedBattle(!map46.read()?.paused);return;}
     cn || (Te = !pt.paused, kd(), pt.pause(Te), $?.pause?.(Te), !Te && ut && $?.unlock?.(), Pe?.setActive(!Te), Te || gr.start());
   }), Rr("game-delete-save", () => Yn("\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u306B\u4FDD\u5B58\u3057\u305F\u6226\u95D8\u30C7\u30FC\u30BF\u3092\u524A\u9664\u3057\u307E\u3059\u3002\u73FE\u5728\u306E\u6226\u95D8\u306F\u7D9A\u3051\u3089\u308C\u307E\u3059\u3002", () => {
     (Vr(pt.deleteSave() ? "\u4E2D\u65AD\u8A18\u9332\u3092\u524A\u9664\u3057\u307E\u3057\u305F\u3002\u8A18\u93321\u301C5\u306F\u5909\u66F4\u3057\u307E\u305B\u3093\u3002" : pt.storageError), ir());
@@ -60319,9 +60333,13 @@ ${Jn}`
       (We && Ad(!1), $t = !!We, We ? (kd(), pt.pause(!0), Pe?.setActive(!1)) : (Te = !1, $?.pause?.(!1), Pe?.setActive(!0)), ir(), Kn());
     },
     resume: n(() => {
+      if(kmPauseScopedBattle(false))return;
       cn || (Te = !1, pt.pause($t), $?.pause?.(!1), Pe?.setActive(!$t), $t || gr.start());
     }, "resume"),
     pause: n(() => {
+      if(kmCurrentHuashan()){
+        Ad(!1);kmPauseScopedBattle(true);return;
+      }
       (Ad(!1), Le?.pause?.(!0, {backgroundBattle: $t ? null : pt.state}), kd(), Te = !0, pt.pause(!0), $?.pause?.(!0), Pe?.setActive(!1));
     }, "pause"),
     destroy: n(() => {
