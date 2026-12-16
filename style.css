@@ -100,7 +100,7 @@ img.entry-image-label{object-fit:contain;image-rendering:pixelated}
 .record-metadata-label{white-space:pre-line;line-height:1.5}
 
 /* Reserve title-only record rows while authoritative metadata arrives. Never clip long labels. */
-.entry-options.title-record-list button:not(.game-preparation button){white-space:pre-line;line-height:1.5;min-block-size:calc(7.5em + 1.2rem + 2px);padding-block:.6rem;overflow-wrap:anywhere}
+.entry-options button[data-title-record-row]{white-space:pre-line;line-height:1.5;min-block-size:calc(7.5em + 1.2rem + 2px);padding-block:.6rem;overflow-wrap:anywhere}
 
 /* Local Free Mode battle view; shares the original Map 1 art and mobile map chrome. */
 #free-xinye-battle{max-width:64rem;margin:0 auto;padding:.65rem;min-width:0;color:#fff4cf}
