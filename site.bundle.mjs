@@ -1,4 +1,4 @@
-const kmNativeNoticeNames=Object.freeze({131:Object.freeze({raw:"\uE00A\u827E",zh:"\u9127\u827E"}),91:Object.freeze({raw:"\u5F35\uE003",zh:"\u5F35\u90C3"}),117:Object.freeze({raw:"\u697D\uE032",zh:"\u6A02\u7D9D"}),138:Object.freeze({raw:"\u937E\u4F1A",zh:"\u937E\u6703"})});
+const kmNativeNoticeNames=Object.freeze({131:Object.freeze({raw:"\uE00A\u827E",zh:"\u9127\u827E"}),91:Object.freeze({raw:"\u5F35\uE003",zh:"\u5F35\u90C3"}),117:Object.freeze({raw:"\u697D\uE032",zh:"\u6A02\u7D9D"}),138:Object.freeze({raw:"\u937E\u4F1A",zh:"\u937E\u6703"}),101:Object.freeze({raw:"\u83EF\uE015",zh:"\u83EF\u6B46"}),103:Object.freeze({raw:"\u9673\u7FA3",zh:"\u9673\u7FA4"})});
 // Stock tactical grid for campaign sessions and typed late-scenario leases.
 function kmMountTacticalGrid({document,board,columns,rows,cells=new Map(),pressed=new WeakSet(),current=()=>true,cellAction,element}){
  let active=true;
@@ -58858,7 +58858,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       ($e = Kd, me("game-scene").classList.toggle("narration-panel", tn), me("game-scene").classList.toggle("level-up-popup", rn), me("game-scene").classList.toggle("result-popup", !!kt), me("game-scene").setAttribute("data-result-kind", kt?.kind ?? ""), me("scene-heading").hidden = !Jn, kt && (me("scene-heading").textContent = kt.heading), me("scene-next").textContent = Jn ? "\u78BA\u8A8D" : "\u4E0B\u4E00\u6B65", Jn ? (me("game-scene").setAttribute("role", "dialog"), me("game-scene").setAttribute("aria-modal", "true"), me("game-scene").setAttribute("aria-labelledby", "scene-heading")) : (me("game-scene").removeAttribute("role"), me("game-scene").removeAttribute("aria-modal"), me("game-scene").removeAttribute("aria-labelledby")), me("game-scene").hidden = !1, me("scene-next").disabled = !1);
       function ho() {
         let zo = We.messages[er];
-        (dr = 0, kr = !1, me("scene-speaker").textContent = zo.speakerDefinition === null ? "" : (scopedBattle||kt)&&zo.speakerName?zo.speakerName:Ja(zo.speakerDefinition)?.nameJa ?? "\u672A\u89E3\u8AAD", Mc(me("scene-portrait"), zo.speakerDefinition,portraitPack), me("scene-counter").textContent = We.messages.length > 1 ? `${er + 1} / ${We.messages.length}` : "", me("scene-text").textContent = "", o4(me("scene-announcement"), zo.textJa), Jn ? (kr = !0, dr = zo.textJa.length, o4(me("scene-text"), zo.textJa), me("scene-next").focus()) : ai());
+        (dr = 0, kr = !1, me("scene-speaker").textContent = zo.speakerDefinition === null ? "" : (scopedBattle||Jn)&&zo.speakerName?zo.speakerName:Ja(zo.speakerDefinition)?.nameJa ?? "\u672A\u89E3\u8AAD", Mc(me("scene-portrait"), zo.speakerDefinition,portraitPack), me("scene-counter").textContent = We.messages.length > 1 ? `${er + 1} / ${We.messages.length}` : "", me("scene-text").textContent = "", o4(me("scene-announcement"), zo.textJa), Jn ? (kr = !0, dr = zo.textJa.length, o4(me("scene-text"), zo.textJa), me("scene-next").focus()) : ai());
       }
       n(ho, "pageStart");
       function ai() {
@@ -58976,12 +58976,13 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     const native=kmNativeNoticeNames[definition];
     if(native?.raw===raw&&native?.zh)return native.zh;
     const chosen=preferred??raw??"未解讀";
-    return /[\uE000-\uF8FF]/u.test(chosen)?(r(chosen)||chosen):chosen;
+    return r(chosen)||chosen;
   }
   async function mu(We, Ze, ctx=null) {
     if(!Ze.isCurrent())return false;
     const state=ctx?.state??pt.state, settings=ctx?.settings??pt.battleSettings, renderer=ctx?.renderer??Pe;
-    const name=ctx?.name??fr, show=ctx?.show??o0, sound=ctx?.cue??(id=>$?.playCue?.(id));
+    const rosterName=ctx?.name??fr, show=ctx?.show??o0, sound=ctx?.cue??(id=>$?.playCue?.(id));
+    const name=unit=>kmNoticeUnitName(unit,unit?.definitionIndex,rosterName(unit));
     const plans=ctx?.playback.gs??gs, sounded=ctx?.playback.Ao??Ao, partial=ctx?.playback.hl??hl;
     if (!plans.has(We.id)) for (let tn of (ctx?.planner??qe)(state.pendingEffects).steps) plans.set(tn.effectId, tn);
     let At = plans.get(We.id);
@@ -59004,6 +59005,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       return (me("scene-heading").textContent = bn ? "\u5347\u7D1A\uFF01" : "\u7B49\u7D1A\u901A\u77E5", show({
         messages: [{
           speakerDefinition: (We.definitionIndex ?? tn?.definitionIndex) ?? null,
+          speakerName: name(tn),
           textJa: `${r(name(tn))}${bn ? "\u5347\u7D1A\uFF01" : ""}
 ${Jn}`
         }]
@@ -59018,21 +59020,20 @@ ${Jn}`
       unitName: n((tn, bn) => {
         const row=state.units[tn];
         const unit=bn===void 0||row?.definitionIndex===bn?row:null;
-        return kmNoticeUnitName(unit,bn??unit?.definitionIndex,unit||bn===void 0?name(unit):null);
+        return unit||bn===void 0?name(unit):kmNoticeUnitName(null,bn,null);
       }, "unitName"),
       unitDefinition: n((tn, bn) => bn !== void 0 ? bn : state.units[tn]?.definitionIndex ?? null, "unitDefinition")
     });
-    if (rn) return show({
-      messages: [{
-        speakerDefinition: rn.definition,
-        speakerName: rn.definition===null?null:kmNoticeUnitName(
-          state.units.find(unit=>unit?.definitionIndex===rn.definition),
-          rn.definition,null),
-        textJa: rn.text
-      }]
-    }, We, Ze, {
-      notice: rn
-    });
+    if (rn) {
+      const unit=rn.definition===null?null:state.units.find(unit=>unit?.definitionIndex===rn.definition);
+      return show({
+        messages: [{
+          speakerDefinition: rn.definition,
+          speakerName: rn.definition===null?null:unit?name(unit):kmNoticeUnitName(null,rn.definition,null),
+          textJa: rn.text
+        }]
+      }, We, Ze, {notice: rn});
+    }
     if (We.type === "dialogue" || We.type === "narration" || We.type === "message_panel" || We.type === "strategyLearned" || We.type === "duel_started" || We.type === "duel_resolved") {
       let tn = (We.textKey ?? We.reference) ?? We.value_u16, bn = vi.get(tn);
       if (!bn && yi.has(tn)) {
