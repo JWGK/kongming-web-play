@@ -42744,7 +42744,7 @@ function __kmPlainStockManualDisplayR22(raw){
       } catch {}
       xt ? hr = ["saveSlots", "loadSlots"].includes(Kt.stage) : Bt = null;
     }
-    (j("entry-options").classList.toggle("title-record-list", Kt.standaloneTitle === !0 && Kt.titleRecordList === !0), ue && g?.(Kt));
+    ue && g?.(Kt);
     let Dr = m?.(Kt) ?? p, Mr = Dr && Kt.canInspectInventory !== !1 && ["buyItems", "owners", "sellItems", "transactionConfirm", "inventoryView", "itemActions", "equipmentSlots", "equipmentChoices", "exchangeItems", "equipmentOwners", "useConfirm"].includes(Kt.stage) ? j9e(A) : null, W = Kt.classChangeResult, le = W ? ure(W.effect, {
       translate: r,
       unitName: n(() => r(W.unitNameJa), "unitName"),
@@ -42965,6 +42965,8 @@ function __kmPlainStockManualDisplayR22(raw){
           const slot=xt.slot??(/^slot:[1-5]$/.test(xt.id)?Number(xt.id.slice(-1)):null);
           showSlotCycle(qt,slot);
         }
+        // Size only the actual title record buttons, not their shared container.
+        if (Kt.standaloneTitle === true && Kt.titleRecordList === true && Number.isInteger(xt.slot) && xt.slot >= 1 && xt.slot <= 5) qt.dataset.titleRecordRow = "";
         let zn = {
           signature: ea
         };
