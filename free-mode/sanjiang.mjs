@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createSanjiangFreeScenarioInventory} from './sanjiang-scenario.mjs';
-import {createFreeSanjiangTacticalCandidate} from '../engine/battle-state.mjs';
+import {createFreeSanjiangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './sanjiang-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createSanjiangResultClaim} from './result-receipts.mjs';

@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYizhouFreeScenarioInventory} from './yizhou-scenario.mjs';
-import {createFreeYizhouTacticalCandidate} from '../engine/battle-state.mjs';
+import {createFreeYizhouTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './yizhou-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createYizhouResultClaim} from './result-receipts.mjs';

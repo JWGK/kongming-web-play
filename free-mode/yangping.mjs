@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYangpingFreeScenarioInventory} from './yangping-scenario.mjs';
-import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs';
+import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './yangping-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createYangpingResultClaim} from './result-receipts.mjs';

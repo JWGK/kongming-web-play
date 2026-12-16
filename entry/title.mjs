@@ -19,7 +19,7 @@ function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', alig
   parent.append(el);
 }
 
-export async function mountTitle({data, launch, loadRecords, sound, freeInspect = null, openFreeMode = false}) {
+export async function mountTitle({data, launch, loadRecords, sound, freeInspect = null, mountFreeBattle, openFreeMode = false}) {
   const byId = id => document.getElementById(id);
   const begin = byId('entry-begin'), next = byId('entry-next'), back = byId('entry-back'), skip = byId('entry-skip');
   const options = byId('entry-options'), image = byId('entry-image'), overlay = byId('entry-image-overlay');
@@ -458,22 +458,25 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       for (const el of panel.querySelectorAll('button')) el.disabled = true;
       result.textContent = '正在載入'+stageLabel+'…';
       sound?.unlock();
-      let view = null;
+      let view = null, pendingPlay = null;
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-        const [{createXinyeBattleView}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.168-named-field'), preparation.openTactical(ids, seed)
+        const [{prepareFreeFieldArt}, play] = await Promise.all([
+          import('../free-mode/xinye-view.mjs?v=0.73.219-shared-stock-field'), preparation.openTactical(ids, seed).then(value=>{pendingPlay=value;return value;})
         ]);
-        if (!active()) { if (panel.isConnected) refreshVisible(); return; }
-        view = createXinyeBattleView({play,leave:closeFreeBattle,music:id=>sound?.selectFreeBgm(id)});
-        byId('entry-shell').after(view.root);
+        if (!active()) { play.result.revoke(); if (panel.isConnected) refreshVisible(); return; }
+        const art=await prepareFreeFieldArt(play);
+        if (!active()) { play.result.revoke(); if (panel.isConnected) refreshVisible(); return; }
+        view=await mountFreeBattle({art,play,leave:closeFreeBattle,current:active,audio:sound});
+        if(!view||!active()){if(view)view.destroy();else play.result.revoke();if(panel.isConnected)refreshVisible();return;}
         byId('entry-shell').hidden = true;
         document.body.classList.add('free-xinye-active');
         freeBattle = view;
         view.start();
       } catch (failure) {
         if (freeBattle === view && view) closeFreeBattle();
-        else view?.destroy();
+        else if(view)view.destroy();
+        else pendingPlay?.result.revoke();
         if (active()) {
           deployBattle.disabled = false;
           update(); result.textContent = '未能開啟'+stageLabel+'，原存檔未有改動。';

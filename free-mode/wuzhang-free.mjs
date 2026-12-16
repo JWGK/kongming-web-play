@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createWuzhangFreeScenarioInventory} from './wuzhang-free-scenario.mjs';
-import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.145-free-wuzhang';
+import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './wuzhang-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createWuzhangResultClaim} from './result-receipts.mjs?v=0.73.145-free-wuzhang';

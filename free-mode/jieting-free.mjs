@@ -1,6 +1,6 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createJietingFreeScenarioInventory} from './jieting-free-scenario.mjs';
-import {createFreeJietingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.137-free-jieting';
+import {createFreeJietingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
 import original from './jieting-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createJietingResultClaim} from './result-receipts.mjs?v=0.73.137-free-jieting';
