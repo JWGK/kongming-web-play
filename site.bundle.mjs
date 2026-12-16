@@ -56726,7 +56726,7 @@ function kmStockCanvasBorrowed(canvas){
  kmHuashanCanvasOwner.delete(canvas);
  return false;
 }
-function agt({canvas:e,pack:t,now:r=n(()=>performance.now(),"now"),requestFrame:a=requestAnimationFrame,cancelFrame:o=cancelAnimationFrame,createCanvas:i=n(()=>document.createElement("canvas"),"createCanvas"),movementTimeline:s=AS,drawUnit:c=rgt}){let d=e.getContext("2d");if(!d)throw new Error("Canvas 2D is unavailable");let l=Wa(t.manifest),{width:f,height:p}=l;(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p));let m=0,y=null,h=null,g=null,u=null,b=!0,_=null,v=null,w=r(),z=null,N=null,J=null,M=null;function U(E=r()){if(kmStockCanvasBorrowed(d.canvas))return;if(d.clearRect(0,0,f,p),!u?.boardVisible)return;if(m){if(!h){h=i(),h.width=f,h.height=p;let P=h.getContext("2d",{willReadFrequently:!0});P.drawImage(t.images.get(t.manifest.map.path),0,0),y=P.getImageData(0,0,f,p).data}if(g!==m){let P=h.getContext("2d"),S=P.createImageData(f,p);S.data.set(egt(y,m)),P.putImageData(S,0,0),g=m}d.drawImage(h,0,0)}else Zpt(d,t);let R=Math.floor(Math.max(0,E-w)*(16777216/280896)/1e3);J&&J(d,u,M===null?0:Math.max(0,R-M));for(let P of u.units.filter(S=>S.state15===2&&S.position).sort((S,K)=>S.position.y-K.position.y||S.slotIndex-K.slotIndex)){let S=P.position.x,K=P.position.y,V=ngt[P.facing18],I="idle",O=0;if(v?.slotIndex===P.slotIndex&&v.renderSteps===!1)S=v.path[0].x,K=v.path[0].y,I="still";else if(v?.slotIndex===P.slotIndex){let F=Math.min(1,Math.max(0,(E-v.start)/v.duration))*(v.path.length-1),L=Math.min(v.path.length-2,Math.floor(F)),de=v.path[L],G=v.path[L+1],Y=F-L;S=de.x+(G.x-de.x)*Y,K=de.y+(G.y-de.y)*Y,V=ngt[v.directions[L]],I="moving",O=Math.min(v.stepTimeline.frames.length-1,Math.floor(Y*v.stepTimeline.frames.length))}c(d,t,P,S,K,{direction:V,phase:I,gameTick:R,movementIteration:O,constructorProfileId:u.constructorProfileId,battleStageId:u.battleStageId})}N&&N(d,u,R)}n(U,"draw");function B(E){_=null,b&&(U(E),_=a(B))}return n(B,"loop"),Object.freeze({captureContext(){let E={pack:t,layout:l,width:f,height:p,state:u,motion:v,baseAmount:m,basePixels:y,paletteCanvas:h,cachedAmount:g,started:w,pausedAt:z,fireStarted:M,rain:N,terrainOverlay:J,movementTimeline:s,drawUnit:c},R=!1;return({redraw:P=!0}={})=>{if(R)throw new RangeError("Renderer context already restored");R=!0,{pack:t,layout:l,width:f,height:p,state:u,motion:v,baseAmount:m,basePixels:y,paletteCanvas:h,cachedAmount:g,started:w,pausedAt:z,fireStarted:M,rain:N,terrainOverlay:J,movementTimeline:s,drawUnit:c}=E,(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p)),P&&U()}},setPack(E,{board:R,overlay:P=null,terrainOverlay:S=null,movementTimeline:K=AS,drawUnit:V=rgt}={}){let I=Wa(E.manifest);if(!R)throw new TypeError("Validated tactical board required for media switch");if(Va(R,I),typeof P!="function"&&P!==null||typeof S!="function"&&S!==null)throw new TypeError("Invalid media overlay");if(typeof K!="function"||typeof V!="function")throw new TypeError("Movement and unit presentation adapters required");t=E,s=K,c=V,l=I,{width:f,height:p}=l,(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p)),u=null,v=null,m=0,y=null,h=null,g=null,w=r(),z=b?null:r(),M=null,N=P,J=S,U()},setMapVariant(E,{board:R}={}){let P=Wa(E?.manifest);if(!R)throw new TypeError("Validated tactical board required for map variant");if(Va(R,P),Object.keys(l).some(K=>P[K]!==l[K]))throw new RangeError("Map variant must retain current board layout");if(!E.images?.has(E.manifest.map.path))throw new TypeError("Loaded map variant image required");let S={pack:t,basePixels:y,paletteCanvas:h,cachedAmount:g};t=E,y=null,h=null,g=null;try{U()}catch(K){({pack:t,basePixels:y,paletteCanvas:h,cachedAmount:g}=S);try{U()}catch{}throw K}},update(E){E?.board&&Va(E.board,l),E&&(!u||E.initialSeed!==u.initialSeed||E.revision<u.revision)&&(w=r(),z=b?null:w,M=E.terrainEffects?.some(R=>R.kind===0)?0:null),E?.terrainEffects?.some(R=>R.kind===0)&&!u?.terrainEffects?.some(R=>R.kind===0)&&(M=Math.floor(Math.max(0,r()-w)*(16777216/280896)/1e3)),E&&!E.pendingEffects?.some(R=>R.type==="red_palette_filter")&&(m=E.presentationRedFilter?31:0),u=E,U(),b&&_===null&&(_=a(B))},setActive(E){!E&&b&&(z=r()),E&&!b&&z!==null&&(w+=r()-z,z=null),b=!!E,!b&&_!==null?(o(_),_=null):b&&_===null&&(_=a(B))},setBasePaletteAmount(E){if(!Number.isInteger(E)||E<0||E>31)throw new RangeError("Original base palette amount");m=E,U()},setOverlay(E){N=E},setTerrainOverlay(E){J=E},setMotion(E,{redraw:R=!0}={}){v=E?{...E,stepTimeline:s({classIndex:u.units[E.slotIndex].classIndex,speedIndex:E.speedIndex??1,visible:!1})}:null,R&&U()},drawViewportTo(E,{cameraX:R=0,cameraY:P=0}={}){if(!u?.boardVisible||!Number.isFinite(R)||!Number.isFinite(P))throw new TypeError("Bound visible battle viewport required");let S=E?.getContext?.("2d");if(!S)throw new TypeError("Story field canvas unavailable");U(z??r()),E.width=240,E.height=160,S.imageSmoothingEnabled=!1,S.clearRect(0,0,240,160);let K=d.canvas;if(!K||K.getContext?.("2d")!==d)throw new TypeError("Native renderer canvas unavailable");S.drawImage(K,Math.max(0,Math.min(f-240,R)),Math.max(0,Math.min(p-160,P)),Math.min(240,f),Math.min(160,p),0,0,Math.min(240,f),Math.min(160,p))},draw:U,destroy(){b=!1,_!==null&&o(_),_=null}})}var ngt,rgt,ogt=Me(()=>{zg();A6e();WU();j6e();ngt=["up","right","down","left"],rgt=n((e,t,r,a,o,i)=>Ypt(e,t,r.definitionIndex,a,o,{...i,classIndex:r.classIndex,slotIndex:r.slotIndex}),"defaultDrawUnit");n(agt,"createBattleRenderer")});function igt(e){if(!Vkt.has(e))throw new RangeError("Unreviewed first-battle class")}function Gkt(e){return igt(e),[6,15].includes(e)?12:e===9?11:10}function Qkt(e){return igt(e),[3,15].includes(e)?17:36}function sgt(e,t){if(e?.schemaVersion!==1||!P6e.includes(t))throw new RangeError("Unreviewed source sound cue");let r=e.cues?.[String(t)];if(!r||r.logicalId!==t||r.path!==`sfx-${t}.wav`||r.sourceSampleDecoded!==!0||r.originalMixedRecording!==!1||r.sampleRate!==5256||r.channels!==1||r.loop!==!1||r.playbackRate!==1||r.originalMixCalibrated!==!1)throw new TypeError("Reviewed source-PCM manifest required");return Object.freeze({cueId:t,path:r.path,mode:"original-source-sample",sampleRate:5256,playbackRate:1,loop:!1,sourceAmplitudeGain:1,originalMixCalibrated:!1,addedEnvelope:!1,addedReverb:!1})}var P6e,Vkt,B6e=Me(()=>{P6e=Object.freeze([0,1,3,5,6,7,8,10,11,12,16,17,23,25,26,27,28,36,37,38,41,49]),Vkt=new Set([0,3,6,9,15,18,21,27,29]);n(igt,"requireClass");n(Gkt,"firstBattleMovementCueId");n(Qkt,"firstBattleMapImpactCueId");n(sgt,"sourceSamplePlayback")});function cgt(e,t){if(![4,18,19,22,29,30,35,40,43,45].includes(t))return sgt(e,t);let r=e?.cues?.[String(t)];if(e?.schemaVersion!==1||!r||r.logicalId!==t||r.path!==`sfx-${t}.wav`||r.sourceSampleDecoded!==!0||r.originalMixedRecording!==!1||r.sampleRate!==5256||r.channels!==1||r.loop!==!1||r.playbackRate!==1||r.originalMixCalibrated!==!1)throw new TypeError("Reviewed source-PCM manifest required");return Object.freeze({cueId:t,path:r.path,mode:"original-source-sample",sampleRate:5256,playbackRate:1,loop:!1,sourceAmplitudeGain:1,originalMixCalibrated:!1,addedEnvelope:!1,addedReverb:!1})}var Dir,dgt=Me(()=>{B6e();B6e();Dir=Object.freeze([...P6e,4,18,19,22,29,30,35,40,43,45].sort((e,t)=>e-t));n(cgt,"sourceSamplePlayback")});function lgt({manifest:e,baseUrl:t,sfxManifest:r,sfxBaseUrl:a,sourceCueExtension:o=null,titleTrack=null,fetcher:i=fetch,contextFactory:s=n(()=>new(globalThis.AudioContext??globalThis.webkitAudioContext),"contextFactory"),onError:c=n(()=>{},"onError")}){if(e?.schemaVersion!==1||!e.tracks)throw new TypeError("Reviewed music manifest required");if(!Object.hasOwn(e.tracks,3))e={...e,tracks:{...e.tracks,3:{"logicalId":3,"path":"bgm-3.flac","loopStartSeconds":42.7437744140625,"loopEndSeconds":118.87286376953125,"hasVerifiedIntro":true,"loopOnly":false}}};for(let[ae,xe]of Object.entries(e.tracks))if(![0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(Number(ae))||xe.logicalId!==Number(ae)||!/^bgm-[a-z0-9-]+\.(?:wav|flac)$/.test(xe.path)||!Number.isFinite(xe.loopStartSeconds)||!Number.isFinite(xe.loopEndSeconds)||xe.loopStartSeconds<0||xe.loopEndSeconds<=xe.loopStartSeconds)throw new TypeError("Invalid music track");if(o!==null&&(!Object.isFrozen(o)||o.id!==2||o.asset!=="./assets/nanan-tianshui-story/sfx/sfx-2.wav"||o.bytes!==6498||o.sha256!=="7b4b2510f30591b094b8ab2ac023ebfdf917a76e9991b928292c54d2de5fc1df"||!Object.isFrozen(o.spec)||o.spec.playbackRate!==1))throw new TypeError("Exact source cue extension required");let d=n(ae=>ae===2&&o?o.spec:cgt(r,ae),"cueSpec"),l=!1,f=null,p=!1,m=!1,y=255,h=null,g=null,u=null,b=0,_=!1,v=0,w=0,z=0,N=new Map,J=new Map,M=new Set,U=0;function B(){U++;for(let ae of M)try{ae.stop(),ae.disconnect(),ae.buffer=null}catch{}M.clear()}n(B,"stopSounds");async function E(ae){let xe=d(ae);if(N.has(ae)){let fe=N.get(ae);return N.delete(ae),N.set(ae,fe),fe}if(J.has(ae))return J.get(ae);let ye=(async()=>{let fe=await i(ae===2&&o?o.asset:`${a}${xe.path}`);if(!fe.ok)throw new Error(`SFX HTTP ${fe.status}`);let re=await fe.arrayBuffer();if(ae===2&&o){let Pe=[...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256",re))].map(j=>j.toString(16).padStart(2,"0")).join("");if(re.byteLength!==o.bytes||Pe!==o.sha256)throw new TypeError("Source cue integrity failure")}if(!p||_||!m)return null;let ce=await f.decodeAudioData(re);for(N.set(ae,ce);N.size>8;)N.delete(N.keys().next().value);return ce})();J.set(ae,ye);try{return await ye}finally{J.delete(ae)}}n(E,"soundBuffer");async function R(ae){if(!p||!m||_||!r)return!1;let xe=U;try{let ye=d(ae),fe=await E(ae);if(!fe||xe!==U||!p||_)return!1;let re=f.createBufferSource();return re.buffer=fe,re.loop=!1,re.playbackRate.value=ye.playbackRate,re.connect(f.destination),re.onended=()=>{M.delete(re);try{re.disconnect(),re.buffer=null}catch{}},M.add(re),re.start(),!0}catch(ye){return xe===U&&c(ye),!1}}n(R,"playCue");let P=null,S=null,K=new Map,V=new Map,I=null,O=null,Q=!1;
+function agt({canvas:e,pack:t,now:r=n(()=>performance.now(),"now"),requestFrame:a=requestAnimationFrame,cancelFrame:o=cancelAnimationFrame,createCanvas:i=n(()=>document.createElement("canvas"),"createCanvas"),movementTimeline:s=AS,drawUnit:c=rgt,holdPendingMotion:kmHoldPending=false}){let d=e.getContext("2d");if(!d)throw new Error("Canvas 2D is unavailable");let l=Wa(t.manifest),{width:f,height:p}=l;(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p));let m=0,y=null,h=null,g=null,u=null,b=!0,_=null,v=null,w=r(),z=null,N=null,J=null,M=null;function U(E=r()){if(kmStockCanvasBorrowed(d.canvas))return;if(d.clearRect(0,0,f,p),!u?.boardVisible)return;if(m){if(!h){h=i(),h.width=f,h.height=p;let P=h.getContext("2d",{willReadFrequently:!0});P.drawImage(t.images.get(t.manifest.map.path),0,0),y=P.getImageData(0,0,f,p).data}if(g!==m){let P=h.getContext("2d"),S=P.createImageData(f,p);S.data.set(egt(y,m)),P.putImageData(S,0,0),g=m}d.drawImage(h,0,0)}else Zpt(d,t);let R=Math.floor(Math.max(0,E-w)*(16777216/280896)/1e3);J&&J(d,u,M===null?0:Math.max(0,R-M));for(let P of u.units.filter(S=>S.state15===2&&S.position).sort((S,K)=>S.position.y-K.position.y||S.slotIndex-K.slotIndex)){let S=P.position.x,K=P.position.y,V=ngt[P.facing18],I="idle",O=0;const lead=kmHoldPending?u.pendingEffects?.[0]:null;if(!v&&lead?.type==="unit_movement"&&lead.slotIndex===P.slotIndex&&lead.path?.length>1){S=lead.path[0].x;K=lead.path[0].y;I="still"}if(v?.slotIndex===P.slotIndex&&v.renderSteps===!1)S=v.path[0].x,K=v.path[0].y,I="still";else if(v?.slotIndex===P.slotIndex){let F=Math.min(1,Math.max(0,(E-v.start)/v.duration))*(v.path.length-1),L=Math.min(v.path.length-2,Math.floor(F)),de=v.path[L],G=v.path[L+1],Y=F-L;S=de.x+(G.x-de.x)*Y,K=de.y+(G.y-de.y)*Y,V=ngt[v.directions[L]],I="moving",O=Math.min(v.stepTimeline.frames.length-1,Math.floor(Y*v.stepTimeline.frames.length))}c(d,t,P,S,K,{direction:V,phase:I,gameTick:R,movementIteration:O,constructorProfileId:u.constructorProfileId,battleStageId:u.battleStageId})}N&&N(d,u,R)}n(U,"draw");function B(E){_=null,b&&(U(E),_=a(B))}return n(B,"loop"),Object.freeze({captureContext(){let E={pack:t,layout:l,width:f,height:p,state:u,motion:v,baseAmount:m,basePixels:y,paletteCanvas:h,cachedAmount:g,started:w,pausedAt:z,fireStarted:M,rain:N,terrainOverlay:J,movementTimeline:s,drawUnit:c},R=!1;return({redraw:P=!0}={})=>{if(R)throw new RangeError("Renderer context already restored");R=!0,{pack:t,layout:l,width:f,height:p,state:u,motion:v,baseAmount:m,basePixels:y,paletteCanvas:h,cachedAmount:g,started:w,pausedAt:z,fireStarted:M,rain:N,terrainOverlay:J,movementTimeline:s,drawUnit:c}=E,(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p)),P&&U()}},setPack(E,{board:R,overlay:P=null,terrainOverlay:S=null,movementTimeline:K=AS,drawUnit:V=rgt}={}){let I=Wa(E.manifest);if(!R)throw new TypeError("Validated tactical board required for media switch");if(Va(R,I),typeof P!="function"&&P!==null||typeof S!="function"&&S!==null)throw new TypeError("Invalid media overlay");if(typeof K!="function"||typeof V!="function")throw new TypeError("Movement and unit presentation adapters required");t=E,s=K,c=V,l=I,{width:f,height:p}=l,(kmStockCanvasBorrowed(d.canvas)||(e.width=f,e.height=p)),u=null,v=null,m=0,y=null,h=null,g=null,w=r(),z=b?null:r(),M=null,N=P,J=S,U()},setMapVariant(E,{board:R}={}){let P=Wa(E?.manifest);if(!R)throw new TypeError("Validated tactical board required for map variant");if(Va(R,P),Object.keys(l).some(K=>P[K]!==l[K]))throw new RangeError("Map variant must retain current board layout");if(!E.images?.has(E.manifest.map.path))throw new TypeError("Loaded map variant image required");let S={pack:t,basePixels:y,paletteCanvas:h,cachedAmount:g};t=E,y=null,h=null,g=null;try{U()}catch(K){({pack:t,basePixels:y,paletteCanvas:h,cachedAmount:g}=S);try{U()}catch{}throw K}},update(E){E?.board&&Va(E.board,l),E&&(!u||E.initialSeed!==u.initialSeed||E.revision<u.revision)&&(w=r(),z=b?null:w,M=E.terrainEffects?.some(R=>R.kind===0)?0:null),E?.terrainEffects?.some(R=>R.kind===0)&&!u?.terrainEffects?.some(R=>R.kind===0)&&(M=Math.floor(Math.max(0,r()-w)*(16777216/280896)/1e3)),E&&!E.pendingEffects?.some(R=>R.type==="red_palette_filter")&&(m=E.presentationRedFilter?31:0),u=E,U(),b&&_===null&&(_=a(B))},setActive(E){!E&&b&&(z=r()),E&&!b&&z!==null&&(w+=r()-z,z=null),b=!!E,!b&&_!==null?(o(_),_=null):b&&_===null&&(_=a(B))},setBasePaletteAmount(E){if(!Number.isInteger(E)||E<0||E>31)throw new RangeError("Original base palette amount");m=E,U()},setOverlay(E){N=E},setTerrainOverlay(E){J=E},setMotion(E,{redraw:R=!0}={}){v=E?{...E,stepTimeline:s({classIndex:u.units[E.slotIndex].classIndex,speedIndex:E.speedIndex??1,visible:!1})}:null,R&&U()},drawViewportTo(E,{cameraX:R=0,cameraY:P=0}={}){if(!u?.boardVisible||!Number.isFinite(R)||!Number.isFinite(P))throw new TypeError("Bound visible battle viewport required");let S=E?.getContext?.("2d");if(!S)throw new TypeError("Story field canvas unavailable");U(z??r()),E.width=240,E.height=160,S.imageSmoothingEnabled=!1,S.clearRect(0,0,240,160);let K=d.canvas;if(!K||K.getContext?.("2d")!==d)throw new TypeError("Native renderer canvas unavailable");S.drawImage(K,Math.max(0,Math.min(f-240,R)),Math.max(0,Math.min(p-160,P)),Math.min(240,f),Math.min(160,p),0,0,Math.min(240,f),Math.min(160,p))},draw:U,destroy(){b=!1,_!==null&&o(_),_=null}})}var ngt,rgt,ogt=Me(()=>{zg();A6e();WU();j6e();ngt=["up","right","down","left"],rgt=n((e,t,r,a,o,i)=>Ypt(e,t,r.definitionIndex,a,o,{...i,classIndex:r.classIndex,slotIndex:r.slotIndex}),"defaultDrawUnit");n(agt,"createBattleRenderer")});function igt(e){if(!Vkt.has(e))throw new RangeError("Unreviewed first-battle class")}function Gkt(e){return igt(e),[6,15].includes(e)?12:e===9?11:10}function Qkt(e){return igt(e),[3,15].includes(e)?17:36}function sgt(e,t){if(e?.schemaVersion!==1||!P6e.includes(t))throw new RangeError("Unreviewed source sound cue");let r=e.cues?.[String(t)];if(!r||r.logicalId!==t||r.path!==`sfx-${t}.wav`||r.sourceSampleDecoded!==!0||r.originalMixedRecording!==!1||r.sampleRate!==5256||r.channels!==1||r.loop!==!1||r.playbackRate!==1||r.originalMixCalibrated!==!1)throw new TypeError("Reviewed source-PCM manifest required");return Object.freeze({cueId:t,path:r.path,mode:"original-source-sample",sampleRate:5256,playbackRate:1,loop:!1,sourceAmplitudeGain:1,originalMixCalibrated:!1,addedEnvelope:!1,addedReverb:!1})}var P6e,Vkt,B6e=Me(()=>{P6e=Object.freeze([0,1,3,5,6,7,8,10,11,12,16,17,23,25,26,27,28,36,37,38,41,49]),Vkt=new Set([0,3,6,9,15,18,21,27,29]);n(igt,"requireClass");n(Gkt,"firstBattleMovementCueId");n(Qkt,"firstBattleMapImpactCueId");n(sgt,"sourceSamplePlayback")});function cgt(e,t){if(![4,18,19,22,29,30,35,40,43,45].includes(t))return sgt(e,t);let r=e?.cues?.[String(t)];if(e?.schemaVersion!==1||!r||r.logicalId!==t||r.path!==`sfx-${t}.wav`||r.sourceSampleDecoded!==!0||r.originalMixedRecording!==!1||r.sampleRate!==5256||r.channels!==1||r.loop!==!1||r.playbackRate!==1||r.originalMixCalibrated!==!1)throw new TypeError("Reviewed source-PCM manifest required");return Object.freeze({cueId:t,path:r.path,mode:"original-source-sample",sampleRate:5256,playbackRate:1,loop:!1,sourceAmplitudeGain:1,originalMixCalibrated:!1,addedEnvelope:!1,addedReverb:!1})}var Dir,dgt=Me(()=>{B6e();B6e();Dir=Object.freeze([...P6e,4,18,19,22,29,30,35,40,43,45].sort((e,t)=>e-t));n(cgt,"sourceSamplePlayback")});function lgt({manifest:e,baseUrl:t,sfxManifest:r,sfxBaseUrl:a,sourceCueExtension:o=null,titleTrack=null,fetcher:i=fetch,contextFactory:s=n(()=>new(globalThis.AudioContext??globalThis.webkitAudioContext),"contextFactory"),onError:c=n(()=>{},"onError")}){if(e?.schemaVersion!==1||!e.tracks)throw new TypeError("Reviewed music manifest required");if(!Object.hasOwn(e.tracks,3))e={...e,tracks:{...e.tracks,3:{"logicalId":3,"path":"bgm-3.flac","loopStartSeconds":42.7437744140625,"loopEndSeconds":118.87286376953125,"hasVerifiedIntro":true,"loopOnly":false}}};for(let[ae,xe]of Object.entries(e.tracks))if(![0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(Number(ae))||xe.logicalId!==Number(ae)||!/^bgm-[a-z0-9-]+\.(?:wav|flac)$/.test(xe.path)||!Number.isFinite(xe.loopStartSeconds)||!Number.isFinite(xe.loopEndSeconds)||xe.loopStartSeconds<0||xe.loopEndSeconds<=xe.loopStartSeconds)throw new TypeError("Invalid music track");if(o!==null&&(!Object.isFrozen(o)||o.id!==2||o.asset!=="./assets/nanan-tianshui-story/sfx/sfx-2.wav"||o.bytes!==6498||o.sha256!=="7b4b2510f30591b094b8ab2ac023ebfdf917a76e9991b928292c54d2de5fc1df"||!Object.isFrozen(o.spec)||o.spec.playbackRate!==1))throw new TypeError("Exact source cue extension required");let d=n(ae=>ae===2&&o?o.spec:cgt(r,ae),"cueSpec"),l=!1,f=null,p=!1,m=!1,y=255,h=null,g=null,u=null,b=0,_=!1,v=0,w=0,z=0,N=new Map,J=new Map,M=new Set,U=0;function B(){U++;for(let ae of M)try{ae.stop(),ae.disconnect(),ae.buffer=null}catch{}M.clear()}n(B,"stopSounds");async function E(ae){let xe=d(ae);if(N.has(ae)){let fe=N.get(ae);return N.delete(ae),N.set(ae,fe),fe}if(J.has(ae))return J.get(ae);let ye=(async()=>{let fe=await i(ae===2&&o?o.asset:`${a}${xe.path}`);if(!fe.ok)throw new Error(`SFX HTTP ${fe.status}`);let re=await fe.arrayBuffer();if(ae===2&&o){let Pe=[...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256",re))].map(j=>j.toString(16).padStart(2,"0")).join("");if(re.byteLength!==o.bytes||Pe!==o.sha256)throw new TypeError("Source cue integrity failure")}if(!p||_||!m)return null;let ce=await f.decodeAudioData(re);for(N.set(ae,ce);N.size>8;)N.delete(N.keys().next().value);return ce})();J.set(ae,ye);try{return await ye}finally{J.delete(ae)}}n(E,"soundBuffer");async function R(ae){if(!p||!m||_||!r)return!1;let xe=U;try{let ye=d(ae),fe=await E(ae);if(!fe||xe!==U||!p||_)return!1;let re=f.createBufferSource();return re.buffer=fe,re.loop=!1,re.playbackRate.value=ye.playbackRate,re.connect(f.destination),re.onended=()=>{M.delete(re);try{re.disconnect(),re.buffer=null}catch{}},M.add(re),re.start(),!0}catch(ye){return xe===U&&c(ye),!1}}n(R,"playCue");let P=null,S=null,K=new Map,V=new Map,I=null,O=null,Q=!1;
 if ((titleTrack?.id === 0 || titleTrack?.id === 7) &&
     typeof globalThis.AudioBuffer === "function" && titleTrack.buffer instanceof globalThis.AudioBuffer && titleTrack.buffer.duration + 0.02 >= e.tracks[titleTrack.id]?.loopEndSeconds) {
   P = titleTrack.id;
@@ -57101,14 +57101,8 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
   n(Bc, "interactionLocked");
   function ra(We, Ze = kmUiSession().state?.revision) {
     const map46=kmCurrentHuashan();
-    if(map46){
-      const before=map46.read();
-      if(Bc()||!before||before.state.revision!==Ze)return;
-      if(We.type!=="preview_destination")na=null;
-      if(!["preview_destination","select_unit","confirm_destination"].includes(We.type)){vt=null;an=null;Qr=false;}
-      if(map46.dispatch(We)){$?.playCue?.(We.type==="cancel"?1:0);ir();}
-      return;
-    }
+    const field=map46?.read()??null;
+    if(map46&&(!field||field.state.revision!==Ze))return;
     if (We.type === "confirm_source_prompt") {
       let At = pt.choices();
       if (nr || !pt.state || pt.paused || cn || $t || st || Nn || Ot || At?.stage !== "source_confirmation" || At.pendingEffect || !At.sourceConfirmation || typeof We.confirmed != "boolean") return;
@@ -57124,10 +57118,14 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     } else if (Bc()) return;
     try {
       (na = null, vt = null, an = null, Ln = !1, Zn = !1, Qr = !1);
-      let At = pt.state;
+      let At = field?.state??pt.state;
+      Sn={type:We.type};
+      if(map46){if(!map46.dispatch(We))return;}
+      else pt.dispatch(We,Ze);
+      let next=map46?.read()?.state??pt.state;
       (Sn = {
         type: We.type
-      }, pt.dispatch(We, Ze), Cc(), ir(), ["retreat", "retry_battle"].includes(We.type) && pt.state !== At && (_g(), Oe && La(null), vn = hC(pt.state, et), ir()), ["strategy", "item", "transfer_item"].includes(We.type) && pt.state.selection !== null && !pt.state.pendingEffects.length && Ms("\u5BFE\u8C61\u3078\u306E\u52B9\u679C\u306F\u3042\u308A\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u884C\u52D5\u3092\u9078\u3073\u76F4\u3057\u3066\u304F\u3060\u3055\u3044\u3002\uFF08\u30D6\u30E9\u30A6\u30B6\u8868\u793A\uFF09"), $?.playCue?.(We.type === "cancel" ? 1 : 0), gr.start());
+      }, Cc(), ir(), ["retreat", "retry_battle"].includes(We.type) && next !== At && (_g(), Oe && La(null), vn = hC(next, et), ir()), ["strategy", "item", "transfer_item"].includes(We.type) && next?.selection != null && !next.pendingEffects.length && Ms("\u5BFE\u8C61\u3078\u306E\u52B9\u679C\u306F\u3042\u308A\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u884C\u52D5\u3092\u9078\u3073\u76F4\u3057\u3066\u304F\u3060\u3055\u3044\u3002\uFF08\u30D6\u30E9\u30A6\u30B6\u8868\u793A\uFF09"), $?.playCue?.(We.type === "cancel" ? 1 : 0), !map46&&gr.start());
     } catch (At) {
       fu(At);
     }
@@ -58859,8 +58857,8 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     });
   }
   n(xp, "delay");
-  function cc(We) {
-    let Ze = n(At => fr(pt.state.units[At]), "bySlot");
+  function cc(We,state=pt.state,name=fr) {
+    let Ze = n(At => name(state.units[At]), "bySlot");
     switch (We.type) {
       case "physicalHit":
         return `${Ze(We.attackerSlot)} \u2192 ${Ze(We.defenderSlot)}\uFF1A${We.missed === !0 ? "\u56DE\u907F" : `\u5175\u6570 \u2212${(We.troopLoss ?? We.loss) ?? 0}`}`;
@@ -58885,7 +58883,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       case "phase_start":
         return `${D6e[We.phase] ?? ""}\u306E\u884C\u52D5`;
       case "battle_result":
-        return pt.state?.rulesVersion === "jieting-engine-1" && pt.state?.campaignContextId === "3:2:12" ? "\u6230\u9B25\u7D50\u675F" : We.outcome === "victory" ? "\u52DD\u5229" : "\u6557\u5317";
+        return state?.rulesVersion === "jieting-engine-1" && state?.campaignContextId === "3:2:12" ? "\u6230\u9B25\u7D50\u675F" : We.outcome === "victory" ? "\u52DD\u5229" : "\u6557\u5317";
       case "battle_restarted":
         return "\u5DF2\u6309\u539F\u4F5C\u7684\u91CD\u6230\u8CC7\u6599\u91CD\u65B0\u958B\u59CB\u76EE\u524D\u6230\u9B25\u3002";
       case "poison_damage":
@@ -58897,7 +58895,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
     }
   }
   n(cc, "effectText");
-  function _p(We, Ze) {
+  function _p(We, Ze, ctx) {
     let At;
     if (We.applied === !1) At = vi.get("action_unavailable"); else if (Je(We.definitionId) !== null) {
       let rn = yi.get("seed_stat_result");
@@ -58906,7 +58904,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
         messages: [{
           speakerDefinition: null,
           textJa: q6e(rn, {
-            unitName: fr(pt.state.units[We.targetSlot]),
+            unitName: (ctx?.name??fr)((ctx?.state??pt.state).units[We.targetSlot]),
             statName: Je(We.definitionId),
             value: We.baseChange.after
           }, r)
@@ -58914,32 +58912,46 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       };
     }
     if (!At) throw new Error("\u539F\u4F5C\u306E\u9053\u5177\u4F7F\u7528\u6587\u7AE0\u304C\u672A\u89E3\u6C7A\u3067\u3059");
-    return o0(At, We, Ze);
+    return (ctx?.show??o0)(At, We, Ze);
   }
   n(_p, "presentItemMessage");
-  async function mu(We, Ze) {
-    if (!gs.has(We.id)) for (let tn of qe(pt.state.pendingEffects).steps) gs.set(tn.effectId, tn);
-    let At = gs.get(We.id);
-    if (!Ao.has(We.id)) {
+  const kmScopedEffectPlayback=new WeakMap();
+  kmStockOrdinaryEffectsByDocument.set(e,(effect,scope,ctx)=>{
+    let playback=kmScopedEffectPlayback.get(ctx.owner);
+    const run=ctx.state.variantId+":"+ctx.state.initialSeed+":"+(ctx.state.retryHistory?.length??0);
+    if(!playback||playback.run!==run||playback.revision>ctx.state.revision){
+      playback={run,revision:ctx.state.revision,gs:new Map(),Ao:new Set(),hl:new Map()};kmScopedEffectPlayback.set(ctx.owner,playback);
+    }
+    playback.revision=ctx.state.revision;
+    return mu(effect,scope,{...ctx,playback});
+  });
+  async function mu(We, Ze, ctx=null) {
+    if(!Ze.isCurrent())return false;
+    const state=ctx?.state??pt.state, settings=ctx?.settings??pt.battleSettings, renderer=ctx?.renderer??Pe;
+    const name=ctx?.name??fr, show=ctx?.show??o0, sound=ctx?.cue??(id=>$?.playCue?.(id));
+    const plans=ctx?.playback.gs??gs, sounded=ctx?.playback.Ao??Ao, partial=ctx?.playback.hl??hl;
+    if (!plans.has(We.id)) for (let tn of (ctx?.planner??qe)(state.pendingEffects).steps) plans.set(tn.effectId, tn);
+    let At = plans.get(We.id);
+    if (!sounded.has(We.id)) {
       let tn = [...At.beforeCallbacks, ...At.atCallbacks];
-      for (let bn = hl.get(We.id) ?? 0; bn < tn.length; bn++) {
+      for (let bn = partial.get(We.id) ?? 0; bn < tn.length; bn++) {
         let Jn = tn[bn];
         if (Jn.afterTicks !== void 0) {
           if (!Number.isInteger(Jn.afterTicks) || Jn.afterTicks < 0 || Jn.afterTicks > 600) throw new TypeError("Invalid reviewed sound wait");
           if (Jn.afterTicks && !await xp(Jn.afterTicks * 1e3 / FU, Ze)) return !1;
         }
         if (!Ze.isCurrent()) return !1;
-        (Jn.kind === "sound" && $?.playCue?.(Jn.id), hl.set(We.id, bn + 1));
+        (Jn.kind === "sound" && sound(Jn.id), partial.set(We.id, bn + 1));
       }
-      (Ao.add(We.id), hl.delete(We.id));
+      (sounded.add(We.id), partial.delete(We.id));
     }
     if (We.type === "battle_map_variant_loaded") return Ze.isCurrent() ? (La(We), Ze.isCurrent()) : !1;
     if (We.type === "levelUp") {
-      let tn = pt.state.units[We.slotIndex], bn = Number.isInteger(We.previousLevel) && We.level > We.previousLevel, Jn = bn ? `\u7B49\u7D1A ${We.previousLevel} \u2192 ${We.level}` : `\u7B49\u7D1A ${We.level}`;
-      return (me("scene-heading").textContent = bn ? "\u5347\u7D1A\uFF01" : "\u7B49\u7D1A\u901A\u77E5", o0({
+      let tn = state.units[We.slotIndex], bn = Number.isInteger(We.previousLevel) && We.level > We.previousLevel, Jn = bn ? `\u7B49\u7D1A ${We.previousLevel} \u2192 ${We.level}` : `\u7B49\u7D1A ${We.level}`;
+      return (me("scene-heading").textContent = bn ? "\u5347\u7D1A\uFF01" : "\u7B49\u7D1A\u901A\u77E5", show({
         messages: [{
           speakerDefinition: (We.definitionIndex ?? tn?.definitionIndex) ?? null,
-          textJa: `${r(fr(tn))}${bn ? "\u5347\u7D1A\uFF01" : ""}
+          textJa: `${r(name(tn))}${bn ? "\u5347\u7D1A\uFF01" : ""}
 ${Jn}`
         }]
       }, We, Ze, {
@@ -58950,10 +58962,10 @@ ${Jn}`
       translate: r,
       itemName: _e,
       className: n(tn => Xn.get(tn), "className"),
-      unitName: n((tn, bn) => bn !== void 0 ? Ja(bn)?.nameJa ?? "\u672A\u89E3\u8AAD" : fr(pt.state.units[tn]), "unitName"),
-      unitDefinition: n((tn, bn) => bn !== void 0 ? bn : pt.state.units[tn]?.definitionIndex ?? null, "unitDefinition")
+      unitName: n((tn, bn) => bn !== void 0 ? Ja(bn)?.nameJa ?? "\u672A\u89E3\u8AAD" : name(state.units[tn]), "unitName"),
+      unitDefinition: n((tn, bn) => bn !== void 0 ? bn : state.units[tn]?.definitionIndex ?? null, "unitDefinition")
     });
-    if (rn) return o0({
+    if (rn) return show({
       messages: [{
         speakerDefinition: rn.definition,
         textJa: rn.text
@@ -58974,7 +58986,7 @@ ${Jn}`
       }
       if (!bn?.messages?.length) throw new Error(`\u672A\u89E3\u6C7A\u306E\u539F\u4F5C\u6587\u7AE0 ${tn}`);
       if (We.type === "narration" && bn.messages.length !== 1) throw new TypeError("Full source narration block required");
-      return o0(bn, We, Ze, {
+      return show(bn, We, Ze, {
         narration: We.type === "narration",
         notice: We.type === "duel_resolved" && ["duel_undecided", "duel_capture"].includes(tn) ? {
           heading: "\u55AE\u6311\u7D50\u679C",
@@ -58987,24 +58999,24 @@ ${Jn}`
       return xp(We.frames * 1e3 / FU, Ze);
     }
     if (We.type === "red_palette_filter") {
-      for (let tn of tgt(We.active)) if ((Pe?.setBasePaletteAmount?.(tn), !await xp(1e3 / (16777216 / 280896), Ze))) return !1;
+      for (let tn of tgt(We.active)) if ((renderer?.setBasePaletteAmount?.(tn), !await xp(1e3 / (16777216 / 280896), Ze))) return !1;
       return Ze.isCurrent();
     }
     if (We.type === "bgm_select") return (await $?.selectBgm?.(We.logicalId), Ze.isCurrent());
-    let kt = cc(We);
-    if ((Ms(kt), kt && (me("map-announcement").textContent = kt), We.type === "itemConsumed" && (Je(We.definitionId) !== null || We.applied === !1))) return _p(We, Ze);
+    let kt = cc(We,state,name);
+    if ((Ms(kt), kt && (me("map-announcement").textContent = kt), We.type === "itemConsumed" && (Je(We.definitionId) !== null || We.applied === !1))) return _p(We, Ze, ctx);
     if (We.type === "unit_movement" && We.path?.length > 1) {
-      let tn = pt.battleSettings, bn = jIe(tn), Jn = De({
-        classIndex: pt.state.units[We.slotIndex].classIndex,
+      let tn = settings, bn = jIe(tn), Jn = (ctx?.timeline??De)({
+        classIndex: state.units[We.slotIndex].classIndex,
         speedIndex: bn.speedIndex
       });
       if (!Number.isInteger(Jn.durationTicks) || Jn.durationTicks < 1 || Jn.frames?.length !== Jn.durationTicks) throw new TypeError("Reviewed movement duration required");
       let Fn = Jn.durationTicks * 1e3 / FU, er = (We.path.length - 1) * Fn;
-      (!(pt.state.phase === "player") && PIe(tn, {
+      (!(state.phase === "player") && PIe(tn, {
         forced: !1
       }) && (vn = {
         ...We.path.at(-1)
-      }, i0()), Pe?.setMotion({
+      }, i0()), renderer?.setMotion({
         ...We,
         start: k(),
         duration: er,
@@ -59014,10 +59026,10 @@ ${Jn}`
       let kr = Jn.frames[0].callbacks.filter(is => is.kind === "sound");
       for (let is = 0; is < We.path.length - 1; is++) {
         let Cr = We.path[is], ho = me("map-scroll"), ai = (ho.scrollLeft ?? ho.lastScroll?.left) ?? 0, Kd = (ho.scrollTop ?? ho.lastScroll?.top) ?? 0;
-        if (Cr.x * on + on > ai && Cr.x * on < ai + ho.clientWidth && Cr.y * on + on > Kd && Cr.y * on < Kd + ho.clientHeight) for (let zo of kr) $?.playCue?.(zo.id);
-        if (!await xp(Fn, Ze)) return (Pe?.setMotion(null), !1);
+        if (Cr.x * on + on > ai && Cr.x * on < ai + ho.clientWidth && Cr.y * on + on > Kd && Cr.y * on < Kd + ho.clientHeight) for (let zo of kr) sound(zo.id);
+        if (!await xp(Fn, Ze)) return (renderer?.setMotion(null), !1);
       }
-      return (Pe?.setMotion(null), Ze.isCurrent());
+      return (renderer?.setMotion(null), Ze.isCurrent());
     }
     return ["battle_result", "phase_start"].includes(We.type) ? xp(240, Ze) : Ze.isCurrent();
   }
@@ -72864,7 +72876,7 @@ function he(fe){
    kmHuaStockRenderer?.destroy();
    kmHuaStockSurface=i().makeScratch(proof.width,proof.height);
    ogt();
-   kmHuaStockRenderer=agt({canvas:kmHuaStockSurface,pack,
+   kmHuaStockRenderer=agt({canvas:kmHuaStockSurface,pack,holdPendingMotion:true,movementTimeline:LTe,
     requestFrame:kmHuaRenderMotionFrame,createCanvas:()=>i().makeScratch(proof.width,proof.height),
     drawUnit:(ctx,asset,unit,x,y,options)=>{
       if(x>=0&&y>=0&&x<38&&y<20)o(ctx,asset,unit,x,y,options);
@@ -72979,8 +72991,18 @@ async function kmHuaPresentAuthoredDialogue(effect,scope){
  try{return await show(kmHuaAuthoredBattleMessages(effect),effect,scope)===true&&scope.isCurrent();}
  finally{if(E===pending)E=null;}
 }
-function kmHuaPresentStock(be,scope){
+async function kmHuaPresentStock(be,scope){
  if(!scope.isCurrent())return false;
+ if(kmStockOrdinaryEffectTypes.has(be.type)){
+  const shared=kmStockOrdinaryEffectsByDocument.get(t);
+  fn(typeof shared==="function","Shared frontline operation presentation");
+  return shared(be,scope,{owner:kmHuaStockView,state:M,settings:T,planner:XTe,timeline:LTe,renderer:kmHuaStockRenderer,name:ye,cue:id=>b?.(id),
+   show:async(entry,effect,live,options)=>{
+    const pending={e:effect,stock:true};E=pending;
+    try{return await kmStockBattleDialogueByDocument.get(t)(entry,effect,live,{...options,portraitPack:y});}
+    finally{if(E===pending)E=null;}
+   }});
+ }
  let Re=Ye=>Number.isInteger(Ye)&&Ye>=0&&Ye<M.units.length,ze=(Ye,Ce,Me,le)=>Re(Ye)&&Re(Ce)&&Number.isInteger(Me)?[ye(M.units[Ye])+" \u2192 "+ye(M.units[Ce])+"\uFF0F"+le+"\uFF1A"+Me]:null,me=null;if(b&&(be.type==="duel_started"||be.type==="duel_resolved")){let Ye=M.scenario.vm?.recordIndex,Ce=te[Ye],Me=be.participants;fn(Ce&&Array.isArray(Me)&&Me.length===2&&Me.every((xe,De)=>Re(xe.slotIndex)&&xe.definitionIndex===Ce[De]&&M.units[xe.slotIndex].definitionIndex===xe.definitionIndex&&M.units[xe.slotIndex].nameJa===xe.nameJa)&&be.presentationMode==="original-animation-off","Exact original Huashan single-combat participants and source record");let le=Me.map(ye);be.type==="duel_started"?(fn(be.textKey==="duel_intro","Exact original single-combat intro"),me=[le[0]+"\u8207"+le[1]+"\u55AE\u6311\u3002"]):(fn(be.textKey==="duel_result"&&be.winnerDefinition===Ce[0]&&be.loserDefinition===Ce[1]&&be.precedingCueId===40&&be.outcomeAuthority==="following_source_script","Exact original single-combat source outcome"),b(40),me=[le[0]+"\u6230\u52DD"+le[1]+"\u3002"])}if(be.type==="itemTransferred"){fn(Re(be.actorSlot)&&Re(be.targetSlot)&&be.actorSlot!==be.targetSlot&&M.units[be.targetSlot].itemSlots[be.targetInventoryIndex]===be.itemSlot,"Exact transferred item receipt");me=[ye(M.units[be.actorSlot])+" 將道具交畀 "+ye(M.units[be.targetSlot])+"。"];}if(be.type==="battle_result"&&be.outcome==="victory"&&be.reason==="scenario_result_opcode"&&M.phase==="result"&&(me=["\u52DD\u5229"]),k&&be.type==="battle_result"&&be.outcome==="defeat"&&["defeat_definition_removed","zhuge_removed_without_handled_event"].includes(be.reason)&&M.phase==="result"&&(me=["\u6230\u9B25\u5931\u6557"]),be.type==="settlement"&&(be.outcome==="victory"||k&&be.outcome==="defeat")&&be.rawTurns===M.rawTurn&&M.terminal===be.outcome&&(me=["\u6230\u9B25\u7D50\u7B97\uFF1A"+be.rawTurns+" \u56DE\u5408"]),be.type==="physicalHit"&&(me=ze(be.attackerSlot,be.defenderSlot,be.troopLoss,"\u5175\u529B\u640D\u5931")),be.type==="strategyHit"&&(me=ze(be.actorSlot,be.targetSlot,be.troopLoss,"\u7B56\u7565\u5175\u529B\u640D\u5931")),k&&be.type==="strategyStatus"&&be.success===!0&&[46,47,48,49].includes(be.strategyIndex)&&Re(be.actorSlot)&&Re(be.targetSlot)){let Ye=be.strategyIndex<=47?"status24":"status25";fn(be.field===Ye&&typeof be.nameJa=="string"&&Number.isInteger(be.before)&&Number.isInteger(be.after)&&be.after===(((be.before&191)-1|64)&255),"Exact original successful strategy stat adjustment"),me=[ye(M.units[be.actorSlot])+"\u5C0D"+ye(M.units[be.targetSlot])+"\u4F7F\u7528"+v(be.nameJa)+"\u3002"+(Ye==="status24"?"\u653B\u64CA\u529B":"\u9632\u79A6\u529B")+"\u63D0\u5347\u3002"]}if(be.type==="troopHealing"&&Number.isInteger(be.beforeTroops)&&Number.isInteger(be.afterTroops)&&(me=ze(be.actorSlot,be.targetSlot,be.afterTroops-be.beforeTroops,"\u5175\u529B\u56DE\u5FA9")),be.type==="strategyPointHealing"&&(me=ze(be.actorSlot,be.targetSlot,be.recovered,"\u7B56\u7565\u503C\u56DE\u5FA9")),me){E={e:be,pages:me,index:0},kmHuaClearIdentity(),x("game-scene").hidden=!1,x("scene-text").textContent=me[0],x("scene-next").hidden=!1,x("scene-next").disabled=!1;return false}if(be.type==="message_panel"){let Ye=(M.variantId==="5:2:3"?{5:[9427],6:[9545],11:[9646,9666]}:{5:[10263],6:[10381],11:[10482,10502]})[M.scenario.vm?.recordIndex]??[],Ce=null;if(Ye.includes(be.value_u16))Ce=Pe(be);else if(be.textKey==="unit_retreat"&&typeof be.parameters?.unitName=="string"){let Me=M.units.filter(le=>le.state15===5&&le.nameJa===be.parameters.unitName);Me.length===1&&(Ce=[ye(Me[0])+"\u64A4\u9000\u4E86\u3002"])}fn(Ce?.length===1,"Exact original Map46 message panel"),E={e:be,pages:Ce,index:0},kmHuaClearIdentity(),x("game-scene").hidden=!1,x("scene-text").textContent=Ce[0],x("scene-next").hidden=!1,x("scene-next").disabled=!1;return false}if(be.type==="warehouse_item"&&be.itemInstanceId===1&&be.definitionId===1&&be.destination==="warehouse"&&[0,1].includes(be.quantity)){let Ye=v(be.nameJa);fn(typeof Ye=="string"&&Ye.length,"Original warehouse item text");let Ce=[be.acquired?"\u7372\u5F97\uFF1A"+Ye:"\u5009\u5EAB\u5DF2\u6EFF\uFF1A"+Ye];E={e:be,pages:Ce,index:0},kmHuaClearIdentity(),x("game-scene").hidden=!1,x("scene-text").textContent=Ce[0],x("scene-next").hidden=!1,x("scene-next").disabled=!1;return false}if(be.type==="dialogue")return kmHuaPresentAuthoredDialogue(be,scope);
 let Be=M.scenario.vm?.recordIndex,ue=be.type==="unit_order_changed"&&Re(be.slotIndex)?M.units[be.slotIndex]:null,Fe=ue&&[0,6].includes(ue.entityControlClass),Je=ue&&(M.controlConfigurationByte&2?Fe:!Fe),lt=ue&&Number.isInteger(be.control17)&&be.control17>=0&&be.control17<=4&&ue.control17===be.control17&&ue.followSlot===be.followSlot&&(Be===4&&(!Je||be.control17===0)&&ce.has(ue.definitionIndex)||Be===(M.variantId==="5:2:3"?10:8)&&(!Je||be.control17===1)&&ue.definitionIndex===109)||be.type==="completion_record"&&(be.recordId===70||be.recordId===137&&M.huashanVictoryTrigger&&M.scenario.vm?.recordIndex===11&&M.records.some(Ye=>Ye.recordId===137))||be.type==="battle_board_loaded"&&be.mapIndex===46||be.type==="presentation_transition"&&be.participants===null||be.type==="bgm_select"&&(be.logicalId===4||be.logicalId===13&&M.scenario.vm?.recordIndex===11)||be.type==="round_start"&&Number.isInteger(be.round)&&be.round===M.round||be.type==="phase_start"&&["player","enemy","allied"].includes(be.phase)||be.type==="unit_movement"&&Number.isInteger(be.slotIndex)&&Array.isArray(be.path)||be.type==="movement_cancelled"&&Number.isInteger(be.slotIndex)&&be.position||be.type==="resource_recovery"&&Number.isInteger(be.slotIndex)&&Number.isInteger(be.troops)||k&&be.type==="battle_restarted"&&["manual_retreat","defeat_retry"].includes(be.reason)&&be.retryGeneration===M.retryHistory.length||["physicalStatus","counterCheck","extraStrikeCheck","experienceChange","deathCandidate","levelUp","status_expired","status_recovery","status_refresh","strategyStatus","action_no_effect","statusCleansed","itemConsumed","classChanged","unit_removed","poison_damage"].includes(be.type);fn(lt,"No unknown native opening operation: "+be.type),be.type==="bgm_select"&&u(Bp({domain:"battle",cursor:[5,2,M.variantId==="5:2:3"?3:4,be.logicalId===13?11:1,be.logicalId===13?0:1],id:be.logicalId}));
  return scope.isCurrent();
@@ -76258,6 +76280,9 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
 const kmStockDeploymentConfirmByDocument=new WeakMap();
 const kmStockBattleDialogueByDocument=new WeakMap();
 const kmStockBattleDialogueOpen=new WeakMap();
+const kmStockOrdinaryEffectsByDocument=new WeakMap();
+const kmStockOrdinaryEffectTypes=new Set(["unit_movement","movement_cancelled","physicalHit","physicalStatus","counterCheck","extraStrikeCheck","experienceChange","deathCandidate","levelUp","strategyHit","troopHealing","strategyPointHealing","strategyStatus","strategyLearned","status_expired","status_recovery","status_refresh","action_no_effect","statusCleansed","itemConsumed","itemTransferred","classChanged","poison_damage","resource_recovery","unit_removed","round_start","phase_start","battle_restarted"]);
+
 function kmOriginalScopedFrameClock(doc,{current,canvas,surface,stop}){
  let watching=false;
  const ready=()=>current()&&!doc.hidden;
