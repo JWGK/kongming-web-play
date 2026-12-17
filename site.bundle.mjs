@@ -60725,7 +60725,6 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       })();
       return lease.promise;
     }
-    kmRememberNativeRain(uT,r.images.get("weather/rain.png"));
     let Ao = function (Xe) {
       let Et = Wa(Xe.manifest);
       return {
@@ -61495,7 +61494,9 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       return (ki, Xa) => gu.inspectExternalRecord(ki, Xa);
     };
     (n(Ao, "overlays"), n(Fi, "resolveChapter5JianningPresentation"), n(Yn, "resolveChapter5BaxiPresentation"), n(Ii, "resolveChapter5ChengduDefensePresentation"), n(An, "resolveChapter5ChanganSiegePresentation"), n(Kn, "resolveChapter5WugongPresentation"), n(_g, "resolveChapter5ChanganPresentation"), n(Ll, "resolveChapter4WuzhangPresentation"), n(La, "resolveChapter4HuluguPresentation"), n(pf, "resolveChapter4PostQishanPresentation"), n(pu, "resolveQishanMap33Presentation"), n(Bo, "resolveQishanDisputePresentation"), n(Si, "resolveQishanPursuitPresentation"), n(cd, "resolveSecondChencangPresentation"), n(H1, "resolveChencangPresentation"), n(gf, "resolveHighChencangPresentation"), n(Ho, "commitBattle"), n(Ed, "restoreBattle"), n(No, "preparePresentation"), n(Od, "createSaveTransferInspector"));
-    let [e, t, r, a, o, i, s, c, d, l, f, p, m, y] = await Promise.all([go("./variant-base-rules.json"), go("./variant-strategy-rules.json"), Xpt("./assets/first-battle/"), go("./assets/first-battle/dialogue.json"), go("./assets/first-battle/system-dialogue.json"), go("./assets/first-battle/music/manifest.json").catch(() => null), go("./assets/first-battle/sfx/manifest.json").catch(() => null), go("./assets/entry/entry-data.json"), go("./battle-variants.json"), go("./assets/outro/outro-data.json"), go("./assets/prologue/prologue-data.json"), go("./assets/free-roam/free-roam-data.json"), go("./assets/story-portraits/manifest.json"), go("./assets/localized-ui/manifest.json")]), h = await wve(await go("./assets/native-entity-definitions/catalog.json")), g = Cve(h, p), u = $pt({
+    let [e, t, r, a, o, i, s, c, d, l, f, p, m, y] = await Promise.all([go("./variant-base-rules.json"), go("./variant-strategy-rules.json"), Xpt("./assets/first-battle/"), go("./assets/first-battle/dialogue.json"), go("./assets/first-battle/system-dialogue.json"), go("./assets/first-battle/music/manifest.json").catch(() => null), go("./assets/first-battle/sfx/manifest.json").catch(() => null), go("./assets/entry/entry-data.json"), go("./battle-variants.json"), go("./assets/outro/outro-data.json"), go("./assets/prologue/prologue-data.json"), go("./assets/free-roam/free-roam-data.json"), go("./assets/story-portraits/manifest.json"), go("./assets/localized-ui/manifest.json")]);
+    kmRememberNativeRain(uT,r.images.get("weather/rain.png"));
+    let h = await wve(await go("./assets/native-entity-definitions/catalog.json")), g = Cve(h, p), u = $pt({
       data: e,
       strategyRules: t,
       variantCatalog: d,
