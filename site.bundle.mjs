@@ -56977,6 +56977,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       }
     });
     renderer.setActive(false);
+    renderer.setOverlay(kmNativeRainOverlay(e,{width,height}));
     const resultBox=Se("section","game-result");
     resultBox.id="free-stock-result";resultBox.hidden=true;
     resultBox.setAttribute("role","status");
