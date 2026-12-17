@@ -60724,6 +60724,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       })();
       return lease.promise;
     }
+    kmRememberNativeRain(uT,r.images.get("weather/rain.png"));
     let Ao = function (Xe) {
       let Et = Wa(Xe.manifest);
       return {
@@ -60736,11 +60737,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
             cameraY: Sh("map-scroll").scrollTop / Wr
           });
         }, "terrainOverlay"),
-        overlay: n((Dt, qn, Rn) => {
-          if (qn.weather !== 5) return;
-          let Wr = r.images.get("weather/rain.png"), wr = M6e(Rn), Ka = parseInt(Sh("zoom-value").textContent, 10) / 16 || 2.75, Kc = Sh("map-scroll").scrollLeft / Ka % 64, Vl = Sh("map-scroll").scrollTop / Ka % 16;
-          for (let _o = Vl - 16; _o < Et.height; _o += 16) for (let Is = Kc - 64; Is < Et.width; Is += 64) Dt.drawImage(Wr, 0, wr * 16, 64, 16, Is, _o, 64, 16);
-        }, "overlay")
+        overlay: kmNativeRainOverlay(uT,Et)
       };
     }, Fi = function (Xe) {
       if (Xe.rulesVersion === "chapter5-second-changan-engine-1") {
@@ -72452,6 +72449,7 @@ function kmHanguField(state,pack){
    return u(ctx,media,unit,cx,cy,options);
   }});
   kmRenderer.setActive(false);
+  kmRenderer.setOverlay(kmNativeRainOverlay(t,board));
   kmRenderer.setTerrainOverlay((ctx,field)=>{
    const seen=new Set();
    for(const row of field.terrainEffects??[]){
@@ -73003,6 +73001,7 @@ function he(fe){
    });
    // Draw the exact candidate offscreen. Only the authenticated field owner blits it.
    kmHuaStockRenderer.setActive(false);
+   kmHuaStockRenderer.setOverlay(kmNativeRainOverlay(t,proof));
    kmHuaStockPack=pack;
  }
  kmHuaStockRenderer.update(fe);if(j()&&!F&&!G)kmHuaInstallAnimation();kmHuaAnimationSync();
@@ -73301,6 +73300,7 @@ function kmLuoSecondField(state,pack){
     return y(ctx,media,unit,cx,cy,options);
    }});
   kmRenderer.setActive(false);
+  kmRenderer.setOverlay(kmNativeRainOverlay(t,W));
   kmRenderer.setTerrainOverlay((ctx,frame)=>{
    const seen=new Set();
    for(const row of frame.terrainEffects){const id=row.x+","+row.y;if(seen.has(id))continue;seen.add(id);
@@ -73897,6 +73897,7 @@ function kmLuoFirstField(state,pack){
     return p(ctx,media,unit,cx,cy,options);
    }});
   kmRenderer.setActive(false);
+  kmRenderer.setOverlay(kmNativeRainOverlay(t,D));
   kmRenderer.setTerrainOverlay((ctx,frame)=>{
    const seen=new Set();
    for(const row of frame.terrainEffects){const id=row.x+","+row.y;if(seen.has(id))continue;seen.add(id);
@@ -76590,6 +76591,24 @@ const kmStockBattleDialogueOpen=new WeakMap();
 const kmStockOrdinaryEffectsByDocument=new WeakMap();
 const kmStockOrdinaryEffectTypes=new Set(["unit_movement","movement_cancelled","physicalHit","physicalStatus","counterCheck","extraStrikeCheck","experienceChange","deathCandidate","levelUp","strategyHit","troopHealing","strategyPointHealing","strategyStatus","strategyLearned","status_expired","status_recovery","status_refresh","action_no_effect","statusCleansed","itemConsumed","itemTransferred","classChanged","poison_damage","resource_recovery","unit_removed","round_start","phase_start","battle_restarted"]);
 
+const kmRainTilesByDocument=new WeakMap();
+function kmRainDocument(doc){return doc.getElementById("game-canvas")?.ownerDocument??doc;}
+function kmRememberNativeRain(doc,image){
+ if(image)kmRainTilesByDocument.set(kmRainDocument(doc),image);
+}
+function kmNativeRainOverlay(doc,{width,height}){
+ const key=kmRainDocument(doc);
+ return (ctx,state,tick)=>{
+  if(state.weather!==5)return;
+  const tile=kmRainTilesByDocument.get(key);
+  if(!tile||!tile.naturalWidth)return;
+  const phase=M6e(tick),scale=parseInt(doc.getElementById("zoom-value").textContent,10)/16||2.75;
+  const scroller=doc.getElementById("map-scroll");
+  const x=(scroller.scrollLeft??0)/scale%64,y=(scroller.scrollTop??0)/scale%16;
+  for(let row=y-16;row<height;row+=16)for(let col=x-64;col<width;col+=64)
+   ctx.drawImage(tile,0,phase*16,64,16,col,row,64,16);
+ };
+}
 function kmOriginalScopedFrameClock(doc,{current,canvas,surface,stop}){
  let watching=false;
  const ready=()=>current()&&!doc.hidden;
