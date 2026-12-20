@@ -73707,8 +73707,8 @@ async function kmLuoSecondPresent(le,scope){
   Oe(le,[Ee(actor.definitionIndex,actor.nameJa)+" 將道具交畀 "+Ee(target.definitionIndex,target.nameJa)+"。"]);return false;
  }
  let xe=ce?mS(A,le):null;if(xe?.panel){
-  if(le.type==="dialogue")return kmSecondShow({messages:[{speakerDefinition:0,speakerName:kmSecondSpeakerName(0),textJa:xe.panel}]},le,scope);
-  return showStandard();
+  const spoken=le.type==="dialogue";
+  return kmSecondShow({messages:[{speakerDefinition:spoken?0:null,speakerName:spoken?kmSecondSpeakerName(0):null,textJa:xe.panel}]},le,scope);
  }if(xe?.cue){te!==xe.cue&&(s(xe.cue),te=xe.cue );return scope.isCurrent()}if(le.type==="dialogue"){
  const ref=le.value_u16,quote=/^removal_quote:([0-9]+)$/.exec(le.textKey??"");
  if(quote){const id=Number(quote[1]),text=lj[id];wt(ce&&text&&A.units.some(row=>row.definitionIndex===id&&[4,5].includes(row.state15)&&row.troops===0),"Exact spoken Map49 removal");
@@ -74445,8 +74445,8 @@ async function kmLuoFirstPresent(pe,scope){
   Be(pe,[ke(actor.definitionIndex,actor.nameJa)+" 將道具交畀 "+ke(target.definitionIndex,target.nameJa)+"。"]);return false;
  }
  let He=ce?LE(A,pe):null;if(He?.panel){
-  if(pe.type==="dialogue")return kmFirstShow({messages:[{speakerDefinition:0,speakerName:ke(0,kmPack.manifest.dialogueDefinitions?.[0]?.nameJa),textJa:He.panel}]},pe,scope);
-  return showStandard();
+  const spoken=pe.type==="dialogue";
+  return kmFirstShow({messages:[{speakerDefinition:spoken?0:null,speakerName:spoken?ke(0,kmPack.manifest.dialogueDefinitions?.[0]?.nameJa):null,textJa:He.panel}]},pe,scope);
  }if(He?.cue){te!==He.cue&&(s(He.cue),te=He.cue );return scope.isCurrent()}if(pe.type==="dialogue"){
  const ref=pe.value_u16,quote=/^removal_quote:([0-9]+)$/.exec(pe.textKey??"");
  if(quote){const id=Number(quote[1]),text=fF[id];
