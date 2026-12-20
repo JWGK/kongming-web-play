@@ -74250,7 +74250,9 @@ btn.addEventListener("click",()=>{if(!U()||C||btn.disabled)return;const idx=B.in
  if(!U()||C||M.hidden||v("game-preparation").hidden||$().stage!=="held-before-preparation")return;
  event.stopImmediatePropagation();event.preventDefault();
  const owner=E,selected=[...B];
- const current=()=>U()&&!C&&E===owner&&!v("game-preparation").hidden&&
+ // The shared modal repaints the stock UI and may hide the scoped roster.
+ // Use the real source owner and unchanged formation, not transient DOM visibility.
+ const current=()=>U()&&!C&&E===owner&&
   $().stage==="held-before-preparation"&&B.length===selected.length&&selected.every((id,k)=>id===B[k]);
  return kmAskStockDeployment(t,current,()=>{
   if(!current())return false;
