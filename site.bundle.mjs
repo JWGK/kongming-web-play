@@ -59607,6 +59607,10 @@ ${Jn}`
     const b5WnReadyN22=pt.chapter4ImperialB6Host?b6WnCanAskN23(Ze):pt.chapter4ImperialB5Host?b5WnCanAskN22(Ze):null;
     me("game-suspend").disabled = b5WnReadyN22!==null?!b5WnReadyN22:imperialSuspendActiveN20?!imperialSuspendReadyN20:!At.suspend.ready;
     const imperialSuspendReasonN20=b5WnReadyN22!==null?(b5WnReadyN22?null:"須在演出完畢且沒有選取部隊的我方回合保存。"):imperialSuspendActiveN20?(imperialSuspendReadyN20?null:"須在演出完畢且沒有選取部隊的我方回合保存。"):At.suspend.reason;
+    // Scoped opening/aftermath presenters may have hidden these same DOM
+    // nodes. The shared battlefield owns their visibility once the map is live.
+    const showBattleSuspend=!$t&&We?.boardVisible===true&&map46?.freeMode!==true;
+    for(const id of ["game-suspend","map-suspend"]) me(id).hidden=!showBattleSuspend;
     for (let yr of ["game-suspend", "map-suspend"]) (me(yr).setAttribute("title", imperialSuspendReasonN20 ?? "\u4FDD\u5B58\u4E2D\u65B7\u8A18\u9304"), me(yr).setAttribute("aria-label", imperialSuspendReasonN20 ? "\u4E2D\u65B7\uFF1A" + imperialSuspendReasonN20 : "\u4E2D\u65B7"));
     let rn = pt.inspectSave();
     (me("game-load").disabled = Le ? !0 : !rn.valid, me("game-new").disabled = Ct || Lr() !== null, me("game-save").disabled = Le ? !0 : !We, me("game-pause").disabled = !We || $t || cn || Lr() !== null, me("game-pause").textContent = pt.paused ? "\u518D\u958B" : "\u4E00\u6642\u505C\u6B62", me("game-lobby").hidden = !!We || !!Le, me("battle-workspace").hidden = $t || !We?.boardVisible, me("game-result").hidden = (!!map46 && !(map46.stockVictoryResult && We?.terminal === "victory")) || $t || !We?.settlement);
