@@ -28,7 +28,8 @@ function keepResumeMenuInView(menu) {
   const panel = document.getElementById('presentation-loading');
   const cancel = document.getElementById('presentation-loading-cancel');
   const entry = document.getElementById('entry-shell');
-  if (!menu || !entry || !panel || !cancel) return () => {};
+  const battlefield = document.getElementById('battle-workspace');
+  if (!menu || !entry || !panel || !cancel || !battlefield) return () => {};
 
   const host = document.createElement('div');
   host.id = 'title-resume-view';
@@ -52,6 +53,10 @@ function keepResumeMenuInView(menu) {
     body.classList.remove('title-resume-loading');
   };
   const sync = () => {
+    // The battle renderer owns the screen once it has taken over from the
+    // title. A stale cancellable loading panel must not keep the title clone
+    // mounted after a successful tactical restore.
+    if (entry.hidden && !battlefield.hidden) { stop(); return; }
     const loading = !panel.hidden && !cancel.hidden;
     if (!loading) {
       if (showed) stop();
@@ -63,7 +68,7 @@ function keepResumeMenuInView(menu) {
     }
   };
   const watcher = new MutationObserver(sync);
-  for (const el of [panel,cancel]) watcher.observe(el,{attributes:true,attributeFilter:['hidden']});
+  for (const el of [panel,cancel,entry,battlefield]) watcher.observe(el,{attributes:true,attributeFilter:['hidden']});
   return () => { sync(); if (!showed) stop(); };
 }
 
