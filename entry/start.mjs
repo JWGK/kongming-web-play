@@ -24,6 +24,30 @@ async function loadRuntime() {
   }
 }
 
+// A native cold tactical restore can publish a field before the stock title
+// controller has relinquished its menu. Never show the stale title alongside
+// a field; keep the actual story/aftermath/preparation screens untouched.
+function isStockTitleMenu(options) {
+  if (!options) return false;
+  const labels = new Set([...options.querySelectorAll('button')].map(button => button.textContent.trim()));
+  return labels.has('從頭開始') && labels.has('讀取記錄') && labels.has('刪除記錄');
+}
+
+function watchBattleTitleOwnership() {
+  const entry = document.getElementById('entry-shell');
+  const options = document.getElementById('entry-options');
+  const field = document.getElementById('battle-workspace');
+  if (!entry || !options || !field) return;
+  const sync = () => {
+    const stale = !field.hidden && isStockTitleMenu(options);
+    entry.toggleAttribute('data-stale-tactical-title', stale);
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(field, {attributes:true,attributeFilter:['hidden']});
+  observer.observe(options, {childList:true,subtree:true,characterData:true});
+  sync();
+}
+
 function keepResumeMenuInView(menu) {
   const panel = document.getElementById('presentation-loading');
   const cancel = document.getElementById('presentation-loading-cancel');
@@ -56,7 +80,7 @@ function keepResumeMenuInView(menu) {
     // The battle renderer owns the screen once it has taken over from the
     // title. A stale cancellable loading panel must not keep the title clone
     // mounted after a successful tactical restore.
-    if (entry.hidden && !battlefield.hidden) { stop(); return; }
+    if (!battlefield.hidden && (entry.hidden || isStockTitleMenu(document.getElementById('entry-options')))) { stop(); return; }
     const loading = !panel.hidden && !cancel.hidden;
     if (!loading) {
       if (showed) stop();
@@ -173,4 +197,5 @@ async function prepareTitle() {
   }
 }
 
+watchBattleTitleOwnership();
 await prepareTitle();
