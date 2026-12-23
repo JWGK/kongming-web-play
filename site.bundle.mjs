@@ -1,3 +1,17 @@
+import {recordBiographyEncounters,recordBiographyView,canonicalBiographyId} from "./story/officer-biography-ledger.mjs?v=0.73.255";
+function kmOpenBiography(doc,initialId=null){
+ const nativeDoc=doc?.documentElement?.ownerDocument??doc??globalThis.document;
+ void import("./story/officer-biography-ui.mjs?v=0.73.255").then(m=>m.openOfficerBiographies({document:nativeDoc,initialId})).catch(error=>console.warn("Officer biography load",error));
+}
+function kmBiographyMenuButton(doc,parent,view,busy=false){
+ recordBiographyView(view,doc?.documentElement?.ownerDocument??doc);
+ const ids=(view?.menuOptions??[]).map(row=>row.id);
+ if(!ids.some(id=>/(?:^|:)menu:info$|(?:^|:)info:party$/.test(id)))return;
+ if(parent.querySelector("[data-km-biography-menu]"))return;
+ const nativeDoc=parent.ownerDocument,b=nativeDoc.createElement("button");b.type="button";b.textContent="武將列傳";b.dataset.kmBiographyMenu="1";b.disabled=busy;
+ b.addEventListener("click",()=>{if(!b.disabled&&b.isConnected)kmOpenBiography(nativeDoc);});
+ parent.append(b);
+}
 import {returnToMainMenu as kmReturnToSharedTitle} from "./entry/title-navigation.mjs?v=0.73.252";
 function kmStackShopAction(action,state){return action.type==="buy"&&action.targetDefinitionIndex!==null&&Number.isInteger(state.itemInstances[action.itemSlotId]?.definitionId)&&state.itemInstances[action.itemSlotId].definitionId>=128&&state.itemInstances[action.itemSlotId].definitionId<=194?{...action,type:"stackBuy"}:action;}
 import {validateCompletionInventoryAction} from "./free-mode/completion-inventory-journal.mjs?v=0.73.249-item-stacks";
@@ -30732,7 +30746,7 @@ function kmFinaleManualSlots(doc,read,render,onSlot,onBack,disabled=false){
 }
 const kmLateDialogueOwner=new WeakMap();
 function kmPaintSharedStoryTownInfo(doc,box,view,{name,className,local}){
- box.replaceChildren();
+ recordBiographyView(view,box.ownerDocument);box.replaceChildren();
  if(Array.isArray(view.party))appendTownPartyInfo(box,view.party,doc,{name,className});
  if(view.classChangeResult){const changed=view.classChangeResult, card=doc.createElement("article"), title=doc.createElement("h4");
  title.textContent=local(changed.unitNameJa);card.append(title);
@@ -30986,7 +31000,7 @@ function kmLateDialogue(document){
  };
  return owner;
 }
-function PKe({document:e,translate:t=n(s=>s,"translate"),translateDialogue:r,resolveCharacter:a=n(()=>null,"resolveCharacter"),setTimer:o=setTimeout,clearTimer:i=clearTimeout,paintBody=null}){let s=n(w=>e.getElementById(w),"$"),c=null,d="",l=0,f=null,p=!1,m=!1,y=!1,h=n(()=>{f!==null&&i(f),f=null},"stop");function g(){const node=s("entry-dialogue-text"),text=Array.from(d).slice(0,l).join("");if(paintBody)paintBody(node,text);else o4(node,text)}n(g,"paint");function u(){f=null,!(y||m||!p)&&(l=Math.min(Array.from(d).length,l+2),g(),l<Array.from(d).length&&(f=o(u,24)))}n(u,"tick");function b(w,z,{pause:N=!1}={}){m=!!N;let J=!!w&&typeof w.textJa=="string";if(s("entry-dialogue").hidden=!J,p=J,!p){h(),c=null,d="",l=0;return}let M=JSON.stringify([z,w.speakerDefinition,w.textJa]);
+function PKe({document:e,translate:t=n(s=>s,"translate"),translateDialogue:r,resolveCharacter:a=n(()=>null,"resolveCharacter"),setTimer:o=setTimeout,clearTimer:i=clearTimeout,paintBody=null}){let s=n(w=>e.getElementById(w),"$"),c=null,d="",l=0,f=null,p=!1,m=!1,y=!1,h=n(()=>{f!==null&&i(f),f=null},"stop");function g(){const node=s("entry-dialogue-text"),text=Array.from(d).slice(0,l).join("");if(paintBody)paintBody(node,text);else o4(node,text)}n(g,"paint");function u(){f=null,!(y||m||!p)&&(l=Math.min(Array.from(d).length,l+2),g(),l<Array.from(d).length&&(f=o(u,24)))}n(u,"tick");function b(w,z,{pause:N=!1}={}){m=!!N;let J=!!w&&typeof w.textJa=="string";if(s("entry-dialogue").hidden=!J,p=J,!p){h(),c=null,d="",l=0;return}if(Number.isInteger(w.speakerDefinition))recordBiographyEncounters([w.speakerDefinition],s("entry-dialogue").ownerDocument);let M=JSON.stringify([z,w.speakerDefinition,w.textJa]);
  const identity=a(w.speakerDefinition),name=w.speakerNameJa??identity?.nameJa??"";
  const asset=w.portraitAsset??identity?.portraitAsset??null,face=s("entry-dialogue-portrait"),speaker=s("entry-dialogue-speaker");
  if(speaker.textContent!==name)speaker.textContent=name;
@@ -43536,6 +43550,7 @@ function __kmPlainStockManualDisplayR22(raw){
         }
         (!xt.enabled && (xt.reason ?? (["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-second-changan-source", "chapter5-jianning-source", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup", "chapter5-jianning", "qishan-dispute-source", "qishan-map33-source", "chapter4-post-qishan-source", "chapter4-hulugu-source", "chapter4-wuzhang-source", "chapter5-chengdu-defense-source", "chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-chengdu-defense-return", "chapter5-changan-return", "chapter5-chengdu-defense", "chapter5-changan-siege", "chapter5-wugong-selection", "chapter5-wugong-aftermath", "chapter5-wugong-source"].includes(Kt.chapterId) ? xt.reasonZhHant : null)) && eo.append($("small", xt.reason ?? xt.reasonZhHant)), !xt.enabled && (xt.reason ?? (["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup", "chapter5-jianning", "chapter5-baxi-source", "chapter5-baxi-return", "chapter5-baidi-return", "chapter5-baxi", "qishan-dispute-source", "qishan-map33-source", "chapter4-post-qishan-source", "chapter4-hulugu-source", "chapter4-wuzhang-source", "chapter5-chengdu-defense-source", "chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-chengdu-defense-return", "chapter5-changan-return", "chapter5-chengdu-defense", "chapter5-changan-siege", "chapter5-wugong-selection", "chapter5-wugong-aftermath", "chapter5-wugong-source"].includes(Kt.chapterId) ? xt.reasonZhHant : null)) && eo.append($("small", xt.reason ?? xt.reasonZhHant)), !xt.enabled && (xt.reason ?? (["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-second-changan-source", "chapter5-jianning-source", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup", "chapter5-jianning", "qishan-dispute-source", "qishan-map33-source", "chapter4-post-qishan-source", "chapter4-hulugu-source", "chapter4-wuzhang-source", "chapter5-chengdu-defense-source", "chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-chengdu-defense-return", "chapter5-changan-return", "chapter5-chengdu-defense", "chapter5-changan-siege", "chapter5-wugong-selection", "chapter5-wugong-aftermath", "chapter5-wugong-source", "chapter5-changan-source"].includes(Kt.chapterId) ? xt.reasonZhHant : null)) && eo.append($("small", xt.reason ?? xt.reasonZhHant)), !xt.enabled && (xt.reason ?? (["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup", "chapter5-jianning", "chapter5-baxi-source", "chapter5-baxi-return", "chapter5-baidi-return", "chapter5-baxi", "qishan-dispute-source", "qishan-map33-source", "chapter4-post-qishan-source", "chapter4-hulugu-source", "chapter4-wuzhang-source", "chapter5-chengdu-defense-source", "chapter5-changan-siege-source", "chapter5-kongming-return", "chapter5-chengdu-defense-return", "chapter5-changan-return", "chapter5-chengdu-defense", "chapter5-changan-siege", "chapter5-wugong-selection", "chapter5-wugong-aftermath", "chapter5-wugong-source", "chapter5-changan-source"].includes(Kt.chapterId) ? xt.reasonZhHant : null)) && eo.append($("small", xt.reason ?? xt.reasonZhHant)), j("entry-options").append(eo));
       }
+      kmBiographyMenuButton(t,j("entry-options"),Kt,Ce||Le||hr||pn.active);
       if(Kt.inventoryBatch&&!sourcePreparation){
         const root=A, signature=ea, owner=A.ownershipEpoch, revision=A.revision;
         const batchFingerprint=JSON.stringify(Kt.inventoryBatch), chapter=A.chapterId;
@@ -60019,6 +60034,7 @@ ${Jn}`
       for (let yr of ["action-select", "action-confirm", "action-attack", "action-strategy", "action-item", "action-wait", "action-cancel", "game-end-phase", "game-retreat"]) me(yr).disabled = !0;
       return;
     }
+    if(!String(We.scenarioId??"").startsWith("free-"))recordBiographyEncounters(We.units.filter(u=>u.definitionIndex!==null).map(u=>u.definitionIndex),globalThis.document);
     let bn = new Map(We.units.filter(yr => yr.state15 === 2 && yr.position).map(yr => [ase(yr.position), yr])), Jn = new Set((!vt && !Bc(Ze) ? Ze.destinations ?? [] : []).map(ase)), Fn = new Set((vt ? [] : We.transaction?.preview?.path ?? []).map(ase)), er = vt?.type === "attack" ? "attack" : vt?.type === "strategy" ? "strategy" : "item", dr = ({
       attack: "\u653B\u64CA\u76EE\u6A19",
       strategy: "\u7B56\u7565\u76EE\u6A19",
@@ -60076,7 +60092,7 @@ ${Jn}`
     let rn = pt.state, kt = We.selection === null ? null : rn.units[We.selection], tn = kt ?? At, bn = At ?? kt;
     (me("map-unit-summary").textContent = tn ? `${fr(tn)}\u3000\u5175\u529B ${tn.troops}/${tn.stats.最大兵数}\u3000\u7B56\u7565\u503C ${tn.strategyPoints}` : `${D6e[rn.phase] ?? ""}\u3000\u9EDE\u6309\u90E8\u968A\u67E5\u770B`, me("map-inspect-toggle").disabled = !bn, me("map-inspect-toggle").setAttribute("aria-expanded", Zn), me("map-menu-toggle").setAttribute("aria-expanded", Ln), me("map-utility-panel").hidden = !Ln, me("map-unit-panel").hidden = !Zn);
     for (let [er, dr] of Object.entries({
-      "map-settings": "game-settings",
+      "map-settings": "game-settings", "map-biographies": "game-settings",
       "map-suspend": "game-suspend",
       "map-retreat": "game-retreat",
       "map-pause": "game-pause",
@@ -60088,6 +60104,7 @@ ${Jn}`
     if ((me("action-wait").title = We.canActWithoutMoving ? "\u5148\u9078\u300C\u539F\u5730\u884C\u52D5\u300D\u6216\u78BA\u8A8D\u79FB\u52D5\uFF0C\u518D\u6C7A\u5B9A\u5F85\u6A5F\u3002" : "", me("action-item").title = We.canActWithoutMoving ? "\u5148\u9078\u300C\u539F\u5730\u884C\u52D5\u300D\u6216\u78BA\u8A8D\u79FB\u52D5\uFF0C\u518D\u4F7F\u7528\u9053\u5177\u3002" : "", me("action-cancel").hidden = We.selection === null && !vt, me("game-end-phase").hidden = We.selection !== null || !!vt, me("map-action-back").hidden = !vt, me("map-action-back").disabled = Ze, me("map-action-back").textContent = Jn || vt?.type === "attack" ? "\u8FD4\u56DE\u884C\u52D5" : "\u8FD4\u56DE\u5217\u8868", me("map-target-list").hidden = !Fn, me("map-target-list").disabled = Ze, me("map-target-list").setAttribute("aria-expanded", Qr), vt ? me("action-status").textContent = Jn ? "\u9078\u64C7\u884C\u52D5\uFF1B\u5217\u8868\u53EF\u5728\u6230\u5834\u5167\u6372\u52D5\u3002" : "\u53EA\u6A19\u793A\u53EF\u9078\u53D6\u7684\u90E8\u968A\u76EE\u6A19\uFF0C\u4E0D\u4EE3\u8868\u6240\u6709\u7A7A\u683C\u5C04\u7A0B\u3002\u9EDE\u6309\u76EE\u6A19\u5F8C\uFF0C\u518D\u6309\u300C\u78BA\u8A8D\u76EE\u6A19\u300D\u3002" : !Ze && kt && (me("action-status").textContent = We.stage === "postmove_action_menu" ? "\u5DF2\u78BA\u8A8D\u4F4D\u7F6E\u3002\u9078\u64C7\u884C\u52D5\uFF0C\u6216\u53D6\u6D88\u8FD4\u56DE\u539F\u4F4D\u3002" : rn.transaction?.preview ? `\u76EE\u7684\u5730 ${dL(rn.transaction.preview.path.at(-1))}\uFF1B\u518D\u9EDE\u540C\u4E00\u683C\u6216\u6309\u300C\u78BA\u8A8D\u79FB\u52D5\u300D\u3002\u78BA\u8A8D\u5F8C\u4ECD\u53EF\u53D6\u6D88\uFF0C\u4E0D\u6703\u81EA\u52D5\u5F85\u6A5F\u3002` : "\u9EDE\u9078 \u25A1 \u76EE\u7684\u5730\u9810\u89BD\uFF0C\u518D\u9EDE\u540C\u4E00\u683C\u78BA\u8A8D\u3002\u4EA6\u53EF\u76F4\u63A5\u653B\u64CA\uFF0F\u7B56\u7565\uFF1B\u539F\u5730\u884C\u52D5\u5F8C\u53EF\u7528\u9053\u5177\u6216\u5F85\u6A5F\u3002"), Zn && bn)) {
       let er = bn, dr = me("map-unit-details");
       dr.replaceChildren(Se("h4", "", `${fr(er)}\u3000${Xn.get(er.classIndex) ?? ""}${Ic(er) ? "" : `\u3000Lv ${er.level}`}`), Se("p", "", `\u5175\u529B ${er.troops}/${er.stats.最大兵数}\u3000\u7B56\u7565\u503C ${er.strategyPoints}/${er.stats.最大策略値}`));
+      if(canonicalBiographyId(er.definitionIndex)!==null){const bio=dr.ownerDocument.createElement("button");bio.type="button";bio.textContent="武將列傳";bio.addEventListener("click",()=>kmOpenBiography(dr.ownerDocument,er.definitionIndex));dr.append(bio);}
       let kr = Se("div", "unit-status-details");
       if ((co(kr, er), dr.append(kr), Ic(er))) {
         dr.append(Se("p", "", "\u5287\u60C5\u63A7\u5236\u8239\u96BB\uFF0C\u4E0D\u80FD\u64CD\u4F5C\u3002\u50C5\u986F\u793A\u5175\u529B\u8207\u7B56\u7565\u503C\u3002"));
@@ -73551,6 +73568,7 @@ function kmPaintHuaMenu(source){
    h.append(row);
   }else h.append(button);
  }
+ kmBiographyMenuButton(t,h,view,p);
  return true;
 }
 
@@ -73694,6 +73712,7 @@ function kmPaintHuaCity(){
   if(row.sourceTownItemDescription){const wrap=t.createElement("div");wrap.append(button,kmPaintLuoyangSharedTownDescription(t,row.sourceTownItemDescription));h.append(wrap);}
   else h.append(button);
  }
+ kmBiographyMenuButton(t,h,view,p);
  const back=x("entry-back"),menu=x("entry-menu");
  back.hidden=!view.canBack;back.disabled=p;
  menu.hidden=!view.canOpenMenu;menu.disabled=p;
@@ -74848,7 +74867,7 @@ const row=t.createElement("div");
   ye("choose",Oe.id);
  },opts);
  h.append(kmStockTownItemRow(t,row.firstElementChild,Oe.sourceTownItemDescription));
-}}let locationCue=null;function Z(){yt(A(),"Current stock Luoyang story");if(kmPaintScopedStoryPause(t))return;kmStoryManualBack(t);K();if(locationCue){ce();kmLuoyangLocationCue(v,locationCue,stockDialogue);kmWarmDialogueBeat(true);return}let V=$();if(V.town){
+}kmBiographyMenuButton(t,h,V,C);}let locationCue=null;function Z(){yt(A(),"Current stock Luoyang story");if(kmPaintScopedStoryPause(t))return;kmStoryManualBack(t);K();if(locationCue){ce();kmLuoyangLocationCue(v,locationCue,stockDialogue);kmWarmDialogueBeat(true);return}let V=$();if(V.town){
   if(V.stage==="camp")Y({...V.town,stageLabelJa:"函谷關營舍",menuOptions:V.town.menuOptions.filter(row=>!["menu:save","menu:load"].includes(row.id)),canOpenMenu:false},V);
   else Y(V.town,V);
   return;
