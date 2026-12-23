@@ -1,9 +1,9 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createChencangQishanFreeScenarioInventory} from './chencang-qishan-free-scenario.mjs';
-import {createFreeChencangQishanTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
+import {createFreeChencangQishanTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
 import original from './chencang-qishan-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
-import {createChencangQishanResultClaim} from './result-receipts.mjs?v=0.73.137-free-chencang-qishan';
+import {createChencangQishanResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
@@ -131,10 +131,10 @@ export function createChencangQishanPreparation({base,nextCatalog,statsRules,mov
     let state=newGame({seed,deploymentSelection:selected});
     return Object.freeze({
       result:createChencangQishanResultClaim({inspect:()=>state}),
-      inspect:()=>state,
+      inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free ChencangQishan command not enabled in this candidate');
         state=reduce(state,command);
         return state;

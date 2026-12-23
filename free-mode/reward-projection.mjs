@@ -1,3 +1,4 @@
+import {allCarriedItemIds,copyItemStacks,replaceItemInventory,validateItemStacks,stackToolFromPool} from "../engine/item-stacks.mjs?v=0.73.249";
 // The eligible donor is the exact authenticated post-益州 story checkpoint.
 // Only the source-supported reward fields can cross the battle/story boundary.
 import xinyeSource from './xinye-source.mjs';
@@ -109,7 +110,7 @@ export function applyYizhouReward(entry,receipt,selectedIds) {
   }
   const inventoryCounts = p => {
     const total = [...p.warehouseCounts];
-    for(const u of p.party)for(const item of u.itemSlots)if(item!==255)total[item]++;
+    for(const u of p.party)for(const item of allCarriedItemIds(u))total[item]++;
     return total;
   };
   const previousInventory=inventoryCounts(p);
@@ -128,7 +129,7 @@ export function applyYizhouReward(entry,receipt,selectedIds) {
         experience:gain.experience,lastLearnedStrategyMarker:gain.lastLearnedStrategyMarker});
       Object.assign(u,gain);
     }
-    u.itemSlots=[...a.itemSlots];
+    replaceItemInventory(u,a,stackToolFromPool(p.itemInstances));
   }
   if(boosts.size||discovered.size)c.provenance.freeYizhou={version:1,
     actors:[...boosts.values()].sort((a,b)=>a.definitionIndex-b.definitionIndex),

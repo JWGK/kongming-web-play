@@ -1,3 +1,4 @@
+import {allCarriedItemIds,copyItemStacks,replaceItemInventory,validateItemStacks,stackToolFromPool} from "../engine/item-stacks.mjs?v=0.73.249";
 // Only this exact original save point can serve this game's Free Mode donor.
 // The inherited battle and story provenance is validated by the stock graph owner.
 import xinye from './xinye-source.mjs';
@@ -26,14 +27,15 @@ export function isNanmanTotalRewardCheckpoint(entry){
 }
 function inventory(persistent){
   const counts=[...persistent.warehouseCounts];
-  for(const u of persistent.party)for(const item of u.itemSlots)if(item!==255)counts[item]++;
+  for(const u of persistent.party)for(const item of allCarriedItemIds(u))counts[item]++;
   return counts;
 }
 function present(x){
   return {definitionIndex:x.definitionIndex,level:x.level,experience:x.experience,
-    lastLearnedStrategyMarker:x.lastLearnedStrategyMarker,itemSlots:[...x.itemSlots]};
+    lastLearnedStrategyMarker:x.lastLearnedStrategyMarker,itemSlots:[...x.itemSlots],...copyItemStacks(x)};
 }
-function validateProgress(prior,after){
+function validateProgress(prior,after,isTool){
+  validateItemStacks(after,isTool);
   need(integer(after.level,prior.level,99)&&integer(after.experience,0,255)&&
     integer(after.lastLearnedStrategyMarker,0,255)&&dense(after.itemSlots,prior.itemSlots.length,0,255),'武將資料不符');
   if(after.level===prior.level)need(after.experience>=prior.experience&&
@@ -78,7 +80,7 @@ export function applyNanmanTotalReward(entry,receipt,selected,stockCarry){
     need(allowed.has(a.definitionIndex)&&!actors.has(a.definitionIndex)&&integer(a.slotIndex,0,14)&&!slots.has(a.slotIndex),'受獎者不符');
     actors.add(a.definitionIndex);slots.add(a.slotIndex);
     const target=prior.party.find(u=>u.definitionIndex===a.definitionIndex);
-    need(a.classIndex===target.classIndex,'兵種不符');validateProgress(target,a);Object.assign(target,present(a));
+    need(a.classIndex===target.classIndex,'兵種不符');validateProgress(target,a,stackToolFromPool(prior.itemInstances));Object.assign(target,present(a));replaceItemInventory(target,a,stackToolFromPool(prior.itemInstances));
   }
   prior.warehouseCounts=[...receipt.warehouseCounts];prior.discoveryBytes=[...receipt.discoveryBytes];
   need((prior.discoveryBytes[167>>3]&(1<<(167&7)))!==0,'未完成神仙丹結算');
@@ -109,10 +111,10 @@ export function restoreNanmanTotalRewardBaseline(baseline,carry,phase,receipt){
     Array.isArray(patch.discoveries)&&patch.discoveries.length<=grantIds.size,'獎勵記錄格式不符');
   let last=-1;
   for(const a of patch.party){
-    need(keys(a,'definitionIndex,experience,itemSlots,lastLearnedStrategyMarker,level')&&integer(a.definitionIndex,last+1,235),'武將記錄不符');
+    need(keys(a,a.itemStacks===undefined?'definitionIndex,experience,itemSlots,lastLearnedStrategyMarker,level':'definitionIndex,experience,itemSlots,itemStacks,lastLearnedStrategyMarker,level')&&integer(a.definitionIndex,last+1,235),'武將記錄不符');
     last=a.definitionIndex;
     const target=p.party.find(u=>u.definitionIndex===a.definitionIndex);
-    need(target,'原隊伍缺少該武將');validateProgress(target,a);Object.assign(target,present(a));
+    need(target,'原隊伍缺少該武將');validateProgress(target,a,stackToolFromPool(p.itemInstances));Object.assign(target,present(a));replaceItemInventory(target,a,stackToolFromPool(p.itemInstances));
   }
   last=-1;
   for(const a of patch.warehouse){

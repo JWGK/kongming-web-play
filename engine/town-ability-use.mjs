@@ -1,3 +1,4 @@
+import {allCarriedItemIds} from "./item-stacks.mjs?v=0.73.249";
 // Native town abilities. Browser verification of held items is separate from
 // stock declarations; this module never adds an item to a shop or save.
 const sourceRom='acf307942c7dc645cbf66ae13127437de146a2c3ce89d68a55003509f2e97511';
@@ -32,7 +33,7 @@ export function validTownAbilityChange(event,before,after){
 function counts(p){
  const totals=Array(255).fill(0);
  for(let slot=0;slot<255;slot++)totals[slot]=p.warehouseCounts[slot];
- for(const actor of p.party)for(const slot of actor.itemSlots)if(slot!==255)totals[slot]++;
+ for(const actor of p.party)for(const slot of allCarriedItemIds(actor))totals[slot]++;
  return totals;
 }
 // Legacy independent maps must justify unsold items via consumed inventory;

@@ -1,3 +1,5 @@
+import {bagStack,stackCount,groupBagStacks,findBagDestination,validateItemStacks} from "./item-stacks.mjs?v=0.73.249";
+import {planStackAllocationActions,executeTownStackAction} from "./town-stack-actions.mjs?v=0.73.249";
 // Shared pure inventory planning. Existing native transactions remain canonical.
 // A plan does NOT mutate user state; hosts preflight/replay their receipts and
 // commit the whole detached result in one publication.
@@ -19,25 +21,54 @@ export function planInventoryBatch(state,intent,{inspect,isAvailable=()=>true}){
    if(state.warehouseCounts[slot]+next>CAP)return failure('warehouse_item_capacity',{itemSlotId:slot});
    add.set(slot,next);actions.push({type:'unequip',definitionIndex:a.definitionIndex,inventoryIndex:i});
   }
- }else if(intent.type==='allocate'){
+ }else if(['allocate','organize','use','return','transfer'].includes(intent.type)){
   const a=owner(intent.definitionIndex);if(!a)return failure('no_available_owner');
-  if(!Array.isArray(intent.items)||intent.items.length>255)return failure('invalid_selection');
-  const qty=new Map();
-  for(const row of intent.items){
-   const {itemSlotId:id,quantity:n}=row??{};
-   if(!int(id,0,254)||!int(n,1,10))return failure('invalid_selection');
-   qty.set(id,(qty.get(id)??0)+n);
-  }
-  const availableSlots=a.itemSlots.slice(3).flatMap((slot,i)=>slot===EMPTY?[i+3]:[]);
-  let total=0;
-  for(const [id,n] of qty){
-   if(!int(n,1,10))return failure('invalid_selection');
-   if(inspect(id).category!==3)return failure('not_non_equipment',{itemSlotId:id});
-   if(state.warehouseCounts[id]<n)return failure('item_not_owned',{itemSlotId:id});
-   total+=n;
-  }
-  if(total>availableSlots.length)return failure('bag_full',{needed:total,available:availableSlots.length});
-  for(const [id,n] of qty)for(let i=0;i<n;i++)actions.push({type:'exchange',from:{ownerDefinitionIndex:null,itemSlotId:id},to:{ownerDefinitionIndex:a.definitionIndex,inventoryIndex:availableSlots.shift()}});
+  const isTool=id=>inspect(id).category===3;
+  try{
+   validateItemStacks(a,isTool);
+   if(intent.type==='organize'){
+     const next=structuredClone(a);groupBagStacks(next,isTool);
+     if(JSON.stringify(next)!==JSON.stringify(a))actions.push({type:'stackGroup',definitionIndex:a.definitionIndex});
+   }else if(intent.type==='allocate'){
+     if(!Array.isArray(intent.items)||intent.items.length>255)return failure('invalid_selection');
+     const qty=new Map();
+     for(const row of intent.items){const {itemSlotId:id,quantity:n}=row??{};
+       if(!int(id,0,254)||!int(n,1,99))return failure('invalid_selection');
+       qty.set(id,(qty.get(id)??0)+n);
+     }
+     const next=structuredClone(a);groupBagStacks(next,isTool);
+     if(JSON.stringify(next)!==JSON.stringify(a))actions.push({type:'stackGroup',definitionIndex:a.definitionIndex});
+     actions.push(...planStackAllocationActions(next,state.warehouseCounts,[...qty].map(([itemSlotId,quantity])=>({itemSlotId,quantity})),isTool));
+   }else{
+     const {inventoryIndex,quantity}=intent;
+     if(!int(inventoryIndex,3,12)||!int(quantity,1,99))return failure('invalid_selection');
+     const id=a.itemSlots[inventoryIndex];
+     if(id===255||!isTool(id)||quantity>stackCount(a,inventoryIndex))return failure('item_not_owned');
+     if(intent.type==='use'){
+       if(!inspect(id).townUsable)return failure('not_usable_in_town');
+       for(let i=0;i<quantity;i++)actions.push({type:'use',definitionIndex:a.definitionIndex,inventoryIndex});
+     }else if(intent.type==='return'){
+       if(state.warehouseCounts[id]+quantity>CAP)return failure('warehouse_item_capacity');
+       actions.push({type:'stackMove',from:{ownerDefinitionIndex:a.definitionIndex,inventoryIndex},to:{ownerDefinitionIndex:null,itemSlotId:id},quantity});
+     }else{
+       const target=owner(intent.targetDefinitionIndex);
+       if(!target||target===a)return failure('no_available_owner');
+       const draft=structuredClone(target);groupBagStacks(draft,isTool);
+       if(JSON.stringify(draft)!==JSON.stringify(target))actions.push({type:'stackGroup',definitionIndex:target.definitionIndex});
+       let left=quantity;
+       while(left){
+         const slot=findBagDestination(draft,id);if(slot<3)return failure('bag_full');
+         const n=Math.min(left,CAP-stackCount(draft,slot));
+         actions.push({type:'stackMove',from:{ownerDefinitionIndex:a.definitionIndex,inventoryIndex},to:{ownerDefinitionIndex:target.definitionIndex,inventoryIndex:slot},quantity:n});
+         // model recipient only for destination planning, source slot never compacts.
+         const ids=bagStack(draft,slot);
+         draft.itemSlots[slot]=id;
+         if(ids.length+n>1)(draft.itemStacks??={})[slot]=[...ids,...Array(n).fill(id)];
+         left-=n;
+       }
+     }
+   }
+  }catch(error){if(error instanceof RangeError)return failure(error.message);throw error;}
  }else throw Error('invalid_intent');
  const freeze=a=>{if(a.from)Object.freeze(a.from);if(a.to)Object.freeze(a.to);return Object.freeze(a)};
  return Object.freeze({ok:true,actions:Object.freeze(actions.map(freeze))});
@@ -71,11 +102,16 @@ export function inventoryBatchView({persistentState,stage,transaction,inventory,
  const owners=persistentState.party.filter(isAvailable).map(actor=>({
    definitionIndex:actor.definitionIndex,nameJa:actor.nameJa,
    equipmentCount:actor.itemSlots.slice(0,3).filter(x=>x!==EMPTY).length,
-   bagFree:actor.itemSlots.slice(3).filter(x=>x===EMPTY).length
+   bagFree:actor.itemSlots.slice(3).filter(x=>x===EMPTY).length,
+   bag:actor.itemSlots.flatMap((id,index)=>index>=3&&id!==EMPTY?[{itemSlotId:id,inventoryIndex:index,quantity:stackCount(actor,index)}]:[])
  }));
  const warehouse=inventory('warehouse').filter(row=>row.category===3&&int(row.count,1,255)&&int(row.itemSlotId,0,254)).map(row=>({
    itemSlotId:row.itemSlotId,nameJa:row.nameJa,category:row.category,count:row.count
  }));
- return {stage,owner:transaction.owner??null,owners,warehouse};
+ const bag=Number.isInteger(transaction.owner)?inventory(transaction.owner).filter(row=>row.category===3&&row.inventoryIndex>=3).map(row=>({
+   itemSlotId:row.itemSlotId,inventoryIndex:row.inventoryIndex,nameJa:row.nameJa,
+   count:owners.find(a=>a.definitionIndex===transaction.owner)?.bag.find(r=>r.inventoryIndex===row.inventoryIndex)?.quantity??1,
+   townUsable:!!row.townUsable,townUseEligible:row.townUseEligible!==false
+ })):[];return {stage,owner:transaction.owner??null,owners,warehouse,bag};
  }catch(error){console.warn('Batch inventory projection unavailable',error);return null;}
 }

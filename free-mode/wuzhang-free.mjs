@@ -1,9 +1,9 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createWuzhangFreeScenarioInventory} from './wuzhang-free-scenario.mjs';
-import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
+import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
 import original from './wuzhang-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
-import {createWuzhangResultClaim} from './result-receipts.mjs?v=0.73.145-free-wuzhang';
+import {createWuzhangResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
 export {wuzhangUnlockStatus} from './wuzhang-unlock.mjs';
 import { chapter4WuzhangProfile } from '../engine/chapter4-wuzhang-source-constants.mjs';
@@ -126,10 +126,10 @@ export function createWuzhangPreparation({base,nextCatalog,statsRules,movementPr
     let state=newGame({seed,deploymentSelection:selected});
     return Object.freeze({
       result:createWuzhangResultClaim({inspect:()=>state}),
-      inspect:()=>state,
+      inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free Wuzhang command not enabled in this candidate');
         state=reduce(state,command);
         return state;

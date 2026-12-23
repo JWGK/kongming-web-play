@@ -1,6 +1,6 @@
 // Root4 camp menu projection. The actual owner publishes every selection.
 // Inventory and persistence adapters must be bound before those entries admit actions.
-import {campItemMenuStages} from './qishan-camp-inventory.mjs?v=0.73.247';
+import {campItemMenuStages} from './qishan-camp-inventory.mjs?v=0.73.249';
 import {openTownMenu, chooseTownMenuOption, backWithinTownMenu, townMenuOptions, nativeTownMenuOrder} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
 // Read the single source hint currently selected by camp opcode 0x30.

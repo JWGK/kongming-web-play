@@ -1,4 +1,4 @@
-import {createDetachedTownSession} from "./settled-town-session.mjs?v=0.73.247-inventory-batch";
+import {createDetachedTownSession} from "./settled-town-session.mjs?v=0.73.249-item-stacks";
 // Original Chengdu in the alternate lead-up to Map40. On free activity,
 // script 5:1:6 permits only city 7 and uses chapter 5 common text bank 4.
 const root = 'chapter5-kongming-return';

@@ -1,3 +1,4 @@
+import {stackCount} from "./item-stacks.mjs?v=0.73.249";
 /**
  * Controller adapter for the Root4 camp's existing town inventory menu.
  * The caller is the source owner; the item inspection hook must use its
@@ -5,8 +6,8 @@
  */
 import {townItemOptions,chooseTownTradeOption,chooseTownInventoryOption} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
-import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.247';
-import {validateQishanCampInventoryOperations} from './qishan-camp-manual.mjs?v=0.73.70-pursuit-save';
+import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.249';
+import {validateQishanCampInventoryOperations} from './qishan-camp-manual.mjs?v=0.73.249';
 
 const WAREHOUSE='warehouse', EMPTY=255;
 
@@ -38,7 +39,7 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
     const member=members.get(owner);
     if(!member)throw new RangeError('Current camp party member required');
     return member.itemSlots.flatMap((slot,index)=>
-      slot!==EMPTY?[{...inspect(slot,owner),inventoryIndex:index}]:[]);
+      slot!==EMPTY?[{...inspect(slot,owner),...(index>=3&&member.itemStacks?.[index]?{count:stackCount(member,index)}:{}),inventoryIndex:index}]:[]);
   }
   function project(menu) {
     if(!campItemMenuStages.includes(menu.stage))return null;
@@ -92,6 +93,10 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
     } else if(intent?.type==='allocate'){
       if(keys!=='definitionIndex,items,type'||!Number.isInteger(intent.definitionIndex)||!members.has(intent.definitionIndex)||
         !Array.isArray(intent.items)||intent.items.some(row=>Object.keys(row??{}).sort().join(',')!=='itemSlotId,quantity'))return false;
+    } else if(['organize','use','return','transfer'].includes(intent?.type)){
+      if(menu.stage!=='inventoryView'||owner!==intent.definitionIndex||!members.has(owner))return false;
+      const want=intent.type==='organize'?'definitionIndex,type':intent.type==='transfer'?'definitionIndex,inventoryIndex,quantity,targetDefinitionIndex,type':'definitionIndex,inventoryIndex,quantity,type';
+      if(keys!==want)return false;
     } else return false;
     const plan=planInventoryBatch(persistentState,intent,{inspect});
     if(!plan.ok)throw new RangeError(plan.reason);

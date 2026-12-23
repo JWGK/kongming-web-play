@@ -10,7 +10,7 @@
   <script type="module">
     document.getElementById('site-version-footer').textContent = document.getElementById('site-version').textContent;
     try {
-      await import('./entry/start.mjs?v=0.73.248-completion');
+      await import('./entry/start.mjs?v=0.73.249-item-stacks');
     } catch (error) {
       const begin = document.getElementById('entry-begin');
       document.getElementById('entry-loading-status').textContent = '標題畫面未能載入，請再試。';
@@ -24,6 +24,8 @@
 body.title-only .game-toolbar > :not(#game-audio):not(#game-audio-status):not(#game-new){display:none}
 body.title-hydrating #battle-view,body.title-hydrating #save-transfer{display:none}
 #title-handoff[hidden]{display:none}
+/* Keep the skip-link target focusable without outlining the entire game area. */
+#battle-view:focus{outline:none}
 /* A stale title menu must not coexist with an already published battlefield. */
 #battle-view:has(> #battle-workspace:not([hidden])) > #entry-shell[data-stale-tactical-title]{display:none!important}
 body.title-resume-loading #presentation-loading {scroll-margin-top:1rem}
@@ -40,7 +42,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
   <a class="skip-link" href="#battle-view">前往遊戲畫面</a>
   <header class="site-header">
     <div class="brand"><span class="seal" aria-hidden="true">孔明</span><span>三國志孔明傳<small>瀏覽器版・開發試作</small></span></div>
-    <span class="version">開發版 <strong id="site-version">0.73.248</strong></span>
+    <span class="version">開發版 <strong id="site-version">0.73.249</strong></span>
   </header>
   <main>
     <h1 class="sr-only">三國志孔明傳</h1>

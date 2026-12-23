@@ -1,9 +1,9 @@
 // Web-only completion journal attached to one validated Luoyang II manual save.
 // Native tactical proof remains unchanged. Each row is replayed through the
 // same stage-specific reward validator used for an ordinary Free Mode win.
-import {projectStoryFreeReward,shrinkReceipt,expandReceipt} from './xinye-story-reward.mjs?v=0.73.171-max';
-import {projectChanganVictory} from './changan-free-result-projection.mjs';
-import {projectThreeKingdomsVictory} from './three-kingdoms-free-result-projection.mjs';
+import {projectStoryFreeReward,shrinkReceipt,expandReceipt} from './xinye-story-reward.mjs?v=0.73.249';
+import {projectChanganVictory} from './changan-free-result-projection.mjs?v=0.73.249';
+import {projectThreeKingdomsVictory} from './three-kingdoms-free-result-projection.mjs?v=0.73.249';
 
 import {maxPreviewMask,maxJournalLimit} from './max-progress-meta.mjs';
 function project(campaign,stage,receipt,selected) {

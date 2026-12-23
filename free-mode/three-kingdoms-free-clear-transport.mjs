@@ -1,10 +1,10 @@
-import {validateCompletionInventoryJournal,appendCompletionInventoryJournal,completionInventoryReplay} from "./completion-inventory-journal.mjs?v=0.73.248-completion";
+import {validateCompletionInventoryJournal,appendCompletionInventoryJournal,completionInventoryReplay} from "./completion-inventory-journal.mjs?v=0.73.249-item-stacks";
 // Optional resource delta within an existing physical Map49 ordinary frame.
 // No extra save slot, storage writes or replacement of the original tactical proof.
-import {advanceThreeKingdomsCumulativeProjection,restoreThreeKingdomsCumulativeProjection} from './three-kingdoms-free-result-projection.mjs';
+import {advanceThreeKingdomsCumulativeProjection,restoreThreeKingdomsCumulativeProjection} from './three-kingdoms-free-result-projection.mjs?v=0.73.249';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 const bases=['KONGMING-LUOYANG-II-POST-MANUAL/1\n','KONGMING-LUOYANG-II-COMPLETION-MENU-MANUAL/1\n'];
-import {appendMaxVictory,restoreMaxProgress} from './max-clear-progress.mjs?v=0.73.248-completion';
+import {appendMaxVictory,restoreMaxProgress} from './max-clear-progress.mjs?v=0.73.249-item-stacks';
 import {maxPreviewMask,maxJournalLimit} from './max-progress-meta.mjs';
 const journalKey='freeMaxVictories';
 const inventoryKey='completionInventoryV1';

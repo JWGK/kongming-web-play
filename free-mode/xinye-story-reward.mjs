@@ -1,3 +1,4 @@
+import {allCarriedItemIds,copyItemStacks,replaceItemInventory,validateItemStacks,stackToolFromPool} from "../engine/item-stacks.mjs?v=0.73.249";
 // Experimental detached Map49 reward adapter for 新野城. No rank policy,
 // storage access or dependence on an invented old-story checkpoint.
 import source from './xinye-source.mjs';
@@ -5,9 +6,9 @@ import yizhou from './yizhou-source.mjs';
 import yangping from './yangping-source.mjs';
 import sanjiang from './sanjiang-source.mjs';
 import nanman from './nanman-total-source.mjs';
-import {projectWuzhangVictory} from './wuzhang-free-result-projection.mjs';
-import {projectJietingVictory} from './jieting-free-result-projection.mjs';
-import {projectChencangQishanVictory} from './chencang-qishan-free-result-projection.mjs';
+import {projectWuzhangVictory} from './wuzhang-free-result-projection.mjs?v=0.73.249';
+import {projectJietingVictory} from './jieting-free-result-projection.mjs?v=0.73.249';
+import {projectChencangQishanVictory} from './chencang-qishan-free-result-projection.mjs?v=0.73.249';
 
 const int=(n,low,high)=>Number.isInteger(n)&&n>=low&&n<=high;
 const need=(ok,part)=>{if(!ok)throw new RangeError('CLEAR_FREE_XINYE_'+part);};
@@ -27,7 +28,7 @@ const profiles = [
 const bit=(bytes,id)=>(bytes[id>>3]&(1<<(id&7)))!==0;
 function inventory(p){
  const n=[...p.warehouseCounts];
- for(const u of p.party)for(const id of u.itemSlots)if(id!==255)n[id]++;
+ for(const u of p.party)for(const id of allCarriedItemIds(u))n[id]++;
  return n;
 }
 function mainline(p){
@@ -40,7 +41,7 @@ export function projectClearXinyeVictory(prior,receipt,selection){return project
 function projectEarlyVictory(stage,prior,receipt,selection){
  const profile=profiles[stage];
  need(profile,'STAGE');
- need(mainline(prior),'CARRY');
+ need(mainline(prior),'CARRY');const isTool=stackToolFromPool(prior.itemInstances);for(const actor of prior.party)validateItemStacks(actor,isTool);
  need(Array.isArray(selection)&&selection.length<=15&&selection.includes(0)&&
    new Set(selection).size===selection.length&&selection.every(i=>prior.party.some(u=>u.definitionIndex===i)),'SQUAD');
  const expectedCurrency=Math.min(currencyCap,prior.currency+profile.grant);
@@ -62,7 +63,7 @@ function projectEarlyVictory(stage,prior,receipt,selection){
    if(a.level!==unit.level||a.experience!==unit.experience)need(a.experience<100,'ACTOR_XP_REMAINDER');
    for(const id of a.itemSlots)need(id===255||int(prior.itemInstances[id]?.definitionId,0,254),'ACTOR_ITEM');
    Object.assign(unit,{experience:a.experience,level:a.level,itemSlots:[...a.itemSlots],
-     lastLearnedStrategyMarker:a.lastLearnedStrategyMarker});
+     lastLearnedStrategyMarker:a.lastLearnedStrategyMarker});replaceItemInventory(unit,a,isTool);
  }
  result.currency=expectedCurrency;
  result.warehouseCounts=[...receipt.warehouseCounts];

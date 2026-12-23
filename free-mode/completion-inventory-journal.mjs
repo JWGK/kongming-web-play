@@ -1,3 +1,4 @@
+import {stackActionTypes,validateStackAction} from "../engine/town-stack-actions.mjs?v=0.73.249";
 // Versioned post-clear non-shop item journal; no direct storage access.
 // Append only after authenticated native proof and current owner validation.
 const LIMIT=512;
@@ -8,7 +9,7 @@ const endpoint=e=>e?.ownerDefinitionIndex===null?
  exact(e,'itemSlotId,ownerDefinitionIndex')&&int(e.itemSlotId,0,255):
  exact(e,'inventoryIndex,ownerDefinitionIndex')&&int(e.ownerDefinitionIndex,0,511)&&int(e.inventoryIndex,3,12);
 export function validateCompletionInventoryAction(action){
- const a=action;
+ const a=action;if(stackActionTypes.includes(a?.type)&&a.type!=='stackBuy')return validateStackAction(a);
  switch(a?.type){
  case 'equip':need(exact(a,'definitionIndex,itemSlotId,type')&&int(a.definitionIndex,0,511)&&int(a.itemSlotId,0,254),'completion_equip');break;
  case 'unequip':need(exact(a,'definitionIndex,inventoryIndex,type')&&int(a.definitionIndex,0,511)&&int(a.inventoryIndex,0,2),'completion_unequip');break;
