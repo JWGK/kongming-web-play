@@ -1,4 +1,6 @@
-// Read-only inspection of the authenticated Map49 completion carry.
+import {planInventoryBatch,inventoryBatchView} from "../engine/town-inventory-batch.mjs?v=0.73.247";
+import {appendInventoryBatchControls} from "../engine/town-inventory-batch-ui.mjs?v=0.73.247";
+// Authenticated completion carry inspection and shared detached item transactions.
 // Reuses the same native stat calculation, locale and town party renderer.
 import {appendTownPartyInfo,townItemOptions,chooseTownTradeOption,chooseTownInventoryOption,backWithinTownMenu} from '../engine/town-menu-core.mjs?v=0.73.57-qishan-camp';
 import {createBattleStatsCalculator} from '../engine/battle-stats.mjs';
@@ -64,14 +66,20 @@ export function paintCompletionInspection(doc,node,id,data){
 
 // Keep native completion ownership/read-only semantics, but reuse the exact
 // town item state transitions, options, item service and presenters.
-function createStockCompletionItems(doc,campaign,data,stock,current){
-  const persistentState=requireState(campaign);
+function createStockCompletionItems(doc,campaign,data,stock,current,townStock){
+  let persistentState=requireState(campaign);
   const options=doc.getElementById('entry-options');
   const panel=doc.getElementById('entry-item-description');
   const info=doc.getElementById('entry-information');
   const cash=doc.getElementById('entry-currency');
   const state={stage:'owners',transaction:{type:'manage'},persistentState};
   const go=stage=>{state.stage=stage};
+  let dirty=false;
+  function operate(actions){
+    const change=stock.commit(actions);
+    if(change.applied){campaign=change.campaign;persistentState=requireState(campaign);state.persistentState=persistentState;stock=townStock(campaign);dirty=true;}
+    return change;
+  }
   function inventory(owner){
     if(owner==='warehouse')
       return persistentState.warehouseCounts.flatMap((count,slot)=>count?[{...stock.inspect(slot),count}]:[]);
@@ -91,7 +99,7 @@ function createStockCompletionItems(doc,campaign,data,stock,current){
     options.replaceChildren();
     const owner=state.transaction?.owner;
     const definition=owner==='warehouse'?null:owner;
-    const actor=data.party.find(row=>row.definitionIndex===owner);
+    const actor=persistentState.party.find(row=>row.definitionIndex===owner);
     const local=data.local;
     const stage=state.stage;
     const rawRows=townItemOptions(state,option,{stock:()=>[],inspect:stock.inspect,inventory});
@@ -99,7 +107,7 @@ function createStockCompletionItems(doc,campaign,data,stock,current){
       box.textContent='道具';
       stock.info(info,{},local);
     }else if(stage==='inventoryView'){
-      box.textContent=owner==='warehouse'?'倉庫':actor?.nameJa;
+      box.textContent=owner==='warehouse'?'倉庫':data.party.find(u=>u.definitionIndex===owner)?.nameJa;
       stock.info(info,{inventory:inventory(owner)},local);
     }else if(stage==='equipmentSlots'){
       box.textContent='裝備';
@@ -108,6 +116,7 @@ function createStockCompletionItems(doc,campaign,data,stock,current){
       box.textContent='道具說明';
       stock.info(info,{},local);
     }
+    if(dirty)box.append(element(doc,'small','（已調整道具，請返回通關選單儲存）'));
     prompt.replaceChildren(box);prompt.hidden=false;
     stock.panel(panel,stage==='itemActions'?inspections(state.transaction.itemSlotId,definition):null);
     for(const row of rawRows){
@@ -128,24 +137,30 @@ function createStockCompletionItems(doc,campaign,data,stock,current){
       const button=stock.button(stock.label(display,local));
       button.dataset.completionStockOption=row.id;
       // Read-only here: do not issue an equipment, consume or exchange operation.
-      button.disabled=stage==='itemActions'||row.enabled===false;
-      if(stage==='itemActions')button.title='通關記錄僅供查閱';
+      button.disabled=row.enabled===false;
       button.addEventListener('click',()=>{
         if(!current()||!options.contains(button)||button.disabled)return;
         stock.cue();
-        if(stage==='owners')chooseTownTradeOption(state,row,go);
-        else if(stage==='inventoryView'){
-          chooseTownInventoryOption(state,row,go,()=>{throw new Error('Completion inventory cannot mutate the clear record');});
-        }else if(stage==='equipmentSlots'){
-          const slot=actor?.itemSlots[row.inventoryIndex];
-          if(!Number.isInteger(slot)||slot===255)return;
-          Object.assign(state.transaction,{itemSlotId:slot,inventoryIndex:row.inventoryIndex});go('itemActions');
-        }
-        paint(prompt);
+        try{
+          if(stage==='owners')chooseTownTradeOption(state,row,go);
+          else if(stage==='useConfirm'){
+            if(row.id==='use:yes')operate([{type:'use',definitionIndex:state.transaction.owner,inventoryIndex:state.transaction.inventoryIndex}]);
+            state.transaction={type:'manage',owner:state.transaction.owner};go('inventoryView');
+          }else chooseTownInventoryOption(state,row,go,action=>operate([action]));
+          paint(prompt);
+        }catch(error){console.warn('Completion inventory refused',error);box.append(element(doc,'p','未能完成，道具保持不變。'));}
       });
-      if(stage==='equipmentSlots'&&slot===255)button.disabled=true;
+
       options.append(stock.row(button,description));
     }
+    const batch=inventoryBatchView({persistentState,stage,transaction:state.transaction,inventory,isAvailable:a=>[0,6].includes(a.entityControlClass)});
+    appendInventoryBatchControls(doc,options,batch,{current,local,submit(intent){
+      if(!current())return {applied:false,reason:'stale'};
+      const plan=planInventoryBatch(persistentState,intent,{inspect:stock.inspect,isAvailable:a=>[0,6].includes(a.entityControlClass)});
+      if(!plan.ok)return plan;
+      if(plan.actions.length)operate(plan.actions);
+      paint(prompt);return {applied:true};
+    }});
     if(stage==='owners')options.append(nativeReturn);
     else {
       const back=stock.button('返回');back.dataset.completionStockOption='back';
@@ -179,7 +194,7 @@ export function createCompletionInspection({readCompletion,isCurrent,readScreen,
       const box=element(document,'div');
       box.dataset.completionInspection=id;
       box.className='entry-information';
-      if(data&&id==='items'){items??=createStockCompletionItems(document,completion.campaign,data,townStock(completion.campaign),current);items.paint(prompt);return;}
+      if(data&&id==='items'){items??=createStockCompletionItems(document,completion.campaign,data,townStock(completion.campaign),current,townStock);items.paint(prompt);return;}
       if(data)paintCompletionInspection(document,box,id,data);
       else if(failed){
         box.append(element(document,'p','未能讀取通關資料，原有記錄未有更改。'));

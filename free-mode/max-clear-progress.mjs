@@ -14,13 +14,15 @@ function project(campaign,stage,receipt,selected) {
   return projectStoryFreeReward(stage,campaign,receipt,selected,{afterGoodEnding:true});
 }
 
-export function restoreMaxProgress(campaign,entries,legacyThree = false) {
+export function restoreMaxProgress(campaign,entries,legacyThree = false,before = null) {
   const mask = maxPreviewMask(entries) | (legacyThree ? 512 : 0);
-  let current = campaign;
+  let current = campaign,index=0;
   for (const {stage,receipt,selected} of entries ?? []) {
+    if(before)current=before(index,current);
     const full = expandReceipt(current.persistentState,receipt);
-    current = {...current,persistentState:project(current,stage,full,selected)};
+    current = {...current,persistentState:project(current,stage,full,selected)};index++;
   }
+  if(before)current=before(index,current);
   return {campaign:current,mask};
 }
 

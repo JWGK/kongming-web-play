@@ -1,3 +1,4 @@
+import {validateCompletionInventoryJournal} from "../free-mode/completion-inventory-journal.mjs?v=0.73.248-completion";
 import {maxClearMask,maxPreviewMask} from '../free-mode/max-progress-meta.mjs';
 import {decompressRecordText} from '../entry/local-record-codec.mjs';
 
@@ -85,6 +86,7 @@ export function classifyBonusFrame(frame) {
           !Array.isArray(priorThree.patch.discoveries) || priorThree.patch.discoveries.length > 255) return null;
       maxMask |= 512;
     }
+    if(Object.hasOwn(record,"completionInventoryV1")){try{validateCompletionInventoryJournal(record.completionInventoryV1,record.freeMaxVictories?.length??0)}catch{return null;}delete record.completionInventoryV1;}
     delete record.freeMaxVictories;
     delete record.freeThreeProjection;
     if (prefix === luoyang ? !validateLuoyang(record, nativeTurns) :
