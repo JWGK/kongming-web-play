@@ -1,4 +1,4 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.249-item-stacks';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.250-all-carried';
 
 const chapter='chapter5-changan-source';
 const context=Object.freeze({root:5,section:0,block:1});

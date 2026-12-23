@@ -11,16 +11,27 @@ export function planInventoryBatch(state,intent,{inspect,isAvailable=()=>true}){
  if(!valid)throw Error('invalid_inventory');
  const owner=id=>state.party.find(a=>a.definitionIndex===id&&isAvailable(a));
  const actions=[];
- if(intent.type==='strip'){
+ if(intent.type==='strip'||intent.type==='stripAllCarried'){
+  const all=intent.type==='stripAllCarried';
   const owners=intent.definitionIndex===null?state.party.filter(isAvailable):[owner(intent.definitionIndex)];
   if(!owners[0])return failure('no_available_owner');
-  const add=new Map();
-  for(const a of owners)for(let i=0;i<3;i++){
-   const slot=a.itemSlots[i];if(slot===EMPTY)continue;
-   const next=(add.get(slot)??0)+1;
-   if(state.warehouseCounts[slot]+next>CAP)return failure('warehouse_item_capacity',{itemSlotId:slot});
-   add.set(slot,next);actions.push({type:'unequip',definitionIndex:a.definitionIndex,inventoryIndex:i});
-  }
+  const add=new Map(),isTool=id=>inspect(id).category===3;
+  try{
+   for(const a of owners){
+    if(all)validateItemStacks(a,isTool);
+    for(let i=0;i<(all?13:3);i++){
+     const slot=a.itemSlots[i];if(slot===EMPTY)continue;
+     const quantity=i<3?1:stackCount(a,i);
+     if(i>=3&&!isTool(slot))return failure('not_non_equipment',{itemSlotId:slot});
+     const next=(add.get(slot)??0)+quantity;
+     if(state.warehouseCounts[slot]+next>CAP)return failure('warehouse_item_capacity',{itemSlotId:slot,quantity:next,warehouseCount:state.warehouseCounts[slot]});
+     add.set(slot,next);
+     // Each slot is an established native receipt; no implicit compaction, deletion or new save format.
+     if(i<3)actions.push({type:'unequip',definitionIndex:a.definitionIndex,inventoryIndex:i});
+     else actions.push({type:'stackMove',from:{ownerDefinitionIndex:a.definitionIndex,inventoryIndex:i},to:{ownerDefinitionIndex:null,itemSlotId:slot},quantity});
+    }
+   }
+  }catch(error){if(error instanceof RangeError)return failure(error.message);throw error;}
  }else if(['allocate','organize','use','return','transfer'].includes(intent.type)){
   const a=owner(intent.definitionIndex);if(!a)return failure('no_available_owner');
   const isTool=id=>inspect(id).category===3;

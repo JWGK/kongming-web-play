@@ -10,7 +10,7 @@ export function decodeDetachedTownBatchChoice(key){
   const intent=JSON.parse(text), own=(o,fields)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).sort().join(',')===fields,
     int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
   if(JSON.stringify(intent)!==text)throw new RangeError('Noncanonical town batch input');
-  if(intent?.type==='strip'){
+  if(intent?.type==='strip'||intent?.type==='stripAllCarried'){
     if(!own(intent,'definitionIndex,type')||!(intent.definitionIndex===null||int(intent.definitionIndex,511)))throw new RangeError('Invalid strip batch input');
   }else if(intent?.type==='allocate'){
     if(!own(intent,'definitionIndex,items,type')||!int(intent.definitionIndex,511)||!Array.isArray(intent.items)||intent.items.length>255||

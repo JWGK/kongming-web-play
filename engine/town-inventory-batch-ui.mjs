@@ -1,7 +1,7 @@
 import {officerDisplayName} from "../story/officer-display-name.mjs?v=0.73.183-officer-names";
 // Shared transient UI; owns no campaign state or save file. All user inputs
 // are re-planned by the authenticated current host when submitted.
-const messages=Object.freeze({warehouse_item_capacity:'倉庫該物品已接近99件，無法整批卸下。沒有變動。',bag_full:'武將攜帶欄空位不足，沒有變動。',item_not_owned:'倉庫數量不足，沒有變動。',no_available_owner:'沒有可用武將。',not_non_equipment:'只能批量分配非裝備道具。',invalid_selection:'請檢查道具及數量。',stale:'畫面已更新，請重新選擇。',prepare_failed:'未能核對整批交易，沒有變動。',inventory_journal_capacity:'現有記錄容量不足，請先存檔或推進劇情；沒有變動。',empty_inventory_slot:'沒有可卸下裝備。',base_ability_at_cap:'已達能力上限，整批操作取消，沒有扣除道具。',base_intelligence_at_cap:'已達智力上限，整批操作取消，沒有扣除道具。',bag_slot_incompatible:'攜帶格容量不足或道具不同。',not_usable_in_town:'這個道具不能在城中使用。',save_capacity:'現有記錄容量不足，沒有變動。'});
+const messages=Object.freeze({warehouse_item_capacity:'倉庫該物品將超過99件，無法整批回倉。裝備及道具保持不變。',bag_full:'武將攜帶欄空位不足，沒有變動。',item_not_owned:'倉庫數量不足，沒有變動。',no_available_owner:'沒有可用武將。',not_non_equipment:'只能批量分配非裝備道具。',invalid_selection:'請檢查道具及數量。',stale:'畫面已更新，請重新選擇。',prepare_failed:'未能核對整批交易，沒有變動。',inventory_journal_capacity:'現有記錄容量不足，請先存檔或推進劇情；沒有變動。',empty_inventory_slot:'沒有可卸下裝備。',base_ability_at_cap:'已達能力上限，整批操作取消，沒有扣除道具。',base_intelligence_at_cap:'已達智力上限，整批操作取消，沒有扣除道具。',bag_slot_incompatible:'攜帶格容量不足或道具不同。',not_usable_in_town:'這個道具不能在城中使用。',save_capacity:'現有記錄容量不足，沒有變動。'});
 const errorText=reason=>messages[reason]??'未能完成整批操作，原有道具保持不變。';
 function node(doc,tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 const button=(doc,text,run)=>{const b=node(doc,'button',text);b.type='button';b.addEventListener('click',run);return b;};
@@ -49,16 +49,18 @@ export function appendInventoryBatchControls(doc,parent,view,{current,submit,loc
  const stripAll=view.stage==='owners', individual=view.owners.find(a=>a.definitionIndex===view.owner);
  const section=node(doc,'div');section.dataset.inventoryBatchControls='1';Object.assign(section.style,{display:'grid',gap:'8px',gridColumn:'1/-1'});
  const name=a=>local(officerDisplayName(a.nameJa??'武將 '+a.definitionIndex));
+ const bagQuantity=a=>(a.bag??[]).reduce((sum,item)=>sum+item.quantity,0);
+ const itemQuantity=a=>a.equipmentCount+bagQuantity(a);
  const strip=(actor,event)=>{if(!current())return;const roster=actor?[actor]:view.owners;
-   const count=roster.reduce((sum,a)=>sum+a.equipmentCount,0);
-   const d=makeDialog(doc,actor?'卸下 '+name(actor)+' 全部裝備':'卸下全軍裝備',current,event);
-   d.content.append(node(doc,'p','將 '+count+' 件已裝備武器、防具及輔助裝備移回倉庫。攜帶道具不變。'));
-   d.content.append(node(doc,'p','只有整批符合倉庫容量先會完成。'));
-   d.confirm.disabled=!count;
-   d.confirm.onclick=()=>d.submit({type:'strip',definitionIndex:actor?.definitionIndex??null},submit);
+   const gear=roster.reduce((sum,a)=>sum+a.equipmentCount,0),tools=roster.reduce((sum,a)=>sum+bagQuantity(a),0);
+   const d=makeDialog(doc,actor?'將 '+name(actor)+' 的裝備及道具回倉':'全軍裝備及道具回倉',current,event);
+   d.content.append(node(doc,'p','將 '+gear+' 件已裝備武器、防具及輔助裝備，以及 '+tools+' 件攜帶道具（包含堆疊中的每一件）移回倉庫。'));
+   d.content.append(node(doc,'p','只有整批符合倉庫每款最多 99 件的容量才會完成；不會丟棄物品。'));
+   d.confirm.disabled=gear+tools===0;
+   d.confirm.onclick=()=>d.submit({type:'stripAllCarried',definitionIndex:actor?.definitionIndex??null},submit);
  };
- if(stripAll){const b=button(doc,'一鍵卸下全軍裝備',event=>strip(null,event));b.disabled=disabled||!view.owners.some(a=>a.equipmentCount);section.append(b);}
- if(individual){const b=button(doc,'一鍵卸下此武將裝備',event=>strip(individual,event));b.disabled=disabled||!individual.equipmentCount;section.append(b);}
+ if(stripAll){const b=button(doc,'一鍵全軍裝備及道具回倉',event=>strip(null,event));b.disabled=disabled||!view.owners.some(a=>itemQuantity(a));section.append(b);}
+ if(individual){const b=button(doc,'一鍵此武將裝備及道具回倉',event=>strip(individual,event));b.disabled=disabled||!itemQuantity(individual);section.append(b);}
  if(individual){
    const organize=button(doc,'整理及堆疊攜帶道具',async(event)=>{
      if(!current())return;const d=makeDialog(doc,'整理及堆疊攜帶道具',current,event);
