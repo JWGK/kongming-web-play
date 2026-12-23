@@ -1,7 +1,7 @@
 import {createThreeKingdomsFormation} from './three-kingdoms-free-formation.mjs?v=0.73.254';
 import {createThreeKingdomsFreeScenarioInventory} from './three-kingdoms-free-scenario.mjs';
-import {createBattleAI} from '../engine/battle-ai.mjs?v=0.73.149-free-three-kingdoms';
-import {createFreeThreeKingdomsCandidate} from '../engine/battle-state.mjs?v=0.73.256-exclusive-off';
+import {createBattleAI} from '../engine/battle-ai.mjs?v=0.73.257-native-animation';
+import {createFreeThreeKingdomsCandidate} from '../engine/battle-state.mjs?v=0.73.257-native-animation';
 import {createThreeKingdomsResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {replayItemDefinition} from '../ng-plus/item-catalog.mjs';
 import nativeCache from './xinye-source.mjs';
@@ -49,7 +49,7 @@ export function createThreeKingdomsPreparation({base,party,statsRules,movementPr
   let state=engine.newGame({seed,deploymentSelection:selected});
   const result=createThreeKingdomsResultClaim({inspect:()=>state});
   const permitted=new Set(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait',
-    'end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','begin_item_targeting','item','transfer_item','transfer_stack_item']);
+    'end_player_phase','attack','attack_animated','advance_animated','strategy_animated','item_animated','attack_native_off','advance_native_off','strategy_native_off','item_native_off','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','exclusive_animated','exclusive_native_off','begin_item_targeting','item','transfer_item','transfer_stack_item']);
   return Object.freeze({result,inspect:()=>state,descriptionRules:rules,choices:()=>engine.choices(state),leg:()=>leg,legOneTurns:()=>legOneTurns,spriteRoster,
    dispatch(command){
     requireExact(permitted.has(command?.type),'Unsupported Free 三國決戰 command');

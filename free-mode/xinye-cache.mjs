@@ -3,7 +3,7 @@
 // acquisition handler. That handler indexes warehouse/discovery by instance,
 // including setting discovery when the instance is full (FC5E..FCA8).
 import source from './xinye-source.mjs';
-import {drawOriginalRandom} from '../engine/combat.mjs';
+import {drawOriginalRandom} from '../engine/combat.mjs?v=0.73.257-native-animation';
 import {acquireScenarioWarehouseItem} from '../engine/scenario-inventory.mjs';
 
 export function drawXinyeCacheItem({rngState,selector,recordIndex,contextId='6:0:0',...inventory}) {
