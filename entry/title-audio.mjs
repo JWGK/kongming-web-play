@@ -125,6 +125,7 @@ export function createTitleAudio(document) {
   showButton();
   return {
     unlock, release,
+    restoreEnabledPreference(){if(released)return;enabled=true;showButton();void unlock();},
     borrowForFreeBattle() {
       if (released || freeBattleOwner) throw new Error("Title audio is unavailable for transfer");
       const owner = {};

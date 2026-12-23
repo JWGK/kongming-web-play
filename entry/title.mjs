@@ -19,7 +19,7 @@ function addLabel(parent, text, box, size, {opacity = 1, color = '#fff4cf', alig
   parent.append(el);
 }
 
-export async function mountTitle({data, launch, loadRecords, sound, freeInspect = null, mountFreeBattle, openFreeMode = false}) {
+export async function mountTitle({data, launch, loadRecords, sound, freeInspect = null, mountFreeBattle, openTransfer, openFreeMode = false, openMainMenu = false, returnNotice = false}) {
   const byId = id => document.getElementById(id);
   const begin = byId('entry-begin'), next = byId('entry-next'), back = byId('entry-back'), skip = byId('entry-skip');
   const options = byId('entry-options'), image = byId('entry-image'), overlay = byId('entry-image-overlay');
@@ -331,14 +331,39 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
   }
 
   const transfer = document.createElement('details'), summary = document.createElement('summary');
-  transfer.id = 'save-transfer'; transfer.className = 'save-transfer';
+  transfer.id = 'title-save-transfer'; transfer.className = 'save-transfer';
   summary.textContent = '本機存檔備份與匯入'; transfer.append(summary);
   byId('app-error').before(transfer);
+  let transferPending=false, realTransfer=null;
+  async function showTransfer(){
+    if(disposed||pending||transferPending||!transfer.open||!openTransfer)return;
+    transferPending=true;
+    summary.textContent='正在載入存檔備份與匯入…';
+    try{
+      const panel=await openTransfer();
+      if(disposed)return;
+      if(!panel||panel.id!=='save-transfer')throw new Error('Missing native transfer panel');
+      realTransfer=panel;
+      transfer.hidden=true;
+      panel.dataset.titleTransferReady="";
+      panel.hidden=false;
+      panel.open=true;
+      panel.querySelector('summary')?.focus({preventScroll:true});
+      refreshVisible();
+    }catch(error){
+      errorMessage('暫未能開啟存檔備份與匯入，請再試。');
+      transfer.open=false;
+    }finally{
+      transferPending=false;summary.textContent='本機存檔備份與匯入';
+    }
+  }
+  function errorMessage(message){error.textContent=message;error.hidden=false;}
   function commit() {
     if (disposed) return;
     disposed = true;
     closeFreeBattle();
     events.abort(); cancelFrame(); images.clear();
+    if(realTransfer){realTransfer.open=false;realTransfer.hidden=false;}
     transfer.remove();
     image.style.visibility = '';
     prompt.hidden = true;
@@ -576,7 +601,8 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     if (disposed || pending) return;
     resumingFrame = false; setStage('gate'); void playOpening();
   });
-  listen(transfer,'toggle',() => {if (transfer.open) void start({kind:'transfer'});});
+  listen(transfer,'toggle',()=>{if(transfer.open)void showTransfer();});
+  listen(window,'km-title-record-change',refreshVisible);
   listen(options,'focusin',event => {const b = event.target.closest('button'); if (b?.dataset.option && !b.disabled && !pending) focusRow(b.dataset.option);});
   listen(window,'keydown', event => {
     if (!isSecret() || pending || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -649,6 +675,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
   byId('battle-title').textContent = '戰場'; byId('battle-victory').textContent = ''; byId('game-phase').textContent = '劇情';
   render(false);
   if(openFreeMode && freeInspect) await openRecordStage('freeSlots');
+  else if(openMainMenu){await openRecordStage('menu');if(returnNotice)errorMessage('未能開啟所選記錄或遊戲，請再試。');}
   else {
     // Preload only these two small entry assets, not the campaign or save data.
     // Do not make either image a prerequisite for showing the opening button.
