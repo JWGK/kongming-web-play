@@ -1,4 +1,4 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.142-town-use-replay';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.247-inventory-batch';
 
 const chapter='chapter5-changan-source';
 const context=Object.freeze({root:5,section:0,block:1});
