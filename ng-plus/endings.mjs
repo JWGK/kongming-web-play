@@ -28,7 +28,7 @@ export async function launchOriginalTitleReplay(input) {
   });
 }
 
-export function connectReplayMenu({ ending, readCompletion, isCurrent, readScreen, repaint, onError }) {
+export function connectReplayMenu({ ending, readCompletion, isCurrent, readScreen, repaint, onError, townStock }) {
   let state = 'ready';
   let inspector, inspectionGeneration=0;
   const isHeld = () => {
@@ -66,11 +66,11 @@ export function connectReplayMenu({ ending, readCompletion, isCurrent, readScree
         if(ending==='luoyang'){
           const generation=++inspectionGeneration;
           if(view.screen==='stock-boundary'&&['units','items'].includes(view.id)){
-            void import('./completion-inspection.mjs?v=0.73.244').then(({createCompletionInspection})=>{
+            void import('./completion-inspection.mjs?v=0.73.245').then(({createCompletionInspection})=>{
               if(generation!==inspectionGeneration||!isCurrent())return;
               const current=readScreen();
               if(current.screen!==view.screen||current.id!==view.id)return;
-              inspector??=createCompletionInspection({readCompletion,isCurrent,readScreen,onError});
+              inspector??=createCompletionInspection({readCompletion,isCurrent,readScreen,onError,townStock});
               inspector.show(current);
             }).catch(error=>{if(generation===inspectionGeneration&&isCurrent())onError(error);});
           }else inspector?.stop();

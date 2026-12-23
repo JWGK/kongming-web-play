@@ -1,10 +1,9 @@
 // Read-only inspection of the authenticated Map49 completion carry.
 // Reuses the same native stat calculation, locale and town party renderer.
-import {appendTownPartyInfo} from '../engine/town-menu-core.mjs?v=0.73.57-qishan-camp';
+import {appendTownPartyInfo,townItemOptions,chooseTownTradeOption,chooseTownInventoryOption,backWithinTownMenu} from '../engine/town-menu-core.mjs?v=0.73.57-qishan-camp';
 import {createBattleStatsCalculator} from '../engine/battle-stats.mjs';
 import {captureNativeEntityDefinitionCatalog,getNativeEntityDefinition} from '../engine/native-entity-definitions.mjs';
 import {extendReplayStats} from './benefits.mjs?v=0.73.171-max';
-import {replayItemDefinition} from './item-catalog.mjs';
 
 let resources;
 async function readJson(path){
@@ -33,11 +32,6 @@ export function completionInspectorData(campaign,{locale,rules,native}){
     if(!Number.isInteger(row?.definitionId))throw new Error('Invalid held item instance '+slot);
     return row.definitionId;
   };
-  const itemName=slot=>{
-    const id=instance(slot);
-    const row=replayItemDefinition(id)??rules.itemDefinitions.find(r=>r.definitionId===id);
-    return local('item',id,row?.nameJa??('未解讀道具 #'+id));
-  };
   const names=actor=>{
     const row=getNativeEntityDefinition(native,actor.definitionIndex);
     return local('character',actor.definitionIndex,row.nameJa);
@@ -55,14 +49,9 @@ export function completionInspectorData(campaign,{locale,rules,native}){
     try{return {...actor,nameJa:unit.nameJa,stats:calculate(unit).stats};}
     catch(error){console.warn('Completion effective stats unavailable',actor.definitionIndex,error.message);return {...actor,nameJa:unit.nameJa};}
   });
-  const owners=[{name:'倉庫',items:state.warehouseCounts.flatMap((count,slot)=>count>0?[{name:itemName(slot),count}]:[])}];
-  for(const actor of state.party){
-    const equipment=actor.itemSlots.slice(0,3).map((slot,index)=>({category:['武器','防具','輔助'][index],name:slot===255?'－':itemName(slot)}));
-    const items=actor.itemSlots.slice(3).flatMap(slot=>slot===255?[]:[{name:itemName(slot),count:1}]);
-    owners.push({name:names(actor),equipment,items});
-  }
-  return {party,owners,className,currency:state.currency};
+  return {party,className,currency:state.currency,local:raw=>locale.bySource?.[raw]??raw};
 }
+
 function element(doc,tag,text){const node=doc.createElement(tag);if(text!==undefined)node.textContent=text;return node;}
 export function paintCompletionInspection(doc,node,id,data){
   node.replaceChildren();
@@ -70,21 +59,111 @@ export function paintCompletionInspection(doc,node,id,data){
     appendTownPartyInfo(node,data.party,doc,{name:unit=>unit.nameJa,className:data.className});
     return;
   }
-  node.append(element(doc,'h3','道具'),element(doc,'p','金 '+data.currency));
-  for(const owner of data.owners){
-    const group=element(doc,'details');
-    group.append(element(doc,'summary',owner.name+'（'+(owner.equipment?owner.items.length+' 件道具':owner.items.length+' 種道具')+'）'));
-    if(owner.equipment)for(const e of owner.equipment)group.append(element(doc,'p',e.category+'　'+e.name));
-    if(!owner.items.length)group.append(element(doc,'p','沒有道具。'));
-    else for(const row of owner.items)group.append(element(doc,'p',row.name+' × '+row.count));
-    node.append(group);
-  }
-  node.querySelector('details')?.setAttribute('open','');
+  throw new Error('Completion items require the shared stock town renderer');
 }
 
-export function createCompletionInspection({readCompletion,isCurrent,readScreen,onError}){
-  let watcher,active=null,request=0;
-  const stop=()=>{watcher?.disconnect();watcher=null;active=null;request++;};
+// Keep native completion ownership/read-only semantics, but reuse the exact
+// town item state transitions, options, item service and presenters.
+function createStockCompletionItems(doc,campaign,data,stock,current){
+  const persistentState=requireState(campaign);
+  const options=doc.getElementById('entry-options');
+  const panel=doc.getElementById('entry-item-description');
+  const info=doc.getElementById('entry-information');
+  const cash=doc.getElementById('entry-currency');
+  const state={stage:'owners',transaction:{type:'manage'},persistentState};
+  const go=stage=>{state.stage=stage};
+  function inventory(owner){
+    if(owner==='warehouse')
+      return persistentState.warehouseCounts.flatMap((count,slot)=>count?[{...stock.inspect(slot),count}]:[]);
+    const actor=persistentState.party.find(row=>row.definitionIndex===owner);
+    return actor?actor.itemSlots.flatMap((slot,index)=>slot===255?[]:[{...stock.inspect(slot),inventoryIndex:index}]):[];
+  }
+  const inspections=(slot,owner)=>{try{return stock.describe(slot,owner);}catch(error){console.warn('Completion stock town description unavailable',error);return null;}};
+  function option(id,labelJa,extra={}){return {id,labelJa,enabled:true,...extra};}
+  let nativeReturn=null;
+  function paint(prompt){
+    if(!current())return;
+    nativeReturn=options.querySelector('[data-luoyang-two-bonus="cancel"]')??nativeReturn;
+    if(!nativeReturn)throw new Error('Native completion Return button unavailable');
+    const box=element(doc,'div');
+    box.dataset.completionInspection='items';
+    cash.textContent='金 '+persistentState.currency;cash.hidden=false;
+    options.replaceChildren();
+    const owner=state.transaction?.owner;
+    const definition=owner==='warehouse'?null:owner;
+    const actor=data.party.find(row=>row.definitionIndex===owner);
+    const local=data.local;
+    const stage=state.stage;
+    const rawRows=townItemOptions(state,option,{stock:()=>[],inspect:stock.inspect,inventory});
+    if(stage==='owners'){
+      box.textContent='道具';
+      stock.info(info,{},local);
+    }else if(stage==='inventoryView'){
+      box.textContent=owner==='warehouse'?'倉庫':actor?.nameJa;
+      stock.info(info,{inventory:inventory(owner)},local);
+    }else if(stage==='equipmentSlots'){
+      box.textContent='裝備';
+      stock.info(info,{},local);
+    }else if(stage==='itemActions'){
+      box.textContent='道具說明';
+      stock.info(info,{},local);
+    }
+    prompt.replaceChildren(box);prompt.hidden=false;
+    stock.panel(panel,stage==='itemActions'?inspections(state.transaction.itemSlotId,definition):null);
+    for(const row of rawRows){
+      let display=row;
+      if(stage==='owners'&&row.id!=='owner:warehouse'){
+        const actor=data.party.find(a=>a.definitionIndex===Number(row.id.slice(6)));
+        if(actor)display={...row,labelJa:actor.nameJa};
+      }
+      const slot=row.itemSlotId??(stage==='equipmentSlots'?actor?.itemSlots[row.inventoryIndex]:null);
+      const description=Number.isInteger(slot)&&slot<255&&slot>=0?inspections(slot,definition):null;
+      // The stock inspect result may retain a source-font glyph in a composite
+      // label; use its stock, localized description name for the visible row.
+      if(description?.nameZhHant){
+        if(stage==='equipmentSlots')display={...row,labelJa:row.labelJa.split('　')[0]+'　'+description.nameZhHant};
+        else if(stage==='inventoryView'&&row.id.startsWith('item:'))
+          display={...row,labelJa:description.nameZhHant+(row.count?' ×'+row.count:'')};
+      }
+      const button=stock.button(stock.label(display,local));
+      button.dataset.completionStockOption=row.id;
+      // Read-only here: do not issue an equipment, consume or exchange operation.
+      button.disabled=stage==='itemActions'||row.enabled===false;
+      if(stage==='itemActions')button.title='通關記錄僅供查閱';
+      button.addEventListener('click',()=>{
+        if(!current()||!options.contains(button)||button.disabled)return;
+        stock.cue();
+        if(stage==='owners')chooseTownTradeOption(state,row,go);
+        else if(stage==='inventoryView'){
+          chooseTownInventoryOption(state,row,go,()=>{throw new Error('Completion inventory cannot mutate the clear record');});
+        }else if(stage==='equipmentSlots'){
+          const slot=actor?.itemSlots[row.inventoryIndex];
+          if(!Number.isInteger(slot)||slot===255)return;
+          Object.assign(state.transaction,{itemSlotId:slot,inventoryIndex:row.inventoryIndex});go('itemActions');
+        }
+        paint(prompt);
+      });
+      if(stage==='equipmentSlots'&&slot===255)button.disabled=true;
+      options.append(stock.row(button,description));
+    }
+    if(stage==='owners')options.append(nativeReturn);
+    else {
+      const back=stock.button('返回');back.dataset.completionStockOption='back';
+      back.addEventListener('click',()=>{
+        if(!current()||!options.contains(back))return;
+        stock.cue();
+        backWithinTownMenu(state,go);
+        paint(prompt);
+      });
+      options.append(back);
+    }
+  }
+  return {paint,stop(){stock.panel(panel,null);info.replaceChildren();info.hidden=true;cash.hidden=true;}};
+}
+
+export function createCompletionInspection({readCompletion,isCurrent,readScreen,onError,townStock}){
+  let watcher,active=null,request=0,items=null;
+  const stop=()=>{watcher?.disconnect();watcher=null;active=null;request++;items?.stop();items=null;};
   function show(view){
     if(view.screen!=='stock-boundary'||!['units','items'].includes(view.id)||!isCurrent()){stop();return;}
     const prompt=document.getElementById('entry-prompt');
@@ -100,6 +179,7 @@ export function createCompletionInspection({readCompletion,isCurrent,readScreen,
       const box=element(document,'div');
       box.dataset.completionInspection=id;
       box.className='entry-information';
+      if(data&&id==='items'){items??=createStockCompletionItems(document,completion.campaign,data,townStock(completion.campaign),current);items.paint(prompt);return;}
       if(data)paintCompletionInspection(document,box,id,data);
       else if(failed){
         box.append(element(document,'p','未能讀取通關資料，原有記錄未有更改。'));
@@ -114,7 +194,7 @@ export function createCompletionInspection({readCompletion,isCurrent,readScreen,
     watcher.observe(prompt,{childList:true});
     prompt.replaceChildren();publish();
     catalogs().then(value=>{if(!current())return;data=completionInspectorData(completion?.campaign,value);finish();})
-      .catch(error=>{if(!current())return;failed=true;finish();onError?.(error);});
+      .catch(error=>{if(!current())return;data=null;failed=true;finish();onError?.(error);});
   }
   return Object.freeze({show,stop});
 }
