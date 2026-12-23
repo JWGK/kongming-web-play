@@ -1,5 +1,6 @@
+import {exclusiveLearnedStrategies,exclusiveStrategyTargets,resolveExclusiveStrategy} from "./exclusive-strategies.mjs?v=0.73.256-exclusive-off";
 import {copyItemStacks,replaceItemInventory,validateItemStacks,findBagDestination,stackCount,isMappedStackTool} from "./item-stacks.mjs?v=0.73.249";
-import {runBattlePlayerCommand} from "./player-commands.mjs?v=0.73.249";
+import {runBattlePlayerCommand} from "./player-commands.mjs?v=0.73.256-exclusive-off";
 import {createLiveTacticalProof} from "./live-tactical-proof.mjs?v=0.73.219-shared-stock-field";
 import {wugongDuelLevelRecipient} from './chapter5-wugong-source.mjs?v=0.73.144-wugong-duel';
 import {drawXinyeCacheItem} from '../free-mode/xinye-cache.mjs?v=0.73.149-free-three-kingdoms';
@@ -375,6 +376,11 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
   beginEvent(s,s.scenario.groupStart);emit(s,'battle_restarted',{reason,retryGeneration:s.retryHistory.length});
  }
  function boardFor(s){return {...s.board,weatherProfile:strategyRules.weatherTypeToProfile[s.weather]};}
+ // Exclusive strategy context is the native scenario root/section/block, not a derived chapter list.
+ function exclusiveContext(s){return next?.contextId??`0:1:${s.scenarioBlock??data.scenario.block_index??1}`;}
+ function exclusiveRows(s,unit){const context=exclusiveContext(s);
+  return exclusiveLearnedStrategies({unit,context,flags:s.scenario.flags}).map(x=>({...x,exclusive:true,targets:x.usable?exclusiveStrategyTargets({actor:unit,units:s.units,strategyIndex:x.strategyIndex}):[]}));
+ }
  function choices(s){validate(s);const selected=s.selection===null?null:s.units[s.selection];
   const out={phase:s.phase,canAdvance:!s.pendingEffects.length&&!['player','preparation','settled'].includes(s.phase),pendingEffect:s.pendingEffects[0]??null,
    retry:s.phase==='settled'&&s.terminal==='defeat'?{available:!!s.retryAnchor,reason:s.retryAnchor?null:'legacy_retry_anchor_unavailable'}:null,retreatUnavailableReason:s.retryAnchor?null:'legacy_retry_anchor_unavailable',canRetreat:!!s.retryAnchor&&s.phase==='player'&&s.selection===null&&(!s.scenario.retreatLocked||!!(s.controlConfigurationByte&1)),
@@ -387,6 +393,7 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
   if(!s.transaction?.confirmed){const range=movement.range({board:s.board,units:s.units,mover:selected});out.range=range;out.destinations=range.destinations;out.canActWithoutMoving=true;out.actionPosition={...selected.position};}
   out.attackTargets=physicalTargets({actor:selected,units:s.units,width:s.board.width,height:s.board.height});
   out.strategies=learnedStrategies({unit:selected,rules:strategyRules}).map(x=>({...x,targets:x.usable?strategyTargets({actor:selected,units:s.units,strategyIndex:x.strategyIndex,rules:strategyRules,width:s.board.width,height:s.board.height}):[]}));
+  out.strategies=[...out.strategies,...exclusiveRows(s,selected)].sort((a,b)=>a.strategyIndex-b.strategyIndex);
   if(!s.transaction.confirmed)return freeze(out);
   out.itemTargets=consumableTargets({actor:selected,units:s.units,width:s.board.width,height:s.board.height});
   out.items=selected.itemSlots.flatMap((slot,inventoryIndex)=>{if(inventoryIndex<3||slot===255)return [];const instance=selected.statsSource.itemInstances.find(i=>i.slotId===slot),definition=data.statsRules.itemDefinitions.find(i=>i.definitionId===instance?.definitionId);guard(definition,'item_menu_definition');const supported=implementedConsumableDefinitionIds({physicalProfile}).includes(definition.definitionId);const targets=supported?consumableTargets({actor:selected,units:s.units,width:s.board.width,height:s.board.height,inventoryIndex,rules:strategyRules,physicalProfile}).filter(id=>[176,177,178,179,180,181].includes(definition.definitionId)?s.units[id].stats[definition.definitionId<=177?'統率力':[178,179].includes(definition.definitionId)?'武力':'知力']<255:[159,160,161].includes(definition.definitionId)?s.units[id].troops<s.units[id].stats.最大兵数:definition.definitionId===165?s.units[id].strategyPoints<s.units[id].stats.最大策略値:true):[];const transferTargets=enumerateTargets({actor:selected,units:s.units,width:s.board.width,height:s.board.height,rangeCode:1,sideMask:1}).filter(id=>id!==selected.slotIndex&&findBagDestination(s.units[id],slot,{allowStack:isMappedStackTool(selected,slot)})>=3);return [{inventoryIndex,quantity:stackCount(selected,inventoryIndex),itemInstanceId:slot,definitionId:definition.definitionId,nameJa:definition.nameJa,usable:targets.length>0,reason:targets.length?null:supported?'no_eligible_target':'not_consumable',targets,transferTargets}];});out.canWait=true;return freeze(out);
@@ -440,13 +447,20 @@ s.bonusExperience=0;s.boardVisible=true;delete s.aiOrder;delete s.aiPriorityResc
  }
  function progression(s,unit,previousLevel,level){const p=experienceProgressionEffects({unit,previousLevel,level,rules:strategyRules});if(p.lastLearnedStrategyMarker!==undefined)unit.lastLearnedStrategyMarker=p.lastLearnedStrategyMarker;for(const e of p.effects)emit(s,e.type,e);}
  function currentItemInstances(s){if(!next)return undefined;const pool=clone(next.itemInstances);for(const u of s.units)for(const i of u.statsSource?.itemInstances??[])if(i.slotId!==255){pool[i.slotId].definitionId=i.definitionId;pool[i.slotId].bytes[0]=i.definitionId;}return pool;}
- function consumeResult(s,r){if(r.warehouseCounts)s.warehouseCounts=clone(r.warehouseCounts);s.units=clone(r.units);s.rngState=r.rngStateAfterCalculation??r.rngState;for(const e of r.events??[]){if(e.type==='levelUp'&&e.source!=='script')progression(s,s.units[e.slotIndex],e.previousLevel,e.level);else emit(s,e.type,e);}return removeDead(s);}
+ function consumeResult(s,r){
+  if(r.retreatRequests){s.units=clone(r.deferredUnits);s.rngState=r.rngState;s.weather=r.weather;
+   for(const e of r.events??[]){if(e.type==='levelUp')progression(s,s.units[e.slotIndex],e.previousLevel,e.level);else emit(s,e.type,e);}
+   for(const req of r.retreatRequests)s.units[req.slotIndex].troops=0;
+   return removeDead(s); // Native inactive HP is retained in deathCandidate receipt; stock scenario proof normalizes removed field HP.
+  }
+  if(r.warehouseCounts)s.warehouseCounts=clone(r.warehouseCounts);s.units=clone(r.units);s.rngState=r.rngStateAfterCalculation??r.rngState;for(const e of r.events??[]){if(e.type==='levelUp'&&e.source!=='script')progression(s,s.units[e.slotIndex],e.previousLevel,e.level);else emit(s,e.type,e);}return removeDead(s);}
  function prepareOriginAction(s,u){guard(u,'action_requires_selection');if(s.transaction.confirmed)return;const p=movement.path({board:s.board,units:s.units,mover:u,destination:u.position});guard(p&&p.path.length===1,'invalid_stationary_action');s.transaction.origin={...u.position};s.transaction.preview=p;s.transaction.confirmed=true;u.flags16=p.orientationFlags|64;}
  const kmFreePlayerActions=Object.freeze({
   guard,integer,emit,finish:finishAction,permission:playerActionPermission,path:options=>movement.path(options),
   choices,attackTargeting:()=>freeXinye,attackTargetingError:'free_xinye_attack_targeting_unavailable',
   draw:drawOriginalRandom,strategies:unit=>learnedStrategies({unit,rules:strategyRules}),allowedItems:()=>implementedConsumableDefinitionIds({physicalProfile}),
   prepare:prepareOriginAction,face:facePair,board:boardFor,refresh,rules:strategyRules,statsRules:data.statsRules,itemInstances:currentItemInstances,
+  exclusive:(s,u,c)=>resolveExclusiveStrategy({units:s.units,actorSlot:u.slotIndex,...c,context:exclusiveContext(s),flags:s.scenario.flags,weather:s.weather,rngState:s.rngState,animationOn:false,refreshUnit:refresh}),
   attack:resolvePhysicalAttack,strategy:resolveStrategyAction,item:resolveConsumableAction,transfer:transferCarriedItem,consume:consumeResult,restart:restartBattle,
   attackProfile:()=>({offHpDraws:freeXinye,physicalProfile}),
   strategyProfile:()=>({offStrategyRules:freeXinye,physicalProfile:map19||map20||fengming||nananTianshui||jicheng||qishan||xiping||jieting||hanzhongRetreat||chencang||secondChencang||pursuit||dispute||map33||hulugu||wuzhang||changan||wugong||changanSiege||jianning||baxi||chengduDefense||postQishan?physicalProfile:null}),

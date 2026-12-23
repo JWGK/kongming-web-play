@@ -31,7 +31,7 @@ export function runBattlePlayerCommand(s,c,a){
    }
    case 'begin_strategy_targeting':{
     guard(u,'strategy_targeting_requires_selection');
-    guard(a.strategies(u).find(x=>x.strategyIndex===c.strategyIndex&&x.usable),'strategy_targeting_unavailable');
+    guard(([20,21,22,42,54,55].includes(c.strategyIndex)?a.choices(s).strategies:a.strategies(u)).find(x=>x.strategyIndex===c.strategyIndex&&x.usable),'strategy_targeting_unavailable');
     if(c.strategyIndex<20)s.strategyContextIndex=c.strategyIndex;return;
    }
    case 'begin_item_targeting':{
@@ -45,6 +45,15 @@ export function runBattlePlayerCommand(s,c,a){
    case 'attack':{
     a.prepare(s,u);a.face(s,u.slotIndex,c.targetSlot);
     const r=a.attack({...inputs(s,a),attackerSlot:u.slotIndex,defenderSlot:c.targetSlot,...a.attackProfile(s,u)});
+    a.consume(s,r);finish(s,u.slotIndex);return;
+   }
+   case 'exclusive_strategy':{
+    guard(u,'exclusive_requires_selection');
+    guard(a.exclusive&&a.choices(s).strategies?.some(x=>x.strategyIndex===c.strategyIndex&&x.exclusive&&x.usable),'exclusive_strategy_unavailable');
+    a.prepare(s,u);
+    const targetSlot=c.targetSlot===255?null:integer(c.targetSlot,0,44,'targetSlot');
+    const weatherChoice=c.weatherChoice===2?null:integer(c.weatherChoice,0,1,'weatherChoice');
+    const r=a.exclusive(s,u,{strategyIndex:c.strategyIndex,targetSlot,weatherChoice});
     a.consume(s,r);finish(s,u.slotIndex);return;
    }
    case 'strategy':{

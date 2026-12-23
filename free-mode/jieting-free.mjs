@@ -1,7 +1,7 @@
 import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createJietingFreeScenarioInventory} from './jieting-free-scenario.mjs';
-import {createFreeJietingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.254';
+import {createFreeJietingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.256-exclusive-off';
 import original from './jieting-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createJietingResultClaim} from './result-receipts.mjs?v=0.73.249';
@@ -136,7 +136,7 @@ export function createJietingPreparation({base,nextCatalog,statsRules,movementPr
       inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free Jieting command not enabled in this candidate');
         state=reduce(state,command);
         return state;

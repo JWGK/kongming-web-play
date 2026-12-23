@@ -1,7 +1,7 @@
 import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYizhouFreeScenarioInventory} from './yizhou-scenario.mjs';
-import {createFreeYizhouTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.254';
+import {createFreeYizhouTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.256-exclusive-off';
 import original from './yizhou-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createYizhouResultClaim} from './result-receipts.mjs?v=0.73.249';
@@ -124,7 +124,7 @@ export function createYizhouPreparation({base,nextCatalog,statsRules,movementPro
       inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free Yizhou command not enabled in this candidate');
         state=reduce(state,command);
         return state;
