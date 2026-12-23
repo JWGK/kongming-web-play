@@ -1,23 +1,23 @@
 import {loadFreeFieldSprites} from './free-field-sprites.mjs?v=0.73.254';
 import {threeKingdomsFreeText} from './three-kingdoms-free-locale.mjs';
-import {threeKingdomsFreeStage} from './three-kingdoms-free.mjs';
+import {threeKingdomsFreeStage} from './three-kingdoms-free.mjs?v=0.73.256-exclusive-off';
 import {changanFreeText} from './changan-free-locale.mjs';
-import {changanFreeStage} from './changan-free.mjs';
+import {changanFreeStage} from './changan-free.mjs?v=0.73.256-exclusive-off';
 import {wuzhangFreeText} from './wuzhang-free-locale.mjs';
-import {wuzhangFreeStage} from './wuzhang-free.mjs';
+import {wuzhangFreeStage} from './wuzhang-free.mjs?v=0.73.256-exclusive-off';
 import {chencangQishanFreeText} from './chencang-qishan-free-locale.mjs';
-import {chencangQishanFreeStage} from './chencang-qishan-free.mjs';
+import {chencangQishanFreeStage} from './chencang-qishan-free.mjs?v=0.73.256-exclusive-off';
 import {jietingFreeText} from './jieting-free-locale.mjs';
-import {jietingFreeStage} from './jieting-free.mjs';
+import {jietingFreeStage} from './jieting-free.mjs?v=0.73.256-exclusive-off';
 import {nanmanTotalText} from './nanman-total-locale.mjs';
-import {nanmanTotalFreeStage} from './nanman-total.mjs';
+import {nanmanTotalFreeStage} from './nanman-total.mjs?v=0.73.256-exclusive-off';
 import {sanjiangText} from './sanjiang-locale.mjs';
-import {sanjiangFreeStage} from './sanjiang.mjs';
+import {sanjiangFreeStage} from './sanjiang.mjs?v=0.73.256-exclusive-off';
 import {yangpingText} from './yangping-locale.mjs';
-import {yangpingFreeStage} from './yangping.mjs';
+import {yangpingFreeStage} from './yangping.mjs?v=0.73.256-exclusive-off';
 import {yizhouText} from './yizhou-locale.mjs';
-import {yizhouFreeStage} from './yizhou.mjs';
-import {xinyeFreeStage, xinyeText} from './xinye.mjs';
+import {yizhouFreeStage} from './yizhou.mjs?v=0.73.256-exclusive-off';
+import {xinyeFreeStage, xinyeText} from './xinye.mjs?v=0.73.256-exclusive-off';
 
 export async function prepareFreeFieldArt(play) {
   const initial = play.inspect();

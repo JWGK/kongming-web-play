@@ -2,7 +2,7 @@ import source from './changan-free-formation-source.mjs';
 import {createChanganFormation} from './changan-free-formation.mjs?v=0.73.254';
 import {createChanganFreeScenarioInventory} from './changan-free-scenario.mjs';
 import {createBattleAI} from '../engine/battle-ai.mjs';
-import {createFreeChanganLegOneCandidate,createFreeChanganLegTwoCandidate} from '../engine/battle-state.mjs?v=0.73.254';
+import {createFreeChanganLegOneCandidate,createFreeChanganLegTwoCandidate} from '../engine/battle-state.mjs?v=0.73.256-exclusive-off';
 import {createChanganResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {replayItemDefinition} from '../ng-plus/item-catalog.mjs';
 import nativeCache from './xinye-source.mjs';
@@ -53,7 +53,7 @@ export function createChanganPreparation({base,party,statsRules,movementProfiles
   let state=engine.newGame({seed,strategyContextIndex:0,deploymentSelection:selected});
   const result=createChanganResultClaim({inspect:()=>state});
   const permitted=new Set(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait',
-    'end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item']);
+    'end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','begin_item_targeting','item','transfer_item','transfer_stack_item']);
   return Object.freeze({result,inspect:()=>state,descriptionRules:rules,choices:()=>engine.choices(state),leg:()=>leg,legOneTurns:()=>legOneTurns,spriteRoster,
    dispatch(command){
     requireExact(permitted.has(command?.type),'Unsupported Free 長安 command');
