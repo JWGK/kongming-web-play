@@ -1,5 +1,5 @@
 import {createCampaignStorage} from '../campaign-storage.mjs';
-import {classifyBonusFrame, inspectFramePrefix} from '../ng-plus/title-bonus.mjs?v=0.73.171-max';
+import {classifyBonusFrame, inspectFramePrefix} from '../ng-plus/title-bonus.mjs?v=0.73.245-shared-luoyang-turns';
 import {previewClearSlot} from '../ng-plus/clear-slot.mjs?v=0.73.123-luoyang-two';
 import {decompressRecordText, recordTextChecksum} from './local-record-codec.mjs';
 
