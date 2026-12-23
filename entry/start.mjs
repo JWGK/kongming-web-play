@@ -1,12 +1,13 @@
-import {mountTitle} from './title.mjs?v=0.73.251';
-import {createTitleAudio} from './title-audio.mjs?v=0.73.251-free-audio-art';
+import {mountTitle} from './title.mjs?v=0.73.252-shared-title';
+import {createTitleAudio} from './title-audio.mjs?v=0.73.252-shared-title';
+import {returnToMainMenu} from './title-navigation.mjs?v=0.73.252';
 
 const handoff = document.getElementById('title-handoff');
 const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.251-free-audio-art', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.252-shared-title', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -117,7 +118,10 @@ async function prepareTitle() {
     };
     const initialUrl = new URL(window.location.href);
     const openFreeMode = initialUrl.searchParams.get("menu") === "free-mode";
-    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, mountFreeBattle:async args=>(await loadRuntime()).prepareFreeStockBattle(args), async launch(action, releaseTitle, _sound, resumeMenu) {
+    const openMainMenu = initialUrl.searchParams.get('menu') === 'main';
+    const returnNotice=initialUrl.searchParams.get('title-notice')==='retry';
+    if(initialUrl.searchParams.get('title-sound')==='on')sound.restoreEnabledPreference();
+    await mountTitle({data, loadRecords, sound, freeInspect, openFreeMode, openMainMenu, returnNotice, openTransfer:async()=>{const runtime=await loadRuntime();return runtime.prepareSharedTitleTransfer(sound);}, mountFreeBattle:async args=>(await loadRuntime()).prepareFreeStockBattle(args), async launch(action, releaseTitle, _sound, resumeMenu) {
       const description = {
         resume: '正在從中斷處繼續',
         load: '正在讀取第 ' + action.slot + ' 格記錄',
@@ -134,6 +138,7 @@ async function prepareTitle() {
       progress.textContent = '正在載入遊戲程式…';
       handoff.hidden = false;
       document.body.classList.add('title-hydrating');
+      document.body.dataset.sharedTitleDispatch='';
       heading.focus({preventScroll:true});
       handoff.scrollIntoView({block:'nearest'});
       let committed = false;
@@ -174,17 +179,21 @@ async function prepareTitle() {
             throw error;
           }
         } else {
-          await runtime.startFromTitle(action, confirmTitle, sound, report);
+          const opened=await runtime.startFromTitle(action, confirmTitle, sound, report);
+          if(opened===false)returnToMainMenu(window,{audio:sound.enabled,notice:true});
         }
       } finally {
+        delete document.body.dataset.sharedTitleDispatch;
         endHandoff?.();
         handoff.hidden = true;
         document.body.classList.remove('title-hydrating');
         if (!committed) document.body.classList.add('title-only');
       }
     }});
-    if (openFreeMode) {
+    if (openFreeMode||openMainMenu||initialUrl.searchParams.has("title-sound")||returnNotice) {
       initialUrl.searchParams.delete("menu");
+      initialUrl.searchParams.delete("title-sound");
+      initialUrl.searchParams.delete("title-notice");
       history.replaceState(history.state, "", initialUrl.href);
     }
   } catch (error) {
