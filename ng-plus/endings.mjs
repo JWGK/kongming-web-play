@@ -30,6 +30,7 @@ export async function launchOriginalTitleReplay(input) {
 
 export function connectReplayMenu({ ending, readCompletion, isCurrent, readScreen, repaint, onError }) {
   let state = 'ready';
+  let inspector, inspectionGeneration=0;
   const isHeld = () => {
     if (!isCurrent()) return false;
     const view = readScreen();
@@ -60,7 +61,23 @@ export function connectReplayMenu({ ending, readCompletion, isCurrent, readScree
 
   return Object.freeze({
     afterDispatch(view) {
-      if (view.screen !== 'held-native-replay-success') return repaint();
+      if (view.screen !== 'held-native-replay-success') {
+        const result=repaint();
+        if(ending==='luoyang'){
+          const generation=++inspectionGeneration;
+          if(view.screen==='stock-boundary'&&['units','items'].includes(view.id)){
+            void import('./completion-inspection.mjs?v=0.73.244').then(({createCompletionInspection})=>{
+              if(generation!==inspectionGeneration||!isCurrent())return;
+              const current=readScreen();
+              if(current.screen!==view.screen||current.id!==view.id)return;
+              inspector??=createCompletionInspection({readCompletion,isCurrent,readScreen,onError});
+              inspector.show(current);
+            }).catch(error=>{if(generation===inspectionGeneration&&isCurrent())onError(error);});
+          }else inspector?.stop();
+        }
+        return result;
+      }
+      inspector?.stop();
       void start();
       return true;
     },
