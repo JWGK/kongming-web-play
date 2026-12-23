@@ -1,9 +1,9 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createXinyeFreeScenarioInventory} from './xinye-scenario.mjs';
-import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
+import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
 import original from './xinye-source.mjs';
 import {xinyeZhHant} from './xinye-locale.mjs';
-import {createXinyeResultClaim} from './xinye-result.mjs';
+import {createXinyeResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {matchesScenarioDescriptor} from '../engine/scenario-events.mjs';
 import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
@@ -134,10 +134,10 @@ export function createXinyePreparation({base,nextCatalog,statsRules,movementProf
     const result=createXinyeResultClaim({inspect:()=>state});
     return Object.freeze({
       result,
-      inspect:()=>state,
+      inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free Xinye command not enabled in this candidate');
         state=reduce(state,command);
         return state;

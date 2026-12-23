@@ -1,3 +1,4 @@
+import {stackActionTypes,validateStackAction} from "./town-stack-actions.mjs?v=0.73.249";
 // The saved state is a settled camp, not a renamed second-Chencang or active
 // battle record. The owner supplies the same canonical budget as other record
 // families, the fixed source pin, and an exact semantic admission function.
@@ -112,6 +113,7 @@ export function validateQishanCampInventoryOperations(actions){
     exact(v,'inventoryIndex,ownerDefinitionIndex')&&owner(v.ownerDefinitionIndex)&&bag(v.inventoryIndex);
   for(const action of actions){
     const kind=action?.type;
+    if(stackActionTypes.includes(kind)&&kind!=="stackBuy"){validateStackAction(action);continue;}
     const okay=kind==='equip'?exact(action,'definitionIndex,itemSlotId,type')&&owner(action.definitionIndex)&&slot(action.itemSlotId):
       kind==='unequip'?exact(action,'definitionIndex,inventoryIndex,type')&&owner(action.definitionIndex)&&pinNumber(action.inventoryIndex,2):
       kind==='use'?exact(action,'definitionIndex,inventoryIndex,type')&&owner(action.definitionIndex)&&bag(action.inventoryIndex):

@@ -1,3 +1,4 @@
+import {takeBagItem,putBagItem,findBagDestination,isMappedStackTool} from "./item-stacks.mjs?v=0.73.249";
 /** Active first-battle consumables. Passive equipment is in battle-stats.mjs. */
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
 import {applyFamily27ClassChange} from './class-change.mjs';
@@ -37,7 +38,7 @@ export function applyFirstBattleConsumable({actor,target,inventoryIndex,definiti
  // Shared family23 caller searches ORIGINAL GLOBAL ID across slots0..12 (EEFC),
  // not the selected bag index or a remapped definition. Jicheng seeds use the same source24416 caller; older-family contracts stay unchanged.
  const consumedInventoryIndex=(['jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)||[159,160].includes(definitionId))?actor.itemSlots.indexOf(itemSlot):inventoryIndex;
- const slots=[...actor.itemSlots];slots[consumedInventoryIndex]=255;
+ const slots=[...actor.itemSlots];slots[consumedInventoryIndex]=actor.itemStacks?.[consumedInventoryIndex]?.length>1?itemSlot:255;
  return Object.freeze({applied:true,itemConsumed:true,consumedSlotId:itemSlot,consumedInventoryIndex,definitionId,actorItemSlots:Object.freeze(slots),actorFlags16:int(actor.flags16,0,255,'flags16')|128,targetTroops:[159,160].includes(definitionId)?effect.remainingTroops:target.troops,baseChange,effect,rngStateAfterCalculation:nextSeed,requiresStatsRefresh:baseChange!==null});
 }
 
@@ -56,7 +57,7 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
   const d=statsRules?.itemDefinitions.find(x=>x.definitionId===definitionId);if(d?.family!==(definitionId===175?26:27))throw new TypeError('Reviewed family27 item rules required');
   const r=definitionId===175?applyFamily26RankPromotion({entity:target,itemInstances,warehouseCounts,rules:statsRules}):applyFamily27ClassChange({entity:target,destinationClass:d.primaryMagnitude,itemInstances,warehouseCounts,rules:statsRules});if(!r.applied)return {units:updated,rngState,events:[],applied:false,reason:r.reason};
   const presentation=captureActionPresentation({actor,target,board}),previousClassIndex=target.classIndex,beforeTroops=target.troops,beforeStrategyPoints=target.strategyPoints;
-  Object.assign(target,r.entity);actor.itemSlots[inventoryIndex]=255;actor.flags16|=128;
+  Object.assign(target,r.entity);takeBagItem(actor,inventoryIndex,slot);actor.flags16|=128;
   if(typeof refreshUnit!=='function')throw new TypeError('Class change requires stats refresh');Object.assign(target,refreshUnit(structuredClone(target)));if(actor!==target)Object.assign(actor,refreshUnit(structuredClone(actor)));
   if(definitionId!==175){target.troops=Math.min(beforeTroops,target.stats.最大兵数);target.strategyPoints=Math.min(beforeStrategyPoints,target.stats.最大策略値);}
   return {units:updated,rngState,warehouseCounts:r.warehouseCounts,applied:true,events:[{type:'classChanged',actorSlot,targetSlot,definitionIndex:target.definitionIndex,previousClassIndex,classIndex:target.classIndex,equipmentChanges:r.equipmentChanges,beforeTroops,afterTroops:target.troops,beforeStrategyPoints,afterStrategyPoints:target.strategyPoints,definitionId,itemSlotId:slot,source:'battle_item',presentation},{type:'itemConsumed',actorSlot,targetSlot,inventoryIndex,definitionId,consumedSlotId:slot,itemConsumed:true,applied:true,presentationFeedback:'preceding_class_change',presentation}]};
@@ -66,7 +67,7 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
   if(!result.applied)return result;
   const nextActor=result.units.find(u=>u.slotIndex===actorSlot),consumedInventoryIndex=nextActor.itemSlots.indexOf(slot);
   if(consumedInventoryIndex<0)throw new TypeError('Selected global book instance missing after effect');
-  nextActor.itemSlots[consumedInventoryIndex]=255;
+  if(consumedInventoryIndex>=3)takeBagItem(nextActor,consumedInventoryIndex,slot);else nextActor.itemSlots[consumedInventoryIndex]=255;
   if(typeof refreshUnit!=='function')throw new TypeError('Consumed item requires validated passive-stat refresh');
   Object.assign(nextActor,refreshUnit(structuredClone(nextActor)));
   result.events.push({type:'itemConsumed',actorSlot,targetSlot,inventoryIndex,consumedInventoryIndex,definitionId,strategyIndex:dispatch[definitionId],presentationFeedback:'preceding_strategy_effect',consumedSlotId:slot,itemConsumed:true,applied:true,presentation:captureActionPresentation({actor,target,board})});
@@ -75,7 +76,8 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
  const presentation=captureActionPresentation({actor,target,board});
  const r=applyFirstBattleConsumable({actor,target,inventoryIndex,definitionId,rules,rngState,physicalProfile});
  if(!r.applied)return {units:updated,rngState,events:[],applied:false,reason:r.reason};
- actor.itemSlots=[...r.actorItemSlots];actor.flags16=r.actorFlags16;target.troops=r.targetTroops;
+ if(r.consumedInventoryIndex>=3)takeBagItem(actor,r.consumedInventoryIndex,r.consumedSlotId);else actor.itemSlots[r.consumedInventoryIndex]=255;
+ if(actor.itemSlots.some((id,i)=>id!==r.actorItemSlots[i]))throw new RangeError("stack_consumption_witness");actor.flags16=r.actorFlags16;target.troops=r.targetTroops;
  if(r.baseChange)target.statsSource.baseFields[r.baseChange.ability]=r.baseChange.after;
  if(typeof refreshUnit!=='function')throw new TypeError('Consumed item requires validated passive-stat refresh');
  Object.assign(actor,refreshUnit(structuredClone(actor)));if(actor!==target)Object.assign(target,refreshUnit(structuredClone(target)));
@@ -89,7 +91,7 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
 }
 
 /** Original 渡す path 0x36680..0x36724, first empty bag index3..12. */
-export function transferCarriedItem({units,actorSlot,targetSlot,inventoryIndex,board,refreshUnit}){
+export function transferCarriedItem({units,actorSlot,targetSlot,inventoryIndex,board,refreshUnit,allowStack=false}){
  if(!Array.isArray(units)||!board)throw new TypeError('Explicit units and board required');
  const updated=structuredClone(units),bySlot=new Map(updated.map(u=>[u.slotIndex,u]));
  const actor=bySlot.get(actorSlot),target=bySlot.get(targetSlot);
@@ -97,7 +99,7 @@ export function transferCarriedItem({units,actorSlot,targetSlot,inventoryIndex,b
  for(const u of [actor,target])if(!u||u.state15!==2||!u.position||u.troops<=0||!Array.isArray(u.itemSlots)||u.itemSlots.length!==13)throw new RangeError('Alive on-grid units with inventory required');
  if(!enumerateTargets({actor,units:updated,width:board.width,height:board.height,rangeCode:1,sideMask:1}).includes(targetSlot))throw new RangeError('Transfer target outside original friendly range');
  int(inventoryIndex,3,12,'bag inventory index');const itemSlot=int(actor.itemSlots[inventoryIndex],0,254,'item slot');
- const targetIndex=target.itemSlots.findIndex((v,i)=>i>=3&&v===255);
+ const targetIndex=findBagDestination(target,itemSlot,{allowStack:allowStack&&isMappedStackTool(actor,itemSlot)});
  if(targetIndex<0)return {units:updated,events:[],applied:false,reason:'target_bag_full'};
  const instance=actor.statsSource?.itemInstances?.find(x=>x.slotId===itemSlot);if(!instance)throw new TypeError('Missing item instance');
  if(!Array.isArray(target.statsSource?.itemInstances))throw new TypeError('Target requires explicit item-instance mapping');
@@ -105,7 +107,7 @@ export function transferCarriedItem({units,actorSlot,targetSlot,inventoryIndex,b
  if(existing&&existing.definitionId!==instance.definitionId)throw new TypeError('Conflicting item-instance identity');
  if(!existing)target.statsSource.itemInstances.push(structuredClone(instance));
  const presentation=captureActionPresentation({actor,target,board});
- target.itemSlots[targetIndex]=itemSlot;actor.itemSlots[inventoryIndex]=255;actor.flags16|=128;
+ putBagItem(target,targetIndex,itemSlot,{allowStack:allowStack&&isMappedStackTool(actor,itemSlot)});takeBagItem(actor,inventoryIndex,itemSlot);actor.flags16|=128;
  if(typeof refreshUnit!=='function')throw new TypeError('Transfer requires validated passive-stat refresh');
  Object.assign(actor,refreshUnit(structuredClone(actor)));Object.assign(target,refreshUnit(structuredClone(target)));
  return {units:updated,events:[{type:'itemTransferred',actorSlot,targetSlot,itemSlot,inventoryIndex,targetInventoryIndex:targetIndex,presentation}],applied:true};

@@ -1,5 +1,6 @@
-import {planInventoryBatch,inventoryBatchView} from "../engine/town-inventory-batch.mjs?v=0.73.247";
-import {appendInventoryBatchControls} from "../engine/town-inventory-batch-ui.mjs?v=0.73.247";
+import {stackCount} from "../engine/item-stacks.mjs?v=0.73.249";
+import {planInventoryBatch,inventoryBatchView} from "../engine/town-inventory-batch.mjs?v=0.73.249";
+import {appendInventoryBatchControls} from "../engine/town-inventory-batch-ui.mjs?v=0.73.249";
 // Authenticated completion carry inspection and shared detached item transactions.
 // Reuses the same native stat calculation, locale and town party renderer.
 import {appendTownPartyInfo,townItemOptions,chooseTownTradeOption,chooseTownInventoryOption,backWithinTownMenu} from '../engine/town-menu-core.mjs?v=0.73.57-qishan-camp';
@@ -84,7 +85,7 @@ function createStockCompletionItems(doc,campaign,data,stock,current,townStock){
     if(owner==='warehouse')
       return persistentState.warehouseCounts.flatMap((count,slot)=>count?[{...stock.inspect(slot),count}]:[]);
     const actor=persistentState.party.find(row=>row.definitionIndex===owner);
-    return actor?actor.itemSlots.flatMap((slot,index)=>slot===255?[]:[{...stock.inspect(slot),inventoryIndex:index}]):[];
+    return actor?actor.itemSlots.flatMap((slot,index)=>slot===255?[]:[{...stock.inspect(slot),...(index>=3&&actor.itemStacks?.[index]?{count:stackCount(actor,index)}:{}),inventoryIndex:index}]):[];
   }
   const inspections=(slot,owner)=>{try{return stock.describe(slot,owner);}catch(error){console.warn('Completion stock town description unavailable',error);return null;}};
   function option(id,labelJa,extra={}){return {id,labelJa,enabled:true,...extra};}

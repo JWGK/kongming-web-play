@@ -1,3 +1,4 @@
+import {copyItemStacks} from "./item-stacks.mjs?v=0.73.249";
 /** Original opcode36 retry snapshot, not a savegame or whole-state rollback.
  * 172F0/F534(mode1) restore descriptor-scoped control/class/inventory only.
  * Caller owns descriptor reconstruction, fresh entry, healing and lifespan debit.
@@ -41,7 +42,7 @@ function deploymentSnapshot(d){
  requireValue(typeof d.confirmed==='boolean','Retry deployment confirmation');
  return {rows,selection,confirmed:d.confirmed};
 }
-function entitySnapshot(e){return {definitionIndex:integer(e?.definitionIndex,0,511,'Retry entity definition'),entityControlClass:integer(e.entityControlClass,0,31,'Retry entity control'),classIndex:integer(e.classIndex,0,255,'Retry class'),itemSlots:bytes(e.itemSlots,13,'Retry item slots')};}
+function entitySnapshot(e){return {definitionIndex:integer(e?.definitionIndex,0,511,'Retry entity definition'),entityControlClass:integer(e.entityControlClass,0,31,'Retry entity control'),classIndex:integer(e.classIndex,0,255,'Retry class'),itemSlots:bytes(e.itemSlots,13,'Retry item slots'),...copyItemStacks(e)};}
 function entityMap(entities){requireValue(Array.isArray(entities),'Retry entities');const map=new Map();for(const e of entities){const id=integer(e?.definitionIndex,0,511,'Retry entity definition');requireValue(!map.has(id),'Duplicate retry entity');map.set(id,e);}return map;}
 export function captureRetryAnchor({contextId,battleStageId,constructorProfileId,descriptorDefinitions,entities,campaign,scene,deployment}){
  identity(contextId,'Retry context');
@@ -61,7 +62,7 @@ export function validateRetryAnchor(anchor,expected={}){
  for(const row of anchor.deployment?.rows??[])exactKeys(row,['definition_index','slot_index','source_coordinate_bytes','orientation'],'Unexpected retry deployment row fields');
  exactKeys(anchor.campaign,['currency','campaignLifespan','warehouseCounts','cityAvailabilityBytes','sourceCampaignByte33','sourceCampaignWord16'],'Unexpected retry campaign fields');
  exactKeys(anchor.scene,['flags','groupStart','sceneMode','deathConditions','retreatLocked'],'Unexpected retry scene fields');
- for(const e of anchor.entities??[])exactKeys(e,['definitionIndex','entityControlClass','classIndex','itemSlots'],'Unexpected retry entity fields');
+ for(const e of anchor.entities??[])exactKeys(e,['definitionIndex','entityControlClass','classIndex','itemSlots',...(e.itemStacks===undefined?[]:['itemStacks'])],'Unexpected retry entity fields');
  const normalized=captureRetryAnchor({...anchor,entities:anchor.entities});
  requireValue(normalized.entities.length===anchor.entities.length,'Retry entities outside descriptor scope');
  for(const k of ['contextId','battleStageId','constructorProfileId'])if(expected[k]!==undefined)requireValue(anchor[k]===expected[k],'Retry '+k+' mismatch');
@@ -70,5 +71,5 @@ export function validateRetryAnchor(anchor,expected={}){
 export function restoreRetryAnchor({anchor,entities,campaign,scene,expected}){
  const saved=validateRetryAnchor(anchor,expected),current=entityMap(entities),restore=new Map(saved.entities.map(e=>[e.definitionIndex,e]));
  for(const id of restore.keys())requireValue(current.has(id),'Missing current descriptor entity; cannot fabricate retry state');
- return {entities:entities.map(e=>({...clone(e),...(restore.has(e.definitionIndex)?clone(restore.get(e.definitionIndex)): {})})),campaign:{...clone(campaign),...clone(saved.campaign)},scene:{...clone(scene),...clone(saved.scene)},deployment:clone(saved.deployment)};
+ return {entities:entities.map(e=>{const row=clone(e);if(restore.has(e.definitionIndex)){delete row.itemStacks;Object.assign(row,clone(restore.get(e.definitionIndex)));}return row;}),campaign:{...clone(campaign),...clone(saved.campaign)},scene:{...clone(scene),...clone(saved.scene)},deployment:clone(saved.deployment)};
 }

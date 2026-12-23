@@ -1,4 +1,4 @@
-import {validateCompletionInventoryJournal} from "../free-mode/completion-inventory-journal.mjs?v=0.73.248-completion";
+import {validateCompletionInventoryJournal} from "../free-mode/completion-inventory-journal.mjs?v=0.73.249-item-stacks";
 import {maxClearMask,maxPreviewMask} from '../free-mode/max-progress-meta.mjs';
 import {decompressRecordText} from '../entry/local-record-codec.mjs';
 

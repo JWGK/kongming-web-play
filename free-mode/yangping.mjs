@@ -1,9 +1,9 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYangpingFreeScenarioInventory} from './yangping-scenario.mjs';
-import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.219-shared-stock-field';
+import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
 import original from './yangping-source.mjs';
 import xinyeSource from './xinye-source.mjs';
-import {createYangpingResultClaim} from './result-receipts.mjs';
+import {createYangpingResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
@@ -124,10 +124,10 @@ export function createYangpingPreparation({base,nextCatalog,statsRules,movementP
     let state=newGame({seed,deploymentSelection:selected});
     return Object.freeze({
       result:createYangpingResultClaim({inspect:()=>state}),
-      inspect:()=>state,
+      inspect:()=>state,descriptionRules:tacticalData.statsRules,
       choices:()=>choices(state),
       dispatch(command) {
-        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item'].includes(command?.type),
+        expect(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait','end_player_phase','attack','begin_attack_targeting','begin_strategy_targeting','strategy','begin_item_targeting','item','transfer_item','transfer_stack_item'].includes(command?.type),
           'Free Yangping command not enabled in this candidate');
         state=reduce(state,command);
         return state;

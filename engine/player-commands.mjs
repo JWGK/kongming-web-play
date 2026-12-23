@@ -75,9 +75,10 @@ export function runBattlePlayerCommand(s,c,a){
     guard(!s.scenario.retreatLocked||!!(s.controlConfigurationByte&1),'retreat_disabled_by_original_scenario');
     if(c.confirmed!==true)throw new RangeError('Retreat requires explicit confirmation');a.restart(s,'manual_retreat');return;
    }
+   case 'transfer_stack_item':
    case 'transfer_item':{
     guard(u&&s.transaction.confirmed,'transfer_requires_postmove_menu');
-    const r=a.transfer({units:s.units,actorSlot:u.slotIndex,targetSlot:c.targetSlot,inventoryIndex:c.inventoryIndex,board:a.board(s),refreshUnit:a.refresh});
+    const r=a.transfer({units:s.units,actorSlot:u.slotIndex,targetSlot:c.targetSlot,inventoryIndex:c.inventoryIndex,board:a.board(s),refreshUnit:a.refresh,allowStack:c.type==='transfer_stack_item'});
     if(r.applied){r.rngState=s.rngState;a.consume(s,r);finish(s,u.slotIndex);}return;
    }
    case 'end_player_phase':{

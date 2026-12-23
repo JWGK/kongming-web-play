@@ -1,3 +1,4 @@
+import {allCarriedItemIds,copyItemStacks,replaceItemInventory,validateItemStacks,stackToolFromPool} from "../engine/item-stacks.mjs?v=0.73.249";
 // Detached reducer-to-host receipt. This grants no access to the story save.
 const profile = Object.freeze({
   '6:0:9':Object.freeze({kind:'local-three-kingdoms-victory-exit',id:'free-three-kingdoms-6:0:9',rules:'free-three-kingdoms-leg-2-engine-1',record:33,experience:150}),
@@ -36,11 +37,11 @@ function create(contextId,{inspect}={}) {
     const state=inspect();
     if(!ready(state,contextId,p))return null;
     const {activeSlots,rawTurns,currency}=state.settlement;
-    const allySlots=['6:0:8','6:0:9'].includes(contextId)?state.units.slice(0,15).filter(u=>u.definitionIndex!==null).map(u=>u.slotIndex):activeSlots.filter(i=>i<15);
+    const allySlots=state.units.slice(0,15).filter(u=>u.definitionIndex!==null).map(u=>u.slotIndex);
     const allies=allySlots.map(i=>{
       const u=state.units[i];
       return {slotIndex:i,definitionIndex:u.definitionIndex,level:u.level,experience:u.experience,
-        classIndex:u.classIndex,lastLearnedStrategyMarker:u.lastLearnedStrategyMarker,itemSlots:[...u.itemSlots]};
+        classIndex:u.classIndex,lastLearnedStrategyMarker:u.lastLearnedStrategyMarker,itemSlots:[...u.itemSlots],...copyItemStacks(u)};
     });
     const receipt=freeze({kind:p.kind,contextId,sourceRecord:p.record,returnCode:7,
       rawTurns,currency,allies,warehouseCounts:[...state.warehouseCounts],discoveryBytes:[...state.discoveryBytes]});

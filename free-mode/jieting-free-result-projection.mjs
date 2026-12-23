@@ -1,3 +1,4 @@
+import {allCarriedItemIds,copyItemStacks,replaceItemInventory,validateItemStacks,stackToolFromPool} from "../engine/item-stacks.mjs?v=0.73.249";
 // Battle result -> story-resource delta. The story owner still has to
 // authenticate the exact checkpoint and write via the shared same-slot writer.
 // This helper never takes raw saves, changes a native battle frame or accesses storage.
@@ -14,13 +15,14 @@ const byteArray = (value,count) => Array.isArray(value) && value.length===count 
 const keys = (value,expected) => Object.keys(value??{}).sort().join(',')===expected;
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 const progress = (u) => ({
-  definitionIndex:u.definitionIndex, experience:u.experience, itemSlots:[...u.itemSlots],
+  definitionIndex:u.definitionIndex, experience:u.experience, itemSlots:[...u.itemSlots],...copyItemStacks(u),
   lastLearnedStrategyMarker:u.lastLearnedStrategyMarker, level:u.level,
 });
 const bit = (bytes,id) => (bytes[id>>3] & (1<<(id&7)))!==0;
 
-function validateProgress(before, after) {
-  need(keys(after,fields) && int(after.level,before.level,99) &&
+function validateProgress(before, after, isTool) {
+  validateItemStacks(after,isTool);
+  need(keys(after,after.itemStacks===undefined?fields:"definitionIndex,experience,itemSlots,itemStacks,lastLearnedStrategyMarker,level") && int(after.level,before.level,99) &&
     int(after.experience,0,255) && int(after.lastLearnedStrategyMarker,0,255) &&
     byteArray(after.itemSlots,13),'RESULT_UNIT');
   if(after.level===before.level)
@@ -34,7 +36,7 @@ function validateProgress(before, after) {
 
 function inventory(p) {
   const counts=[...p.warehouseCounts];
-  for(const u of p.party)for(const id of u.itemSlots)if(id<255)counts[id]++;
+  for(const u of p.party)for(const id of allCarriedItemIds(u))counts[id]++;
   return counts;
 }
 
@@ -83,8 +85,8 @@ export function projectJietingVictory(prior,receipt,selection) {
     const target=out.party.find(unit=>unit.definitionIndex===id);
     need(target.classIndex===earned.classIndex&&byteArray(earned.itemSlots,13),'RESULT_ACTOR_CLASS');
     const patch=progress(earned);
-    validateProgress(target,patch);
-    Object.assign(target,patch);
+    validateProgress(target,patch,stackToolFromPool(prior.itemInstances));
+    Object.assign(target,patch);replaceItemInventory(target,patch,stackToolFromPool(prior.itemInstances));
   }
   out.warehouseCounts=[...receipt.warehouseCounts];
   out.discoveryBytes=[...receipt.discoveryBytes];
@@ -114,7 +116,7 @@ function applyProjection(prior,patch,credit,partyLimit) {
     need(int(id,last+1,235),'RESULT_PROJECTED_ACTOR');last=id;
     const target=out.party.find(u=>u.definitionIndex===id);
     need(target,'RESULT_PROJECTED_ACTOR');
-    validateProgress(target,actor);Object.assign(target,progress(actor));
+    validateProgress(target,actor,stackToolFromPool(prior.itemInstances));Object.assign(target,progress(actor));replaceItemInventory(target,actor,stackToolFromPool(prior.itemInstances));
   }
   last=-1;
   for(const row of patch.warehouse){
@@ -138,10 +140,10 @@ export function restoreJietingVictoryProjection(prior,patch){
 // credit is only a bound on the magnitude of the accumulated item delta.
 // Once it reaches the largest physically possible stack plus personal
 // slots it can be saturated; further wins still award their native result.
-const physicalCredit = 255 + 236 * 13;
+const physicalCreditFor=(stock,patch)=>stock?.party?.some(a=>a.itemStacks)||patch?.party?.some(a=>a.itemStacks)?255+236*(3+990):255+236*13;
 export function restoreJietingCumulativeProjection(stock,projection){
   need(keys(projection,'credit,patch,version')&&projection.version===2&&
-    int(projection.credit,1,physicalCredit),'RESULT_CUMULATIVE');
+    int(projection.credit,1,physicalCreditFor(stock,projection.patch)),'RESULT_CUMULATIVE');
   return applyProjection(stock,projection.patch,projection.credit,stock.party.length);
 }
 export function advanceJietingCumulativeProjection(stock,prior,receipt,selection){
@@ -155,7 +157,7 @@ export function advanceJietingCumulativeProjection(stock,prior,receipt,selection
     discoveries:Array.from({length:255},(_,id)=>id)
       .filter(id=>bit(out.discoveryBytes,id)&&!bit(stock.discoveryBytes,id)),
   };
-  const result={version:2,credit:Math.min((prior?.credit??0)+1,physicalCredit),patch};
+  const result={version:2,credit:Math.min((prior?.credit??0)+1,physicalCreditFor(stock,patch)),patch};
   need(same(restoreJietingCumulativeProjection(stock,result),out),'RESULT_CUMULATIVE_ROUNDTRIP');
   return result;
 }

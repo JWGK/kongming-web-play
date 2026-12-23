@@ -1,3 +1,4 @@
+import {validateItemStacks,replaceItemInventory,stackToolFromPool} from '../engine/item-stacks.mjs?v=0.73.249';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 
 const expect=(condition,diagnostic)=>{
@@ -20,6 +21,7 @@ export function projectXinyeDonor({persistentState, reviewed}) {
     expect(template?.statsSource,'FREE_XINYE_DONOR_ACTOR');
     expect(profile?.costs?.length===23&&!profile.scriptOnly,'FREE_XINYE_DONOR_MOVEMENT');
     expect(unit.itemSlots?.length===13&&unit.itemSlots.every(byte),'FREE_XINYE_DONOR_ITEM_SLOTS');
+    validateItemStacks(unit,stackToolFromPool(itemInstances));
     const stockInstances=[...new Set(unit.itemSlots)].map(slotId=>{
       const definitionId=slotId===255?255:itemInstances[slotId]?.definitionId;
       expect(definitions.has(definitionId),'FREE_XINYE_DONOR_ITEM_RULE');
@@ -27,6 +29,7 @@ export function projectXinyeDonor({persistentState, reviewed}) {
     });
     const candidate={...structuredClone(template),...structuredClone(unit),
       statsSource:{...structuredClone(template.statsSource),baseFields:structuredClone(unit.baseFields),itemInstances:stockInstances}};
+    replaceItemInventory(candidate,unit,stackToolFromPool(itemInstances));
     // Check passive rules at donor selection, not after the player chooses a squad.
     refreshUnit(candidate,statsRules);
     return candidate;

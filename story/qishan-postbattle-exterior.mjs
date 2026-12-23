@@ -1,5 +1,5 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.247-inventory-batch';
-import {qishanDecisiveStocks} from './qishan-decisive-exterior.mjs?v=0.73.247-inventory-batch';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.249-item-stacks';
+import {qishanDecisiveStocks} from './qishan-decisive-exterior.mjs?v=0.73.249-item-stacks';
 
 const chapter='chapter4-post-qishan-source';
 const hulugu='chapter4-hulugu-source';
