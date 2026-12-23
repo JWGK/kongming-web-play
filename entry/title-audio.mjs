@@ -6,7 +6,7 @@ export function createTitleAudio(document) {
   const status = document.getElementById("game-audio-status");
   const view = document.defaultView;
   let context, source, gain, tracks, cachedTrack, pending;
-  let selected = null, enabled = false, released = false;
+  let selected = null, enabled = false, released = false, freeBattleOwner = null;
   let offset = 0, started = 0;
 
   function showButton() {
@@ -28,7 +28,7 @@ export function createTitleAudio(document) {
     source = gain = null;
   }
   async function play() {
-    if (released || !enabled || document.hidden || context?.state !== "running" || selected === null || source || pending) return;
+    if (released || freeBattleOwner || !enabled || document.hidden || context?.state !== "running" || selected === null || source || pending) return;
     const request = new AbortController();
     pending = request;
     try {
@@ -52,7 +52,7 @@ export function createTitleAudio(document) {
         if (buffer.duration + 0.02 < track.loopEndSeconds) throw new Error("Incomplete title music");
         cachedTrack = {id, buffer, loopStart: track.loopStartSeconds, loopEnd: track.loopEndSeconds};
       }
-      if (request !== pending || document.hidden || !enabled || released) return;
+      if (request !== pending || document.hidden || !enabled || released || freeBattleOwner) return;
       source = context.createBufferSource();
       gain = context.createGain();
       source.buffer = cachedTrack.buffer;
@@ -76,11 +76,11 @@ export function createTitleAudio(document) {
     }
   }
   async function unlock() {
-    if (released) return false;
+    if (released || freeBattleOwner) return false;
     try {
       context ??= new (view.AudioContext ?? view.webkitAudioContext)();
       if (context.state !== "running") await context.resume();
-      if (context.state !== "running" || released) return false;
+      if (context.state !== "running" || released || freeBattleOwner) return false;
       void play();
       return true;
     } catch { return false; }
@@ -93,12 +93,13 @@ export function createTitleAudio(document) {
     void play();
   }
   function toggle(event) {
+    if (freeBattleOwner) return; // The stock battle controller owns this control.
     event.stopImmediatePropagation();
     enabled = !enabled;
     showButton();
     if (!enabled) { stop(); return; }
     void unlock().then(ok => {
-      if (!ok && !released && enabled) {
+      if (!ok && !released && !freeBattleOwner && enabled) {
         enabled = false;
         showButton();
         status.textContent = "暫時無法開啟聲音。";
@@ -108,11 +109,12 @@ export function createTitleAudio(document) {
   }
   function visibility() {
     if (document.hidden) stop();
-    else if (enabled) void unlock();
+    else if (enabled && !freeBattleOwner) void unlock();
   }
   function release() {
     if (released) return;
     released = true;
+    freeBattleOwner = null;
     button.removeEventListener("click", toggle, true);
     document.removeEventListener("visibilitychange", visibility);
     stop();
@@ -123,6 +125,22 @@ export function createTitleAudio(document) {
   showButton();
   return {
     unlock, release,
+    borrowForFreeBattle() {
+      if (released || freeBattleOwner) throw new Error("Title audio is unavailable for transfer");
+      const owner = {};
+      freeBattleOwner = owner;
+      stop();
+      return Object.freeze({
+        enabled,
+        restore(nextEnabled) {
+          if (released || freeBattleOwner !== owner) return;
+          freeBattleOwner = null;
+          enabled = !!nextEnabled;
+          showButton();
+          if (enabled) void unlock();
+        }
+      });
+    },
     playTitleSecret() {
       if (!enabled || released) return;
       const cue = new view.Audio(new URL('../assets/first-battle/sfx/sfx-22.wav', import.meta.url));

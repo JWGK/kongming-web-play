@@ -60103,9 +60103,15 @@ ${Jn}`
     We.append(rn);
   }
   n(co, "renderStatuses");
+  let kmAudioToggleRevision=0;
   async function setAudioEnabled(enabled) {
+    const revision=++kmAudioToggleRevision;
     ut = enabled;
-    if (ut && !await $?.unlock?.()) ut = false;
+    if(ut){
+      const unlocked=await $?.unlock?.();
+      if(revision!==kmAudioToggleRevision)return;
+      if(!unlocked)ut=false;
+    }
     $?.setEnabled?.(ut);
     const button = me("game-audio");
     button.setAttribute("aria-pressed", ut);
@@ -60877,6 +60883,7 @@ ${Jn}`
     confirm: Yn,
     storageMessage: Vr,
     setAudioEnabled,
+    get audioEnabled(){return ut;},
     attachEntryHost(We) {
       (Le = We, $t = !0, ir());
       try {
@@ -76350,8 +76357,29 @@ export async function prepareFreeStockBattle({art,play,leave,current,audio}){
   const campaign=await campaignLoading;
   if(!current())return null;
   const view=campaign.ui.mountFreeStockBattle({art,play,leave,current});
-  campaign.ui.setAudioEnabled(audio?.enabled===true).catch(error=>console.warn("Free Mode audio unavailable",error));
-  return view;
+  if(!view)return null;
+  let lease=null, started=false;
+  const setEnabled=value=>campaign.ui.setAudioEnabled(value).catch(error=>console.warn("Free Mode audio unavailable",error));
+  return Object.freeze({
+    start(){
+      lease=audio?.borrowForFreeBattle?.()??null;
+      view.start();
+      started=true;
+      void setEnabled(lease?.enabled??(audio?.enabled===true));
+    },
+    destroy(){
+      const owner=lease;
+      lease=null;
+      const enabled=started?campaign.ui.audioEnabled:owner?.enabled;
+      started=false;
+      try{
+        if(owner)void setEnabled(false);
+        view.destroy();
+      }finally{
+        owner?.restore(enabled);
+      }
+    }
+  });
 }
 async function loadCampaignFromTitle(audio, onProgress) {
   await Promise.all([freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeSecondChanganReadOnlyPromise,freeStoryOwnerPromise].map(p=>Promise.resolve(p).catch(()=>{})));
