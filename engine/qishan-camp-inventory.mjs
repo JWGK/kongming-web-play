@@ -5,7 +5,11 @@
  */
 import {townItemOptions,chooseTownTradeOption,chooseTownInventoryOption} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
+import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.247';
+import {validateQishanCampInventoryOperations} from './qishan-camp-manual.mjs?v=0.73.70-pursuit-save';
+
 const WAREHOUSE='warehouse', EMPTY=255;
+
 const option=(id,labelJa,extra={})=>({id,labelJa,enabled:true,...extra});
 
 export const campItemMenuStages=Object.freeze(['owners','inventoryView','itemActions','equipmentSlots',
@@ -46,7 +50,8 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
         return {...row,enabled:false,reason:'目前兵種不能裝備。'};
       return row;
     });
-    return {menuOptions:options,
+    const inventoryBatch=mutable?inventoryBatchView({persistentState,stage:menu.stage,transaction:menu.transaction,inventory}):null;
+    return {menuOptions:options,...(inventoryBatch?{inventoryBatch}:{}),
       ...(menu.stage==='inventoryView'?{inventory:inventory(menu.transaction.owner)}:{}),
       ...(menu.stage==='useConfirm'?{promptJa:'使用 '+inspect(menu.transaction.itemSlotId,menu.transaction.owner).nameJa+'？'}:{})};
   }
@@ -73,5 +78,31 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
     return chooseTownInventoryOption(menu,row,go,operate);
   }
 
-  return Object.freeze({inspect,inventory,project,chooseOwner,chooseItem});
+  // Batch intent is transient, never a proof action. Re-plan against the
+  // exact camp owner; native command rows are issued only here.
+  function chooseBatch(menu,intent,operate){
+    if(!mutable||menu.transaction?.type!=='manage'||!['owners','inventoryView'].includes(menu.stage))
+      return false;
+    const owner=menu.transaction.owner;
+    const keys=Object.keys(intent??{}).sort().join(',');
+    if(intent?.type==='strip'){
+      if(keys!=='definitionIndex,type')return false;
+      if(menu.stage==='owners'&&intent.definitionIndex!==null)return false;
+      if(menu.stage==='inventoryView'&&(!Number.isInteger(owner)||!members.has(owner)||intent.definitionIndex!==owner))return false;
+    } else if(intent?.type==='allocate'){
+      if(keys!=='definitionIndex,items,type'||!Number.isInteger(intent.definitionIndex)||!members.has(intent.definitionIndex)||
+        !Array.isArray(intent.items)||intent.items.some(row=>Object.keys(row??{}).sort().join(',')!=='itemSlotId,quantity'))return false;
+    } else return false;
+    const plan=planInventoryBatch(persistentState,intent,{inspect});
+    if(!plan.ok)throw new RangeError(plan.reason);
+    if(plan.actions.length){
+      validateQishanCampInventoryOperations(plan.actions);
+      const result=operate({type:'inventory-batch',actions:plan.actions});
+      if(!result?.applied)throw new RangeError(result?.reason??'Camp inventory batch not applied');
+      menu.notice=result.notice;
+    }
+    return true;
+  }
+
+  return Object.freeze({inspect,inventory,project,chooseOwner,chooseItem,chooseBatch});
 }

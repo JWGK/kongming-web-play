@@ -1,5 +1,5 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.90-wei-river-towns';
-import {qishanDecisiveStocks} from './qishan-decisive-exterior.mjs?v=0.73.90-wei-river-towns';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.247-inventory-batch';
+import {qishanDecisiveStocks} from './qishan-decisive-exterior.mjs?v=0.73.247-inventory-batch';
 
 const chapter='chapter4-post-qishan-source';
 const hulugu='chapter4-hulugu-source';

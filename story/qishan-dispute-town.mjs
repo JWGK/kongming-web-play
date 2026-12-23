@@ -1,10 +1,10 @@
-import {checkBaidiRouteTrade} from "./baidi-route-town.mjs?v=0.73.98-baidi-route";
-import {checkFinaleBaxiPalaceTrade} from "./finale-baxi-palace.mjs?v=0.73.97-finale-baxi";
-import {checkWugongRoadTrade} from "./wugong-road-exterior.mjs?v=0.73.95-changan-siege";
-import {checkChanganRoadTrade} from "./changan-road-exterior.mjs?v=0.73.93-changan-road-towns";
-import {checkQishanPostBattleTrade} from "./qishan-postbattle-exterior.mjs?v=0.73.91-hulu-valley-town";
-import {checkQishanDecisiveTrade} from "./qishan-decisive-exterior.mjs?v=0.73.90-wei-river-towns";
-import {checkQishanDisputeTrade,isQishanDisputeTrade} from "./qishan-dispute-exterior.mjs?v=0.73.90-wei-river-towns";
+import {checkBaidiRouteTrade} from "./baidi-route-town.mjs?v=0.73.247-inventory-batch";
+import {checkFinaleBaxiPalaceTrade} from "./finale-baxi-palace.mjs?v=0.73.247-inventory-batch";
+import {checkWugongRoadTrade} from "./wugong-road-exterior.mjs?v=0.73.247-inventory-batch";
+import {checkChanganRoadTrade} from "./changan-road-exterior.mjs?v=0.73.247-inventory-batch";
+import {checkQishanPostBattleTrade} from "./qishan-postbattle-exterior.mjs?v=0.73.247-inventory-batch";
+import {checkQishanDecisiveTrade} from "./qishan-decisive-exterior.mjs?v=0.73.247-inventory-batch";
+import {checkQishanDisputeTrade,isQishanDisputeTrade} from "./qishan-dispute-exterior.mjs?v=0.73.247-inventory-batch";
 
 // Original opcode 23/0 precedes each settled hub. Script performers and
 // dialogue also use these backgrounds, so the scene number alone is not enough.

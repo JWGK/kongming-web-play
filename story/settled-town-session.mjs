@@ -2,6 +2,23 @@
 // reject a stale action or a failed native handoff without changing the
 // existing view, source room, or carried inventory.
 const savedVisits=Object.freeze(['town','world']);
+const batchPrefix='inventory-batch:';
+export function decodeDetachedTownBatchChoice(key){
+  if(typeof key!=='string'||!key.startsWith(batchPrefix))return null;
+  const text=key.slice(batchPrefix.length);
+  if(text.length>1024)throw new RangeError('Invalid town batch input');
+  const intent=JSON.parse(text), own=(o,fields)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).sort().join(',')===fields,
+    int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+  if(JSON.stringify(intent)!==text)throw new RangeError('Noncanonical town batch input');
+  if(intent?.type==='strip'){
+    if(!own(intent,'definitionIndex,type')||!(intent.definitionIndex===null||int(intent.definitionIndex,511)))throw new RangeError('Invalid strip batch input');
+  }else if(intent?.type==='allocate'){
+    if(!own(intent,'definitionIndex,items,type')||!int(intent.definitionIndex,511)||!Array.isArray(intent.items)||intent.items.length>10||
+      !intent.items.every(row=>own(row,'itemSlotId,quantity')&&int(row.itemSlotId,254)&&int(row.quantity,10)&&row.quantity>0)||
+      intent.items.reduce((n,row)=>n+row.quantity,0)>10)throw new RangeError('Invalid allocate batch input');
+  }else throw new RangeError('Unknown town batch input');
+  return {type:'inventory-batch',intent};
+}
 export function createDetachedTownSession(open, options, city) {
   const multi=Array.isArray(city),cities=multi?[...city]:[city];
   if(typeof open!=='function'||!cities.length||new Set(cities).size!==cities.length||
@@ -22,6 +39,19 @@ export function createDetachedTownSession(open, options, city) {
     const operations=[], requests=[], routes=[];
     let live=false;
     const engine=open({...options,
+      itemServicesFactory:value=>{
+        const adapter=options.itemServicesFactory(value);
+        if(typeof adapter.operateBatch!=='function')return adapter;
+        return Object.freeze({...adapter,operateBatch(input){
+          const actions=structuredClone(input.actions);
+          if(!Array.isArray(actions)||actions.length>512||actions.some(a=>!['unequip','exchange'].includes(a?.type)))throw new RangeError('Exact bounded native inventory operations required');
+          const result=adapter.operateBatch(input);
+          // Existing per-action observation remains untouched; the batch is
+          // observed only after all detached native steps have succeeded.
+          if(result.applied===true&&live)operations.push(...actions);
+          return result;
+        }});
+      },
       observeOperation:action=>{if(live)operations.push(action);},
       request:request=>{if(live)requests.push(structuredClone(request));},
       route:(event,carry)=>{if(live)routes.push({event,carry:structuredClone(carry)});return true;},
@@ -31,7 +61,8 @@ export function createDetachedTownSession(open, options, city) {
     return {engine,operations,requests,routes};
   }
   function finish(engine) {
-    const view=engine.view, carry=engine.carry;
+    const current=engine.view, carry=engine.carry;
+    const view=current.inventoryBatch?Object.freeze({...current,inventoryBatch:Object.freeze({...current.inventoryBatch,transport:'dispute-city'})}):current;
     // Preserve only the item context that the existing UI uses, never insert
     // the controller's serialized checkpoint into a physical save.
     const checkpoint=publish(engine.serialize(),view,carry);
@@ -70,10 +101,15 @@ export function createDetachedTownSession(open, options, city) {
       const {engine,operations,requests,routes}=fork(read(token));
       if(!action || typeof action!=='object')throw new TypeError('Town action required');
       const fields=Object.keys(action).sort().join(',');
-      if(action.type==='choose'&&fields==='id,type'&&typeof action.id==='string')engine.choose(action.id);
+      const batch=action.type==='inventory-batch'&&fields==='intent,type';
+      if(batch){
+        if(!engine.view.inventoryBatch)throw new RangeError('Current inventory batch context required');
+        engine.choose(action);
+      }else if(action.type==='choose'&&fields==='id,type'&&typeof action.id==='string')engine.choose(action.id);
       else if(fields==='type'&&['advance','back','openMenu','completeSave'].includes(action.type))engine[action.type]();
       else throw new RangeError('Unknown town action');
-      if(routes.length+requests.length>1||operations.length>1)throw new RangeError('Town action produced multiple outcomes');
+      if(batch?routes.length!==0||requests.length!==0||operations.length>512:routes.length+requests.length>1||operations.length>1)
+        throw new RangeError('Town action produced multiple outcomes');
       return Object.freeze({checkpoint:finish(engine),operations,request:requests[0]??null,route:routes[0]??null});
     },
   });

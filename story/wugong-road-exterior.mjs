@@ -1,5 +1,5 @@
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.142-town-use-replay';
-import {changanRoadStocks,loadChanganRoadTownData} from './changan-road-exterior.mjs?v=0.73.142-town-use-replay';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.247-inventory-batch';
+import {changanRoadStocks,loadChanganRoadTownData} from './changan-road-exterior.mjs?v=0.73.247-inventory-batch';
 
 const chapter='chapter5-wugong-source', selection='chapter5-wugong-selection', aftermath='chapter5-changan-return';
 const contexts=Object.freeze({

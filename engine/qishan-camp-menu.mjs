@@ -1,6 +1,6 @@
 // Root4 camp menu projection. The actual owner publishes every selection.
 // Inventory and persistence adapters must be bound before those entries admit actions.
-import {campItemMenuStages} from './qishan-camp-inventory.mjs?v=0.73.60-shared-items';
+import {campItemMenuStages} from './qishan-camp-inventory.mjs?v=0.73.247';
 import {openTownMenu, chooseTownMenuOption, backWithinTownMenu, townMenuOptions, nativeTownMenuOrder} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
 // Read the single source hint currently selected by camp opcode 0x30.
@@ -27,6 +27,21 @@ export function campMenuCanOpen(core, room, pending){
     room.hasPendingOperation===false && room.ambientPaused===false;
 }
 
+// The story bridge carries its current camp interaction as a string; this
+// bounded transient message is decoded before any canonical source journal.
+export function parseCampMenuChoice(id){
+  if(typeof id!=='string')throw new RangeError('Current camp choice required');
+  const prefix='inventory-batch:';
+  if(id.startsWith(prefix)){
+    if(id.length>100000)throw new RangeError('Bounded camp inventory request required');
+    const raw=id.slice(prefix.length),intent=JSON.parse(raw);
+    if(!intent||Array.isArray(intent)||typeof intent!=='object'||JSON.stringify(intent)!==raw)
+      throw new RangeError('Canonical camp inventory request required');
+    return {type:'inventory-batch',intent};
+  }
+  return id==='open'||id==='back'?{type:id}:{type:'choose',id};
+}
+
 export function campMenuAction(current, action, canOpen, hint=null, inventory=null, operate=null,slotsBound=false) {
   if(action?.type==='open' && current===null && canOpen) {
     const state=createState();
@@ -41,6 +56,8 @@ export function campMenuAction(current, action, canOpen, hint=null, inventory=nu
     if(!backWithinTownMenu(state,go))throw new RangeError('Unsupported camp back');
     return state.stage==='town'?null:freezeCampMenu(state);
   }
+  if(action?.type==='inventory-batch'&&canOpen&&typeof operate==='function'&&inventory?.chooseBatch(state,action.intent,operate))
+    return freezeCampMenu(state);
   if(action?.type==='choose' && typeof action.id==='string' && !unavailable(action.id,inventory,slotsBound) && (action.id!=='info:hint'||hint!==null) &&
      (chooseTownMenuOption(state,action.id,go)||inventory?.chooseOwner(state,action.id,go)||
        typeof operate==='function'&&inventory?.chooseItem(state,action.id,go,operate))&&safeStages.has(state.stage))
@@ -76,6 +93,7 @@ export function campMenuView(current, campaign, hint=null, inventory=null,slotsB
       persistentState:campaign.persistentState,transaction:current.transaction
     })}:{}),
     ...(itemView?.inventory?{inventory:itemView.inventory}:{}),
+    ...(itemView?.inventoryBatch?{inventoryBatch:itemView.inventoryBatch}:{}),
     ...(itemView?.promptJa||current.notice?{promptJa:itemView?.promptJa??current.notice}:{})
   };
 }
