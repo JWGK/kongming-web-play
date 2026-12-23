@@ -487,7 +487,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
         const [{prepareFreeFieldArt}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.251'), preparation.openTactical(ids, seed).then(value=>{pendingPlay=value;return value;})
+          import('../free-mode/xinye-view.mjs?v=0.73.254'), preparation.openTactical(ids, seed).then(value=>{pendingPlay=value;return value;})
         ]);
         if (!active()) { play.result.revoke(); if (panel.isConnected) refreshVisible(); return; }
         const art=await prepareFreeFieldArt(play);

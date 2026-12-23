@@ -1,6 +1,7 @@
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import source from './three-kingdoms-free-formation-source.mjs';
 import {source as mapSource} from '../engine/chapter5-wugong-source-constants.mjs';
-import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
+import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs?v=0.73.254';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 const rom='acf307942c7dc645cbf66ae13127437de146a2c3ce89d68a55003509f2e97511';
 const expect=(ok,message)=>{if(!ok)throw new RangeError(message);};
@@ -44,6 +45,7 @@ export function withThreeKingdomsEmperorRules(statsRules,movementProfiles){
 // persistent actor/inventory/RNG state are admitted across the native handoff.
 // Input party is the phase owner's verified roster, not a synthetic revival.
 export function createThreeKingdomsFormation({leg,base,party,statsRules,movementProfiles}={}){
+ ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles));
  const phase=stages[leg-1];
  expect((leg===1||leg===2)&&phase,'Unknown Free 三國決戰 leg');
  expect(base?.sourceRomSha256===rom&&statsRules?.source_rom?.sha256===rom,'Wrong Free 三國決戰 source identity');

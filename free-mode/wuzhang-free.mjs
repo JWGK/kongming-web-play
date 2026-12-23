@@ -1,10 +1,11 @@
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createWuzhangFreeScenarioInventory} from './wuzhang-free-scenario.mjs';
-import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
+import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.254';
 import original from './wuzhang-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createWuzhangResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.254';
 export {wuzhangUnlockStatus} from './wuzhang-unlock.mjs';
 import { chapter4WuzhangProfile } from '../engine/chapter4-wuzhang-source-constants.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
@@ -55,6 +56,7 @@ function enemyTemplate(row, statsRules) {
 // Data consumed by the published variant constructor. Inputs have to come from
 // the actual selected-save owner later; this detached constructor never loads/writes storage.
 export function createWuzhangPreparation({base,nextCatalog,statsRules,movementProfiles,party,fixedActor=null}={}) {
+  ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles));
   expect(base?.sourceRomSha256===pin && nextCatalog?.sourceRomSha256===pin && statsRules?.source_rom?.sha256===pin,'Wrong stock source identity');
   expect(nextCatalog.board.width===map.width && nextCatalog.board.height===map.height &&
     same(nextCatalog.board.terrain,boardSource.terrain),'Stock Map 36 terrain mismatch');

@@ -1,3 +1,4 @@
+import {freeEnemyRank} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import {classFrames,fieldAssets} from './free-field-sprite-catalog.mjs?v=0.73.251';
 const facingRows=Object.freeze([1,2,0,2]);
 const namedFriendly=Object.freeze({0:'f360-p11',2:'f423-p11',3:'f432-p8',4:'f369-p8',6:'f378-p9'});
@@ -36,7 +37,9 @@ export async function loadFreeFieldSprites(stage,roster){
   return sheets.get(key);
  }
  // The entire constructor roster includes hidden reinforcements and both legs.
- await Promise.all(roster.map(unit=>prepare(freeFieldSpriteKey(stage,unit))?.ready));
+ const extra=roster.filter(u=>u.definitionIndex!==null&&u.slotIndex>=15)
+  .flatMap(u=>[15,30,255].map(level=>({...u,classIndex:freeEnemyRank(u.classIndex,level)})));
+ await Promise.all([...roster,...extra].map(unit=>prepare(freeFieldSpriteKey(stage,unit))?.ready));
  return unit=>{
   const key=freeFieldSpriteKey(stage,unit), row=facingRows[unit?.facing18];
   if(!key||row===undefined)return null;
