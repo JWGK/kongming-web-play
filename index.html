@@ -10,7 +10,7 @@
   <script type="module">
     document.getElementById('site-version-footer').textContent = document.getElementById('site-version').textContent;
     try {
-      await import('./entry/start.mjs?v=0.73.254');
+      await import('./entry/start.mjs?v=0.73.255');
     } catch (error) {
       const begin = document.getElementById('entry-begin');
       document.getElementById('entry-loading-status').textContent = '標題畫面未能載入，請再試。';
@@ -48,7 +48,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
   <a class="skip-link" href="#battle-view">前往遊戲畫面</a>
   <header class="site-header">
     <div class="brand"><span class="seal" aria-hidden="true">孔明</span><span>三國志孔明傳<small>瀏覽器版・開發試作</small></span></div>
-    <span class="version">開發版 <strong id="site-version">0.73.254</strong></span>
+    <span class="version">開發版 <strong id="site-version">0.73.255</strong></span>
   </header>
   <main>
     <h1 class="sr-only">三國志孔明傳</h1>
@@ -88,7 +88,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
           <div id="map-scroll" class="map-scroll" tabindex="0" role="region" aria-label="可捲動的戰場地圖" aria-describedby="map-help"><div id="map-stage" class="map-stage"><canvas id="game-canvas" width="240" height="384" aria-hidden="true"></canvas><div id="battle-grid" class="battle-grid original-map-grid" role="grid" aria-label="博望坡戰場，24 列、15 欄" aria-rowcount="24" aria-colcount="15"></div></div></div>
           <section id="map-action-dock" class="action-panel map-action-dock" aria-labelledby="action-heading"><div class="action-heading"><h4 id="action-heading">行動</h4><button id="map-action-back" type="button" hidden>返回列表</button><button id="map-target-list" type="button" hidden aria-expanded="false">目標列表</button><span id="action-stage">選擇部隊</span></div><p id="action-status" role="status" aria-live="polite"></p><div id="game-options" class="game-options" hidden></div><p id="game-target-status" hidden></p><div id="game-action-buttons" class="action-buttons"><button id="action-stay" type="button">原地行動</button><button id="action-select" type="button">操作此部隊</button><button id="action-confirm" type="button">確認移動</button><button id="action-attack" type="button">攻擊</button><button id="action-strategy" type="button">策略</button><button id="action-item" type="button">道具</button><button id="action-wait" type="button">待機</button><button id="action-cancel" type="button">取消</button><button id="game-target-confirm" type="button" hidden>確認目標</button></div><button id="game-end-phase" type="button" class="action-reset">結束我軍行動</button><p id="movement-path" class="movement-path sr-only" hidden></p></section>
             <section id="map-unit-panel" class="map-sheet" aria-label="部隊與持有物" hidden><div class="map-sheet-heading"><h4>部隊與持有物</h4><button id="map-inspect-close" type="button">返回地圖</button></div><div id="map-unit-details"></div></section>
-            <section id="map-utility-panel" class="map-sheet map-utility-panel" aria-label="戰場選單" hidden><div class="map-sheet-heading"><h4>戰場選單</h4><button id="map-menu-close" type="button">返回地圖</button></div><div class="map-utility-buttons"><button id="map-settings" type="button">設定</button><button id="map-suspend" type="button">中斷</button><button id="map-retreat" type="button">撤退</button><button id="map-pause" type="button">暫停</button><button id="map-audio" type="button">開啟聲音</button><button id="map-title" type="button">返回標題</button></div><p id="map-retreat-note" role="status" hidden>這份舊戰中記錄沒有重開起點；可繼續遊玩或載入其他記錄。</p><p>遊戲進度不會自動儲存。</p></section>
+            <section id="map-utility-panel" class="map-sheet map-utility-panel" aria-label="戰場選單" hidden><div class="map-sheet-heading"><h4>戰場選單</h4><button id="map-menu-close" type="button">返回地圖</button></div><div class="map-utility-buttons"><button id="map-settings" type="button">設定</button><button id="map-biographies" type="button">武將列傳</button><button id="map-suspend" type="button">中斷</button><button id="map-retreat" type="button">撤退</button><button id="map-pause" type="button">暫停</button><button id="map-audio" type="button">開啟聲音</button><button id="map-title" type="button">返回標題</button></div><p id="map-retreat-note" role="status" hidden>這份舊戰中記錄沒有重開起點；可繼續遊玩或載入其他記錄。</p><p>遊戲進度不會自動儲存。</p></section>
           </div>
           <div class="movement-legend" aria-label="地圖標示"><span><i class="legend-destination" aria-hidden="true">□</i>可移動</span><span><i class="legend-path" aria-hidden="true">◎</i>預覽路線</span><span><i class="legend-attack" aria-hidden="true">×</i>攻擊目標</span><span><i class="legend-strategy" aria-hidden="true">◇</i>策略目標</span><span><i class="legend-item" aria-hidden="true">＋</i>道具目標</span></div><p class="map-footnote">部隊右上角顯示狀態符號；＋數字代表其他狀態，可點「部隊／裝備」查看全部。狀態符號與選取框屬於瀏覽器版設計，並非原作圖示。左上角座標為（0, 0）。</p>
         </section>

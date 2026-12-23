@@ -114,10 +114,10 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     if (stage !== 'menu') return [];
     const available = {
       resume: !!suspend.exists && suspend.valid !== false, records: slots.some(r => r.exists && r.valid !== false),
-      delete: slots.some(r => r.exists), new: true, free: !!freeInspect
+      delete: slots.some(r => r.exists), new: true, biographies:true, free: !!freeInspect
     };
     const reasons = {resume: '中斷沒有資料。', records: '記錄沒有資料。', delete: '記錄沒有資料。',
-      biographies: '此版本尚未加入武將列傳。', free: '此版本尚未加入自由模式。'};
+      free: '此版本尚未加入自由模式。'};
     return data.mainMenu.map(row => ({
       ...row, label: menuLabels[row.id] + (row.id === 'resume' && suspend.cycleLabel ? ' · ' + suspend.cycleLabel : ''), enabled: !!available[row.id],
       reason: ((row.id === 'resume' && suspend.unavailable) || (['records','delete'].includes(row.id) && slots.every(r => r.unavailable)))
@@ -570,7 +570,8 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     const row = entries.find(r => r.id === id && r.enabled);
     if (!row) return;
     if (stage === 'menu') {
-      if (id === 'bonus') setStage('bonusSlots');
+      if (id === 'biographies') void import('../story/officer-biography-ui.mjs?v=0.73.255').then(m=>{if(!disposed&&!pending&&stage==='menu')m.openOfficerBiographies({document})}).catch(error=>{console.warn(error);prompt.textContent='暫時未能讀取武將列傳。'});
+      else if (id === 'bonus') setStage('bonusSlots');
       else if (id === 'maxBonus') setStage('maxSlots');
       else if (id === 'free' && freeInspect) setStage('freeSlots');
       else if (id === 'resume') void start({kind:'resume',expectedRaw:suspend.raw});

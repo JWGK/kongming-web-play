@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.254';
+import {mountTitle} from './title.mjs?v=0.73.255';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.252-shared-title';
 import {returnToMainMenu} from './title-navigation.mjs?v=0.73.252';
 
@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.254', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.255', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -206,5 +206,6 @@ async function prepareTitle() {
   }
 }
 
+document.getElementById('map-biographies').addEventListener('click',()=>{const field=document.getElementById('battle-workspace'),panel=document.getElementById('map-utility-panel');if(field.hidden||panel.hidden||document.getElementById('map-settings').disabled)return;void import('../story/officer-biography-ui.mjs?v=0.73.255').then(m=>{if(!field.hidden&&!panel.hidden)m.openOfficerBiographies({document})});});
 watchBattleTitleOwnership();
 await prepareTitle();
