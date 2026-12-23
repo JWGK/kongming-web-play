@@ -10,7 +10,7 @@
   <script type="module">
     document.getElementById('site-version-footer').textContent = document.getElementById('site-version').textContent;
     try {
-      await import('./entry/start.mjs?v=0.73.256');
+      await import('./entry/start.mjs?v=0.73.257-native-animation');
     } catch (error) {
       const begin = document.getElementById('entry-begin');
       document.getElementById('entry-loading-status').textContent = '標題畫面未能載入，請再試。';
@@ -48,7 +48,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
   <a class="skip-link" href="#battle-view">前往遊戲畫面</a>
   <header class="site-header">
     <div class="brand"><span class="seal" aria-hidden="true">孔明</span><span>三國志孔明傳<small>瀏覽器版・開發試作</small></span></div>
-    <span class="version">開發版 <strong id="site-version">0.73.256</strong></span>
+    <span class="version">開發版 <strong id="site-version">0.73.257</strong></span>
   </header>
   <main>
     <h1 class="sr-only">三國志孔明傳</h1>
@@ -63,7 +63,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
       <div class="battle-header"><div><p class="eyebrow">戰場</p><p id="battle-chapter-act" class="eyebrow" hidden></p><h2 id="battle-title">博望坡之戰</h2></div><div class="battle-conditions"><span id="game-phase">尚未開始</span><span>天氣 <strong id="battle-weather">—</strong></span><span>本戰回合 <strong id="battle-turn">— / 30</strong></span><span id="battle-cumulative">累計回合：未記錄</span></div></div>
       <div class="battle-goal"><span>勝利條件</span><strong id="battle-victory">擊敗夏侯惇</strong><small id="battle-hint">依原作戰場條件判定勝敗。</small></div>
       <div id="battle-error" class="alert" role="alert" hidden></div>
-      <p class="battle-animation-setting"><label for="battle-animation-mode">戰鬥動畫：</label><select id="battle-animation-mode" disabled aria-describedby="battle-animation-note"><option value="0" selected>不看</option><option value="32" disabled>觀看（日後加入）</option></select><small id="battle-animation-note">本版使用「不看」。詳細戰鬥及策略演出會於日後加入。</small></p>
+      <p class="battle-animation-setting"><label for="battle-animation-mode">戰鬥動畫：</label><select id="battle-animation-mode" disabled aria-describedby="battle-animation-note"><option value="0" selected>不看</option><option value="32">觀看</option></select><small id="battle-animation-note">請於遊戲設定切換戰鬥動畫。</small></p>
       <section class="game-toolbar" aria-label="遊戲與記錄"><button id="game-new" type="button" disabled>重新開始</button><button id="game-save" type="button" disabled hidden>記錄</button><button id="game-load" type="button" disabled hidden>讀取記錄</button><button id="game-settings" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="game-settings-panel" disabled>設定</button><button id="game-suspend" type="button" disabled>中斷</button><button id="game-retreat" type="button" disabled>撤退</button><button id="game-pause" type="button" disabled>暫停</button><button id="game-audio" type="button" aria-pressed="false">開啟聲音</button><p id="game-audio-status" role="status" hidden></p><p id="game-save-status" role="status">正在載入遊戲資料。</p></section>
       <section id="game-settings-panel" class="game-confirmation game-settings" role="dialog" aria-modal="true" aria-labelledby="game-settings-title" hidden><h3 id="game-settings-title">設定</h3><div id="game-settings-fields"></div><p>詳細戰鬥動畫會於日後加入。修改後按「確定」套用，按「取消」則放棄修改。設定只會隨明確儲存的記錄保留，遊戲進度不會自動儲存。</p><button id="game-settings-apply" type="button">確定</button><button id="game-settings-close" type="button">取消</button></section>
       <div id="game-confirmation" class="game-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="game-confirmation-title" aria-describedby="game-confirmation-message" hidden><h3 id="game-confirmation-title">確認</h3><p id="game-confirmation-message"></p><div><button id="game-confirm-yes" type="button">執行</button><button id="game-confirm-no" type="button">返回</button></div></div>

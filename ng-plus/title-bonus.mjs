@@ -31,8 +31,10 @@ export function inspectFramePrefix(raw) {
 const same = (value, expected) => JSON.stringify(value) === JSON.stringify(expected);
 const fields = (value, keys) => value && typeof value === 'object' && same(Object.keys(value), keys.split(' '));
 function validateLuoyang(record, turns) {
-  return fields(record, 'version channel saveCursor turns map48Anchor map48AnchorTurns map48Suffix map49Tape') &&
-    ['chapter5-luoyang-two-post-manual/1', 'chapter5-luoyang-two-post-manual/2', 'chapter5-luoyang-two-post-manual/3'].includes(record.version) &&
+  const current=record?.version==='chapter5-luoyang-two-post-manual/4';
+  return fields(record, 'version channel saveCursor turns map48Anchor map48AnchorTurns map48Suffix map49Tape'+(current?' settings sharedTurns':'')) &&
+    ['chapter5-luoyang-two-post-manual/1', 'chapter5-luoyang-two-post-manual/2', 'chapter5-luoyang-two-post-manual/3','chapter5-luoyang-two-post-manual/4'].includes(record.version) &&
+    (!current || typeof record.sharedTurns==='boolean' && record.settings && Object.keys(record.settings).sort().join(',')==='battleAnimation,enemyMovement,gameSpeed' && ['on','off'].includes(record.settings.battleAnimation) && ['on','off'].includes(record.settings.enemyMovement) && ['normal','fast'].includes(record.settings.gameSpeed)) &&
     record.channel === 'manual' && record.turns === turns && same(record.saveCursor, [5, 3, 2, 0, 14]) &&
     (typeof record.map48Anchor === 'string' && record.map48Anchor.length > 0 ||
       fields(record.map48Anchor, 'role body') && ['suspend','terminal'].includes(record.map48Anchor.role) && !!record.map48Anchor.body) &&

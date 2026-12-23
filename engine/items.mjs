@@ -1,10 +1,11 @@
+import {nativeSupportPrelude} from './native-strategy-animation.mjs?v=0.73.257-native-animation';
 import {takeBagItem,putBagItem,findBagDestination,isMappedStackTool} from "./item-stacks.mjs?v=0.73.249";
 /** Active first-battle consumables. Passive equipment is in battle-stats.mjs. */
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
 import {applyFamily27ClassChange} from './class-change.mjs';
-import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.119-rng-off';
+import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.257-native-animation';
 import {UnsupportedRuleError} from './abilities.mjs';
-import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.119-rng-off';
+import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.257-native-animation';
 import {enumerateTargets} from './targeting.mjs';
 import {captureActionPresentation} from './action-presentation.mjs';
 function int(v,min,max,label){if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(label);return v;}
@@ -76,18 +77,19 @@ export function resolveConsumableAction({units,actorSlot,targetSlot,inventoryInd
  const presentation=captureActionPresentation({actor,target,board});
  const r=applyFirstBattleConsumable({actor,target,inventoryIndex,definitionId,rules,rngState,physicalProfile});
  if(!r.applied)return {units:updated,rngState,events:[],applied:false,reason:r.reason};
+ const itemAnimation=[159,160].includes(definitionId)?nativeSupportPrelude(r.rngStateAfterCalculation,definitionId===159?34:35,actor,target):{seed:r.rngStateAfterCalculation,metadata:null};
  if(r.consumedInventoryIndex>=3)takeBagItem(actor,r.consumedInventoryIndex,r.consumedSlotId);else actor.itemSlots[r.consumedInventoryIndex]=255;
  if(actor.itemSlots.some((id,i)=>id!==r.actorItemSlots[i]))throw new RangeError("stack_consumption_witness");actor.flags16=r.actorFlags16;target.troops=r.targetTroops;
  if(r.baseChange)target.statsSource.baseFields[r.baseChange.ability]=r.baseChange.after;
  if(typeof refreshUnit!=='function')throw new TypeError('Consumed item requires validated passive-stat refresh');
  Object.assign(actor,refreshUnit(structuredClone(actor)));if(actor!==target)Object.assign(target,refreshUnit(structuredClone(target)));
- const events=[{type:'itemConsumed',actorSlot,targetSlot,inventoryIndex,...r,presentation}];
+ const events=[{type:'itemConsumed',actorSlot,targetSlot,inventoryIndex,...r,...(itemAnimation.metadata?{strategyIndex:definitionId===159?34:35,afterTroops:r.targetTroops,...itemAnimation.metadata}:{}),presentation}];
  if([159,160].includes(definitionId)){const reward=calculateHealingExperience({attackerSlot:actorSlot,attackerLevel:actor.level,recoveredTroops:r.effect.recovered});
   const previousLevel=actor.level,previousExperience=actor.experience;const growth=applyExperience(actor,reward);actor.level=growth.level;actor.experience=growth.experience;
   if(growth.levelsGained){Object.assign(actor,refreshUnit(structuredClone(actor)));events.push({type:'levelUp',slotIndex:actorSlot,previousLevel,level:actor.level});}
   if(reward)events.push({type:'experienceChange',slotIndex:actorSlot,previousLevel,previousExperience,level:actor.level,experience:actor.experience,total:reward});
  }
- return {units:updated,rngState:r.rngStateAfterCalculation,events,applied:true,rngScope:'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
+ return {units:updated,rngState:itemAnimation.seed,events,applied:true,rngScope:'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
 }
 
 /** Original 渡す path 0x36680..0x36724, first empty bag index3..12. */

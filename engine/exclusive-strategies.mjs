@@ -58,9 +58,9 @@ export function resolveExclusiveStrategy({units,actorSlot,targetSlot=null,strate
  if(d.targetMode==='weather')ints(weatherChoice,0,1,'weather choice');
  else if(weatherChoice!==null&&weatherChoice!==undefined)throw new RangeError('extraneous weather choice');
  let seed=ints(rngState,0,0xffffffff,'rngState'),resultWeather=weather;
- let events=[],draws=[],retreatRequests=[];
+ let events=[],draws=[],retreatRequests=[],visualSeed=null,visualCount=0;
  function draw(bound,kind){const r=nativeRandomStep(seed,bound);seed=r.state;draws.push({kind,bound,value:r.value});return r.value;}
- function visual(n){if(animationOn)for(let i=0;i<n;i++){seed=nextSeed(seed);draws.push({kind:'animation'});}}
+ function visual(n){if(animationOn){visualSeed=seed;visualCount=n;for(let i=0;i<n;i++){seed=nextSeed(seed);draws.push({kind:'animation'});}}}
  function reward(amount){const previousLevel=actor.level,previousExperience=actor.experience;Object.assign(actor,nativeXp(actor,amount));if(actor.level!==previousLevel){if(refreshUnit)Object.assign(actor,refreshUnit(structuredClone(actor)));events.push({type:'levelUp',slotIndex:actor.slotIndex,previousLevel,level:actor.level});}events.push({type:'experienceChange',slotIndex:actor.slotIndex,previousLevel,previousExperience,level:actor.level,experience:actor.experience,total:amount});}
  function hit(v,newHp,retreat){const hp=v.troops;events.push({type:'strategyHit',actorSlot,targetSlot:v.slotIndex,strategyIndex,nameJa:d.nameJa,hit:true,beforeTroops:hp,afterTroops:newHp,troopLoss:hp-newHp});
   if(retreat){retreatRequests.push({slotIndex:v.slotIndex,bySlot:actorSlot,preserveTroops:hp,reason:'exclusive_strategy'});events.push({type:'deathCandidate',slotIndex:v.slotIndex,bySlot:actorSlot,preserveTroops:hp});}
@@ -87,6 +87,13 @@ export function resolveExclusiveStrategy({units,actorSlot,targetSlot=null,strate
    const loss=Math.floor(ints(v.stats?.最大兵數,0,0x7fffffff,'max HP')/10);hit(v,Math.max(0,v.troops-loss),loss>v.troops);
   }
   reward(10);
+ }
+ if(animationOn&&visualSeed!==null){
+  const originals=new Map(units.map(u=>[u.slotIndex,u]));
+  const selected=strategyIndex===55?units.filter(u=>u.slotIndex>=15&&u.state15===2).sort((a,b)=>a.slotIndex-b.slotIndex):[originals.get((target??actor).slotIndex)];
+  const point=u=>Object.freeze({slotIndex:u.slotIndex,position:Object.freeze({...u.position})});
+  const positions=Object.freeze(selected.map(point)),focus=point(originals.get((strategyIndex===55||strategyIndex===22?actor:target??actor).slotIndex)).position;
+  for(const e of events)if(['strategyHit','strategyStatus','weatherChanged'].includes(e.type))Object.assign(e,{strategyAnimation:'on',strategyAnimationRoute:'field',strategyAnimationExclusive:true,strategyAnimationSeed:visualSeed,strategyAnimationDraws:visualCount,strategyAnimationTargets:positions,strategyAnimationTargetCount:positions.length,strategyAnimationFocus:focus});
  }
  actor.strategyPoints-=d.spCost;actor.flags16=(actor.flags16??0)|128;
 

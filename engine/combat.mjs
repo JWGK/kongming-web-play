@@ -1,4 +1,5 @@
 import {advanceOriginalLcg,advanceOffPhysicalHpDisplay} from "./original-rng.mjs";
+import {physicalAnimationPrelude,physicalAnimationPostlude,nativePhysicalAnimationActive} from "./physical-animation-mode.mjs?v=0.73.257-native-animation";
 /** One ROM-verified ordinary physical-hit calculation, NOT full battle orchestration.
  * Supported: 軽騎兵 vs 軽騎兵, terrain0, neutral statuses/config, no special
  * on-hit weapon effect. Critical/evasion/auxiliary mitigation and other branches
@@ -257,7 +258,7 @@ export function checkExtraStrike({attackerSpeed,defenderSpeed,defenderTroops,rng
  * RNG comprises game-logic draws; original animation-only draws are not replayed.
  */
 export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rngState,
-  configurationScale=1,refreshUnit,physicalProfile=null,offHpDraws=false}={}){
+  configurationScale=1,refreshUnit,physicalProfile=null,offHpDraws=false,physicalAnimation=nativePhysicalAnimationActive()}={}){
   if(!Array.isArray(units)||!board||!Array.isArray(board.terrain)||!Array.isArray(board.terrainDefense))
     throw new TypeError('Explicit units and validated terrain/defense tables required');
   integer(board.width,1,255,'width');integer(board.height,1,255,'height');
@@ -279,13 +280,14 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
   };
   function hit(a,d,variant,kind){
     const before=d.troops;
+    const animation=physicalAnimationPrelude(state,physicalAnimation);state=animation.seed;
     const result=calculateFirstBattleHit({attacker:a,defender:d,terrainDefense:terrainFor(d),
       rngState:state,actionVariant:variant,callerMode:0,configurationScale,physicalProfile});
     state=result.rngStateAfterCalculation;
     if(result.statusProc)d.status26=result.statusProc.status26; // pre-HP native setter, including lethal/missed hits
     d.troops=result.remainingTroops;
-    if(offHpDraws===true&&d.troops<before) state=advanceOffPhysicalHpDisplay(state);
-    events.push({type:'physicalHit',kind,attackerSlot:a.slotIndex,defenderSlot:d.slotIndex,
+    state=physicalAnimationPostlude(state,before-d.troops,offHpDraws===true,physicalAnimation);
+    events.push({type:'physicalHit',kind,...animation.metadata,attackerSlot:a.slotIndex,defenderSlot:d.slotIndex,
       beforeTroops:before,afterTroops:d.troops,
       attackerPosition:{...a.position},defenderPosition:{...d.position},
       attackerBeforeTroops:a.troops,attackerMaximumTroops:a.stats.最大兵数,defenderMaximumTroops:d.stats.最大兵数,
@@ -327,7 +329,7 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
     hit(target,actor,1,'counter');extra(target,actor,counterSpeed,receiverSpeed,1,'counterExtra');
   }
   return {units:updated,rngState:state,events,counterEligible,applied:true,
-    rngScope:'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
+    rngScope:physicalAnimation?'original_algorithm_native_physical_animation_on':'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
 }
 
 /** 352D4: healing action EXP, including the original uint8 truncation. */

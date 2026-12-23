@@ -2,7 +2,7 @@
  * original presentation frames (033E24/04A1DC) are emitted, not emulated.
  * Call order and conditional RNG consumption are significant.
  */
-import {drawOriginalRandom, applyBattleStatusScalar} from './combat.mjs';
+import {drawOriginalRandom, applyBattleStatusScalar} from './combat.mjs?v=0.73.257-native-animation';
 
 function integer(value, min, max, name) {
   if (!Number.isSafeInteger(value) || value < min || value > max) throw new RangeError(name);

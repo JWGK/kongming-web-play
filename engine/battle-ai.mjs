@@ -5,9 +5,9 @@ import {resolveNativeLeaderPosition} from './battle-native-position.mjs';
  */
 import {UnsupportedRuleError} from './abilities.mjs';
 import {createBattleMovement,occupancyOf} from './battle-movement.mjs';
-import {calculatePhysicalDamage} from './combat.mjs';
+import {calculatePhysicalDamage} from './combat.mjs?v=0.73.257-native-animation';
 import {targetingCoordinates,enumerateTargets,physicalRangeCode} from './targeting.mjs';
-import {chooseAIStrategyAtPosition} from './battle-ai-strategy.mjs';
+import {chooseAIStrategyAtPosition} from './battle-ai-strategy.mjs?v=0.73.257-native-animation';
 
 const SHA='acf307942c7dc645cbf66ae13127437de146a2c3ce89d68a55003509f2e97511';
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];

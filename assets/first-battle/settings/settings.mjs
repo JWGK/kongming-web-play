@@ -1,6 +1,6 @@
 /** Original in-battle menu selections. Presentation only: never changes the
- * battle engine, action order, path, RNG or outcomes. Detailed battle animation
- * remains intentionally unavailable in the current release.
+ * battle engine directly. Live owner commands bind the setting to the original
+ * animation-specific RNG path; old tapes decode without mode changes.
  */
 export const ORIGINAL_GBA_TICK_RATE = 16777216 / 280896;
 export const NATIVE_DEFAULT_BATTLE_SETTINGS = Object.freeze({
@@ -11,7 +11,7 @@ export const DEFAULT_BATTLE_SETTINGS = Object.freeze({
 });
 export const BATTLE_SETTING_ROWS = Object.freeze([
  Object.freeze({id:'battleAnimation',labelJa:'戦闘アニメ',choices:Object.freeze([
-  Object.freeze({value:'on',labelJa:'見る',enabled:false,reason:'Battle animations are deferred.'}),
+  Object.freeze({value:'on',labelJa:'見る',enabled:true}),
   Object.freeze({value:'off',labelJa:'見ない',enabled:true}),
  ])}),
  Object.freeze({id:'enemyMovement',labelJa:'敵の移動',choices:Object.freeze([
@@ -27,13 +27,13 @@ export function validateBattleSettings(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||
   Object.keys(value).sort().join(',')!=='battleAnimation,enemyMovement,gameSpeed')
   throw new TypeError('Exactly the three reviewed battle settings are required');
- if(value.battleAnimation!=='off')throw new RangeError('Battle animations are deferred; select 見ない');
+ if(!['on','off'].includes(value.battleAnimation))throw new RangeError('Unknown original battle animation mode');
  if(!['on','off'].includes(value.enemyMovement)||!['normal','fast'].includes(value.gameSpeed))
   throw new RangeError('Unknown original menu selection');
  return Object.freeze({...value});
 }
 /** Native menu reader: internal speed values other than1 are displayed as速い.
- * This reader is research/compatibility metadata, not permission to enable ON.
+ * The mode is bound upon live owner dispatch; legacy replay remains unchanged.
  */
 export function decodeOriginalBattleConfig(word){
  if(!Number.isInteger(word)||word<0||word>0xffffffff)throw new RangeError('Unsigned config word required');
@@ -44,7 +44,7 @@ export function decodeOriginalBattleConfig(word){
 export function encodeBattleSettings(settings,priorWord=0x1821){
  const s=validateBattleSettings(settings);
  if(!Number.isInteger(priorWord)||priorWord<0||priorWord>0xffffffff)throw new RangeError('Unsigned config word required');
- return ((priorWord&0xffffef00)|(s.enemyMovement==='on'?0x1000:0)|(s.gameSpeed==='normal'?1:3))>>>0;
+ return ((priorWord&0xffffef00)|(s.battleAnimation==='on'?0x20:0)|(s.enemyMovement==='on'?0x1000:0)|(s.gameSpeed==='normal'?1:3))>>>0;
 }
 export function battleMovementSpeed(settings){
  const s=validateBattleSettings(settings),fast=s.gameSpeed==='fast';

@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.256-exclusive-off';
+import {mountTitle} from './title.mjs?v=0.73.257-native-animation';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.252-shared-title';
 import {returnToMainMenu} from './title-navigation.mjs?v=0.73.252';
 
@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.256-exclusive-off', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.257-native-animation', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -108,7 +108,7 @@ async function prepareTitle() {
     const data = await response.json();
     // Boot does not inspect saves. The main menu can fetch the classifiers on demand.
     let recordsRequest;
-    const loadRecords = () => recordsRequest ??= import('./title-records.mjs?v=0.73.249-item-stacks')
+    const loadRecords = () => recordsRequest ??= import('./title-records.mjs?v=0.73.257-native-animation')
       .then(({createTitleRecords}) => createTitleRecords(window))
       .catch(error => { recordsRequest = undefined; throw error; });
     sound = createTitleAudio(document);

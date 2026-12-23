@@ -1,6 +1,6 @@
 // Called only after Cpe has restored an owned record in its original
 // "manual" role. These are eligibility checks, never an envelope validator.
-import {jietingUnlockStatus} from './jieting-free.mjs?v=0.73.256-exclusive-off';
+import {jietingUnlockStatus} from './jieting-free.mjs?v=0.73.257-native-animation';
 
 export const jietingManualFrontiers=Object.freeze({
   'node-ff5e2352d58c60b3f6db':Object.freeze({
