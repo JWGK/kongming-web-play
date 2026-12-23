@@ -6,7 +6,7 @@ import {stackCount} from "./item-stacks.mjs?v=0.73.249";
  */
 import {townItemOptions,chooseTownTradeOption,chooseTownInventoryOption} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
-import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.249';
+import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.250-all-carried';
 import {validateQishanCampInventoryOperations} from './qishan-camp-manual.mjs?v=0.73.249';
 
 const WAREHOUSE='warehouse', EMPTY=255;
@@ -86,7 +86,7 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
       return false;
     const owner=menu.transaction.owner;
     const keys=Object.keys(intent??{}).sort().join(',');
-    if(intent?.type==='strip'){
+    if(intent?.type==='strip'||intent?.type==='stripAllCarried'){
       if(keys!=='definitionIndex,type')return false;
       if(menu.stage==='owners'&&intent.definitionIndex!==null)return false;
       if(menu.stage==='inventoryView'&&(!Number.isInteger(owner)||!members.has(owner)||intent.definitionIndex!==owner))return false;

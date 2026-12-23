@@ -66,7 +66,7 @@ export function connectReplayMenu({ ending, readCompletion, isCurrent, readScree
         if(ending==='luoyang'){
           const generation=++inspectionGeneration;
           if(view.screen==='stock-boundary'&&['units','items'].includes(view.id)){
-            void import('./completion-inspection.mjs?v=0.73.249-item-stacks').then(({createCompletionInspection})=>{
+            void import('./completion-inspection.mjs?v=0.73.250-all-carried').then(({createCompletionInspection})=>{
               if(generation!==inspectionGeneration||!isCurrent())return;
               const current=readScreen();
               if(current.screen!==view.screen||current.id!==view.id)return;

@@ -1,5 +1,5 @@
-import {loadFinaleBaxiPalaceData,finaleBaxiPalaceStocks} from './finale-baxi-palace.mjs?v=0.73.249-item-stacks';
-import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.249-item-stacks';
+import {loadFinaleBaxiPalaceData,finaleBaxiPalaceStocks} from './finale-baxi-palace.mjs?v=0.73.250-all-carried';
+import {createDetachedTownSession} from './settled-town-session.mjs?v=0.73.250-all-carried';
 
 const freeze=Object.freeze,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const dataOwners=new WeakSet(),profiles=new WeakSet(),origins=new WeakSet();
