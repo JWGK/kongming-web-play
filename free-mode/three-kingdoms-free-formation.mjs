@@ -1,6 +1,6 @@
 import source from './three-kingdoms-free-formation-source.mjs';
 import {source as mapSource} from '../engine/chapter5-wugong-source-constants.mjs';
-import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 const rom='acf307942c7dc645cbf66ae13127437de146a2c3ce89d68a55003509f2e97511';
 const expect=(ok,message)=>{if(!ok)throw new RangeError(message);};

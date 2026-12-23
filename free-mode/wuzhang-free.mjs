@@ -1,10 +1,10 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createWuzhangFreeScenarioInventory} from './wuzhang-free-scenario.mjs';
-import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
+import {createFreeWuzhangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
 import original from './wuzhang-free-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createWuzhangResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 export {wuzhangUnlockStatus} from './wuzhang-unlock.mjs';
 import { chapter4WuzhangProfile } from '../engine/chapter4-wuzhang-source-constants.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';

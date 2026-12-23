@@ -1,10 +1,10 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYangpingFreeScenarioInventory} from './yangping-scenario.mjs';
-import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
+import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
 import original from './yangping-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createYangpingResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 
