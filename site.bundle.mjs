@@ -75483,7 +75483,7 @@ async function inspectTypedFreeEarlySlot(raw,stageId,slot){
     if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit||(row.freeRewardCount??0)>=(row.afterGoodEnding?maxJournalLimit:24))return Object.freeze({status:"rewardJournalFull"});
     const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
     const [tactics,{projectXinyeDonor},{createFreeRewardWriter},{projectStoryFreeReward},context]=await Promise.all([
-      file===null?import("./free-mode/xinye.mjs?v=0.73.249"):import("./free-mode/"+file+".mjs?v=0.73.219-shared-stock-field"),
+      file===null?import("./free-mode/xinye.mjs?v=0.73.253"):import("./free-mode/"+file+".mjs?v=0.73.253"),
       import("./free-mode/xinye-donor.mjs?v=0.73.249"),
       import("./free-mode/reward-write.mjs?v=0.73.171-max"),import("./free-mode/xinye-story-reward.mjs?v=0.73.249"),freeXinyeInspectionContext07340()
     ]);
@@ -75589,7 +75589,7 @@ export async function inspectFreeXinyeSlot07340(raw,slot){
   } catch { return reject("invalid"); }
 
   const [{createXinyePreparation},{projectXinyeDonor}] = await Promise.all([
-    import("./free-mode/xinye.mjs?v=0.73.249"), import("./free-mode/xinye-donor.mjs?v=0.73.249"),
+    import("./free-mode/xinye.mjs?v=0.73.253"), import("./free-mode/xinye-donor.mjs?v=0.73.249"),
   ]);
   let projected;
   try {
@@ -77532,7 +77532,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
  YR();$C();
  const [{changanManualMagic,readChanganFreeDonor},{createCampaignStorage},{createFreeRewardWriter},{createChanganPreparation},{projectXinyeDonor}]=await Promise.all([
    import("./free-mode/changan-free-manual-transport.mjs"),import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-   import("./free-mode/changan-free.mjs?v=0.73.249"),import("./free-mode/xinye-donor.mjs?v=0.73.249")]);
+   import("./free-mode/changan-free.mjs?v=0.73.253"),import("./free-mode/xinye-donor.mjs?v=0.73.249")]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
  let chosen,frame,binding,typed;
@@ -77666,7 +77666,7 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
  YR();$C();
  const [{createCampaignStorage},{createFreeRewardWriter},{createThreeKingdomsPreparation,withOriginalThreeKingdomsAward},{projectXinyeDonor}]=await Promise.all([
   import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-  import("./free-mode/three-kingdoms-free.mjs?v=0.73.249"),import("./free-mode/xinye-donor.mjs?v=0.73.249")
+  import("./free-mode/three-kingdoms-free.mjs?v=0.73.253"),import("./free-mode/xinye-donor.mjs?v=0.73.249")
  ]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);

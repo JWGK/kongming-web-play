@@ -1,10 +1,10 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createSanjiangFreeScenarioInventory} from './sanjiang-scenario.mjs';
-import {createFreeSanjiangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
+import {createFreeSanjiangTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
 import original from './sanjiang-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createSanjiangResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 

@@ -1,11 +1,11 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createXinyeFreeScenarioInventory} from './xinye-scenario.mjs';
-import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
+import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
 import original from './xinye-source.mjs';
 import {xinyeZhHant} from './xinye-locale.mjs';
 import {createXinyeResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {matchesScenarioDescriptor} from '../engine/scenario-events.mjs';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {projectXinyeVictoryExperience} from './xinye-xp.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';

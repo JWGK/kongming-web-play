@@ -1,10 +1,10 @@
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createNanmanTotalFreeScenarioInventory} from './nanman-total-scenario.mjs';
-import {createFreeNanmanTotalTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.249';
+import {createFreeNanmanTotalTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
 import original from './nanman-total-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createNanmanTotalResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 
