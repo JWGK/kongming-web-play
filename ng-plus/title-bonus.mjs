@@ -31,7 +31,7 @@ const same = (value, expected) => JSON.stringify(value) === JSON.stringify(expec
 const fields = (value, keys) => value && typeof value === 'object' && same(Object.keys(value), keys.split(' '));
 function validateLuoyang(record, turns) {
   return fields(record, 'version channel saveCursor turns map48Anchor map48AnchorTurns map48Suffix map49Tape') &&
-    ['chapter5-luoyang-two-post-manual/1', 'chapter5-luoyang-two-post-manual/2'].includes(record.version) &&
+    ['chapter5-luoyang-two-post-manual/1', 'chapter5-luoyang-two-post-manual/2', 'chapter5-luoyang-two-post-manual/3'].includes(record.version) &&
     record.channel === 'manual' && record.turns === turns && same(record.saveCursor, [5, 3, 2, 0, 14]) &&
     (typeof record.map48Anchor === 'string' && record.map48Anchor.length > 0 ||
       fields(record.map48Anchor, 'role body') && ['suspend','terminal'].includes(record.map48Anchor.role) && !!record.map48Anchor.body) &&
