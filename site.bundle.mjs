@@ -55,11 +55,12 @@ function kmPaintBattleTargetRows(node,targets,units,{button,actorName,selected,l
  }
 }
 // Common battle action lists and target commands; use scenario-issued legal targets only.
+import {strategyHelp as kmBattleStrategyHelp, describeStrategy as kmBattleStrategyDescription} from "./engine/strategy-descriptions.mjs?v=0.73.246";
 function kmBattleActionRows(choices,group){
  const strategy=group==="strategy",indexKey=strategy?"strategyIndex":"inventoryIndex";
  return (strategy?choices.strategies??[]:choices.items??[]).map(option=>{
-   const name=option.nameJa??"\u9053\u5177", row={...option,indexKey,index:option[indexKey]};
-   const actions=[{type:group,label:strategy?name+"\u3000"+option.spCost+" \u7B56\u7565\u5024":name+"\u30FB\u4F7F\u3046",
+   const name=(strategy?kmBattleStrategyHelp[option.strategyIndex]?.[0]:null)??option.nameJa??"\u9053\u5177", row={...option,indexKey,index:option[indexKey]};
+   const actions=[{type:group,label:strategy?name+"\u3000"+option.spCost+" 策略值":name+"\u30FB\u4F7F\u3046",
      targets:option.usable?option.targets??[]:[]}];
    if(!strategy&&Array.isArray(option.transferTargets))actions.push({type:"transfer_item",label:name+"\u30FB\u6E21\u3059",targets:option.transferTargets});
    return {row,actions};
@@ -72,6 +73,16 @@ function kmPaintBattleActionRows(node,choices,group,{button,current,activate,loc
      const control=button(action.label);
      control.type="button";control.disabled=locked||action.targets.length===0;
      tag?.(control,action,row);
+     if(group==='strategy'){
+       const description=kmBattleStrategyDescription(row.strategyIndex,row.rangeCode);
+       if(description){
+         const detail=control.ownerDocument.createElement('small');
+         detail.className='strategy-description';
+         detail.textContent=description;
+         detail.style.lineHeight='1.3';
+         control.append(detail);
+       }
+     }
      control.addEventListener("click",()=>{if(!control.disabled&&current())activate(action,row);});
      node.append(control);
    }
