@@ -1,10 +1,11 @@
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
 import {createBattleAI} from '../engine/battle-ai.mjs';
 import {createYangpingFreeScenarioInventory} from './yangping-scenario.mjs';
-import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.253';
+import {createFreeYangpingTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.254';
 import original from './yangping-source.mjs';
 import xinyeSource from './xinye-source.mjs';
 import {createYangpingResultClaim} from './result-receipts.mjs?v=0.73.249';
-import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.253';
+import {constructVariantUnits, preparationSpec} from '../engine/battle-variants.mjs?v=0.73.254';
 import {readCampaignRecordBits} from '../engine/campaign-records.mjs';
 import {refreshUnit} from '../engine/battle-stats.mjs';
 
@@ -62,6 +63,7 @@ function enemyTemplate(row, statsRules) {
 // Data consumed by the published variant constructor. Inputs have to come from
 // the actual selected-save owner later; this detached constructor never loads/writes storage.
 export function createYangpingPreparation({base,nextCatalog,statsRules,movementProfiles,party}={}) {
+  ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles));
   expect(base?.sourceRomSha256===pin && nextCatalog?.sourceRomSha256===pin && statsRules?.source_rom?.sha256===pin,'Wrong stock source identity');
   expect(nextCatalog.board.width===map.width && nextCatalog.board.height===map.height &&
     same(nextCatalog.board.terrain,map.terrain),'Stock Map 10 terrain mismatch');

@@ -51,7 +51,7 @@ import {acquireScenarioWarehouseItem} from './scenario-inventory.mjs';
 import {experienceResultMetadata} from './result-presentation.mjs';
 import {experienceProgressionEffects} from './experience-presentation.mjs';
 import {battleFacingPair} from './battle-facing.mjs';
-import {preparationSpec,constructVariantUnits,variantRosterDefinitions} from './battle-variants.mjs?v=0.73.253';
+import {preparationSpec,constructVariantUnits,variantRosterDefinitions} from './battle-variants.mjs?v=0.73.254';
 import {UnsupportedRuleError} from './abilities.mjs';
 import {createBattleMovement,occupancyOf} from './battle-movement.mjs';
 import {createScenarioEventInterpreter,classifyScenarioDeath,matchesScenarioDescriptor} from './scenario-events.mjs?v=0.73.149-free-three-kingdoms';
@@ -181,7 +181,8 @@ const sameFreeChanganSelection=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function positionFreeChanganSurvivors(data,selection,previousUnits){
  // Native 46F1C/46864 rebuilds the enemy slots first, then relocates
  // prior active allied slots into fixed and successive placeholder cells.
- const enemiesOnly={...data,variant:{...data.variant,friendlyRows:[]},playerDefinitionPool:[]};
+ const priorLeader=previousUnits.find(u=>u.definitionIndex===0);
+ const enemiesOnly={...data,entityTemplates:data.entityTemplates.map(u=>u.definitionIndex===0?{...u,level:priorLeader.level}:u),variant:{...data.variant,friendlyRows:[]},playerDefinitionPool:[]};
  const {units}=constructVariantUnits(enemiesOnly,[]);
  const movement=createBattleMovement(data),{width,height,terrain}=data.board;
  const rows=data.variant.friendlyRows;

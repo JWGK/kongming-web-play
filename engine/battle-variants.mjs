@@ -1,3 +1,4 @@
+import {freeEnemyProfile} from './free-enemy-ranks.mjs?v=0.73.254';
 import {chapter5JianningPreparationSpec,chapter5JianningRosterDefinitions,chapter5JianningRuntimeRows,validateChapter5JianningSelection} from './chapter5-jianning-construction.mjs';
 import {isChapter5JianningContext,validateChapter5JianningRuntimeData,sameChapter5Jianning} from './chapter5-jianning-source.mjs';
 import {chapter5BaxiPreparationSpec,chapter5BaxiRosterDefinitions,chapter5BaxiRuntimeRows,validateChapter5BaxiSelection} from './chapter5-baxi-construction.mjs';
@@ -65,14 +66,11 @@ export function constructVariantUnits(data,selectedSlots=[]){
  const v=data.variant,spec=preparationSpec(data),bounded=isNananTianshuiContext(data.nextBattleContext?.contextId);if(bounded)validateNananTianshuiRuntimeData(data);if(isJichengContext(data.nextBattleContext?.contextId))validateJichengRuntimeData(data);if(isQishanContext(data.nextBattleContext?.contextId))validateQishanRuntimeData(data);
  guard(Array.isArray(selectedSlots)&&selectedSlots.length<=spec.capacity,'Invalid preparation capacity');
  const selected=selectedSlots.filter(d=>d!==null);guard(new Set(selected).size===selected.length&&selected.every(d=>spec.optionalDefinitions.includes(d)),'Invalid optional deployment');
- // Free Mode enemy levels follow Kongming at challenge admission, not the
- // ROM descriptor's fixed story levels. The source row guard stays intact.
- // Player guides agree on Lv-10; the Lv1 floor is a web safety convention
- // until the original low-level boundary can be verified.
+ // Apply the native level floor and auto-rank to Free Mode only, after
+ // authenticating the unmodified encounter descriptor.
  const freeMode=/^6:0:[0-9]$/.test(data.nextBattleContext?.contextId??'');
  const leader=freeMode?data.entityTemplates.find(u=>u.definitionIndex===0):null;
  if(freeMode)guard(Number.isInteger(leader?.level)&&leader.level>=1&&leader.level<=255,'Missing Free Mode leader level');
- const freeEnemyLevel=freeMode?Math.max(1,leader.level-10):null;
  const units=clone(data.emptyUnits),rows=[],remaining=[...selected],movement=createBattleMovement(data);
  let friendlySlot=0,enemySlot=15;
  for(const [enemy,list] of [[false,v.friendlyRows],[true,v.enemyRows]])for(const original of list){
@@ -81,7 +79,7 @@ export function constructVariantUnits(data,selectedSlots=[]){
   const slot=enemy?enemySlot++:friendlySlot++,template=data.entityTemplates.find(u=>u.definitionIndex===row.definition);guard(template,'Missing persistent entity template');
   let u={...clone(template),slotIndex:slot,state15:1,position:null,flags16:32,control17:enemy?[3,1,2,0,0,4,4][row.control_mode]:0,facing18:0,priority20:0,followSlot:255,aiDestination:{x:0,y:0},status24:2,status25:2,status26:0,statusCounter27:0};
   delete u.lastFieldPosition; // A new descriptor does not retain a previous battle removal coordinate.
-  if(enemy){guard(row.class_source===u.classIndex&&row.level_source===u.level,'Enemy constructor profile changed');if(freeMode)u.level=freeEnemyLevel;}
+  if(enemy){guard(row.class_source===u.classIndex&&row.level_source===u.level,'Enemy constructor profile changed');if(freeMode)Object.assign(u,freeEnemyProfile(u.classIndex,u.level,leader.level));}
   u=refreshUnit(u,data.statsRules);u.troops=u.stats.最大兵数;u.strategyPoints=u.stats.最大策略値;units[slot]=u;
   const orientation=row.direction_source===1?1:0;
   if(!row.hidden){const occ=occupancyOf(data.board,units);function search(x,y,left){if(x<0||y<0||x>=data.board.width||y>=data.board.height)return null;if(occ[x+y*data.board.width]===255&&movement.terrainCost(u,data.board.terrain[x+y*data.board.width])!==255)return{x,y};if(left)for(const[dx,dy]of OFFSETS){const p=search(x+dx,y+dy,left-1);if(p)return p;}return null;}

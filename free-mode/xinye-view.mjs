@@ -1,4 +1,4 @@
-import {loadFreeFieldSprites} from './free-field-sprites.mjs?v=0.73.251';
+import {loadFreeFieldSprites} from './free-field-sprites.mjs?v=0.73.254';
 import {threeKingdomsFreeText} from './three-kingdoms-free-locale.mjs';
 import {threeKingdomsFreeStage} from './three-kingdoms-free.mjs';
 import {changanFreeText} from './changan-free-locale.mjs';
