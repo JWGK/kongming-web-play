@@ -13,7 +13,7 @@ function loadImage(win,path){
 }
 export async function playNativeDuelOverlay({document:doc,effect,scope,state,cue,bgm,showDialogue}){
  if(effect?.type!=='duel_started'||effect.duelAnimation!=='on'||!scope.isCurrent()||doc.hidden)return false;
- const scene=prepareDuelScene({cue:effect.duelSourceParams[2],participants:effect.duelAnimationParticipants,sourceParams:effect.duelSourceParams,resultLineAHeld:effect.duelResultLineAHeld,previousBgm:state.currentBgmId,enabled:true});
+ const scene=prepareDuelScene({cue:effect.duelSourceParams[2],participants:effect.duelAnimationParticipants,sourceParams:effect.duelSourceParams,resultLineAHeld:effect.duelResultLineAHeld,previousBgm:state.currentBgmId,enabled:true,dynamic:effect.dynamicFreeDuel===true});
  if(scene.drawPlan.advance!==effect.duelAnimationDraws)throw new RangeError('Duel RNG receipt does not match native storyboard');
  cancelNativeDuelOverlay(doc);
  const win=doc.defaultView;

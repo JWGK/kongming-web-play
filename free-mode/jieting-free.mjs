@@ -126,11 +126,11 @@ export function createJietingPreparation({base,nextCatalog,statsRules,movementPr
     const selected=[...deployment.selectedIds,...Array(spec.capacity-deployment.selectedIds.length).fill(null)];
     return freeze({tacticalData,selected});
   }
-  function openTactical(selectedIds,{strategyRules,seed=0,...options}={}) {
+  function openTactical(selectedIds,{strategyRules,seed=0,freeDuelRules,...options}={}) {
     const {tacticalData,selected}=tacticalSetup(selectedIds,options);
     const {newGame,reduce,choices}=createFreeJietingTacticalCandidate({data:tacticalData,strategyRules,
       adapters:{ai:createBattleAI({rules:tacticalData,strategyRules})}});
-    let state=newGame({seed,deploymentSelection:selected});
+    let state=newGame({seed,freeDuelRules,deploymentSelection:selected});
     return Object.freeze({
       result:createJietingResultClaim({inspect:()=>state}),
       inspect:()=>state,descriptionRules:tacticalData.statsRules,

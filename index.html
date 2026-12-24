@@ -9,12 +9,12 @@
   <link rel="stylesheet" href="./style.css?v=0.73.198-title-rows">
   <!-- Refresh the corrected renderer without changing the battle rules or cache keys for the rest of the game. -->
   <script type="importmap">
-    {"imports":{"./assets/native-battle/physical-renderer.mjs?v=0.73.257-native-animation":"./assets/native-battle/physical-renderer.mjs?v=0.73.258-caption"}}
+    {"imports":{"./assets/native-battle/physical-renderer.mjs?v=0.73.257-native-animation":"./assets/native-battle/physical-renderer.mjs?v=0.73.258-caption","./engine/battle-state.mjs?v=0.73.257-native-animation":"./engine/battle-state.mjs?v=0.73.260-free-duel","./engine/native-duel-overlay.mjs?v=0.73.257-native-animation":"./engine/native-duel-overlay.mjs?v=0.73.260-free-duel","./free-mode/xinye.mjs?v=0.73.257-native-animation":"./free-mode/xinye.mjs?v=0.73.260-free-duel","./free-mode/yizhou.mjs?v=0.73.257-native-animation":"./free-mode/yizhou.mjs?v=0.73.260-free-duel","./free-mode/yangping.mjs?v=0.73.257-native-animation":"./free-mode/yangping.mjs?v=0.73.260-free-duel","./free-mode/sanjiang.mjs?v=0.73.257-native-animation":"./free-mode/sanjiang.mjs?v=0.73.260-free-duel","./free-mode/nanman-total.mjs?v=0.73.257-native-animation":"./free-mode/nanman-total.mjs?v=0.73.260-free-duel","./free-mode/jieting-free.mjs?v=0.73.257-native-animation":"./free-mode/jieting-free.mjs?v=0.73.260-free-duel","./free-mode/chencang-qishan-free.mjs?v=0.73.257-native-animation":"./free-mode/chencang-qishan-free.mjs?v=0.73.260-free-duel","./free-mode/wuzhang-free.mjs?v=0.73.257-native-animation":"./free-mode/wuzhang-free.mjs?v=0.73.260-free-duel","./free-mode/changan-free.mjs?v=0.73.257-native-animation":"./free-mode/changan-free.mjs?v=0.73.260-free-duel","./free-mode/three-kingdoms-free.mjs?v=0.73.257-native-animation":"./free-mode/three-kingdoms-free.mjs?v=0.73.260-free-duel"}}
   </script>
   <script type="module">
     document.getElementById('site-version-footer').textContent = document.getElementById('site-version').textContent;
     try {
-      await import('./entry/start.mjs?v=0.73.259-free-idle');
+      await import('./entry/start.mjs?v=0.73.260-free-duel');
     } catch (error) {
       const begin = document.getElementById('entry-begin');
       document.getElementById('entry-loading-status').textContent = '標題畫面未能載入，請再試。';
@@ -52,7 +52,7 @@ body.title-hydrating.title-resume-loading #presentation-loading {display:none}
   <a class="skip-link" href="#battle-view">前往遊戲畫面</a>
   <header class="site-header">
     <div class="brand"><span class="seal" aria-hidden="true">孔明</span><span>三國志孔明傳<small>瀏覽器版・開發試作</small></span></div>
-    <span class="version">開發版 <strong id="site-version">0.73.259</strong></span>
+    <span class="version">開發版 <strong id="site-version">0.73.260</strong></span>
   </header>
   <main>
     <h1 class="sr-only">三國志孔明傳</h1>
