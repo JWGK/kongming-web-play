@@ -29,7 +29,7 @@ export function createChanganPreparation({base,party,statsRules,movementProfiles
  const formations=[1,2].map(leg=>createChanganFormation({leg,base,party,statsRules:rules,movementProfiles}));
  const scenario=createChanganFreeScenarioInventory();
  const spec=formations[0].spec;
- function openTactical(ids,{persistentState,cacheStatsRules,strategyRules,seed=0}={}){
+ function openTactical(ids,{persistentState,cacheStatsRules,strategyRules,seed=0,freeDuelRules}={}){
   const {itemInstances,warehouseCounts,discoveryBytes,currency}=persistentState;
   requireExact(itemInstances[126]?.slotId===126&&itemInstances[126]?.definitionId===126,'Wrong original Free 長安 reward inventory');
   const cacheItemDefinitions=[...rules.itemDefinitions];
@@ -50,7 +50,7 @@ export function createChanganPreparation({base,party,statsRules,movementProfiles
   const spriteRoster=Object.freeze([...formations[0].deploy(ids).units,...formations[1].deploy(ids).units]);
   let leg=1, legOneTurns=null, engine=createFreeChanganLegOneCandidate(options(0));
   // Original fresh Free 長安 first selector/deployment reaches Map45 with action context 00.
-  let state=engine.newGame({seed,strategyContextIndex:0,deploymentSelection:selected});
+  let state=engine.newGame({seed,freeDuelRules,strategyContextIndex:0,deploymentSelection:selected});
   const result=createChanganResultClaim({inspect:()=>state});
   const permitted=new Set(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait',
     'end_player_phase','attack','attack_animated','advance_animated','strategy_animated','item_animated','attack_native_off','advance_native_off','strategy_native_off','item_native_off','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','exclusive_animated','exclusive_native_off','begin_item_targeting','item','transfer_item','transfer_stack_item']);
@@ -60,7 +60,7 @@ export function createChanganPreparation({base,party,statsRules,movementProfiles
     state=engine.reduce(state,command);
     if(leg===1&&state.freeChanganHandoff&&!state.pendingEffects.length){
      const second=createFreeChanganLegTwoCandidate({...options(1),previous:state});
-     const advanced=second.newGame({seed:state.initialSeed,rngState:state.rngState,strategyContextIndex:state.strategyContextIndex,deploymentSelection:selected});
+     const advanced=second.newGame({seed:state.initialSeed,rngState:state.rngState,freeDuelRules,strategyContextIndex:state.strategyContextIndex,deploymentSelection:selected});
      legOneTurns=state.round;engine=second;state=advanced;leg=2;
     }
     return state;

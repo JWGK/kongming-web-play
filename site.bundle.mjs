@@ -57680,10 +57680,10 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       const messages=["dialogue","message_panel"].includes(effect.type)?textFor(effect):[];
       if(messages.length)return kmStockBattleDialogueByDocument.get(e)({messages},effect,ticket,{portraitPack:pack});
       if(effect.type==="bgm_select"){await $?.selectBgm?.(effect.logicalId);return ticket.isCurrent();}
-      if(!kmStockOrdinaryEffectTypes.has(effect.type)&&!["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(effect.type))return ticket.isCurrent();
+      if(effect.dynamicFreeDuel!==true&&!kmStockOrdinaryEffectTypes.has(effect.type)&&!["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(effect.type))return ticket.isCurrent();
       return kmStockOrdinaryEffectsByDocument.get(e)(effect,ticket,{
         owner:presentationOwner,state:play.inspect(),settings,portraitPack:pack,planner:effects=>XTe(effects.filter(row=>
-          kmStockOrdinaryEffectTypes.has(row.type)||["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(row.type))),
+          row.dynamicFreeDuel===true||kmStockOrdinaryEffectTypes.has(row.type)||["warehouse_item","battle_result","field_redraw_wait","red_palette_filter"].includes(row.type))),
         timeline:LTe,renderer,name:unit=>unit?kmNoticeUnitName(unit,unit.definitionIndex):"沒有部隊",cue:id=>$?.playCue?.(id),
         show:(entry,next,lease,options)=>kmStockBattleDialogueByDocument.get(e)(entry,next,lease,{...options,portraitPack:pack})
       });
@@ -59638,7 +59638,7 @@ ${Jn}`
     }
     if (We.type === "dialogue" || We.type === "narration" || We.type === "message_panel" || We.type === "strategyLearned" || We.type === "duel_started" || We.type === "duel_resolved") {
       let tn = (We.textKey ?? We.reference) ?? We.value_u16, bn = vi.get(tn);
-      if((We.duelAnimation==="on"||We.duelAnimationResolved==="on")&&Array.isArray(We.participants)&&We.participants.length===2){
+      if((We.dynamicFreeDuel===true||We.duelAnimation==="on"||We.duelAnimationResolved==="on")&&Array.isArray(We.participants)&&We.participants.length===2){
         const duelName=id=>kmNoticeUnitName(state.units.find(unit=>unit.definitionIndex===id),id,kmNativeNoticeNames[id]?.zh);
         const names=We.participants.map(u=>duelName(u.definitionIndex));
         const text=tn==="duel_intro"?names.join("與")+"單挑。":tn==="duel_undecided"?names.join("與")+"不分勝負。":tn==="duel_capture"?duelName(We.winnerDefinition)+"擒獲"+duelName(We.loserDefinition)+"。":tn==="duel_result"?duelName(We.winnerDefinition)+"戰勝"+duelName(We.loserDefinition)+"。":null;
@@ -75614,7 +75614,7 @@ async function inspectTypedFreeEarlySlot(raw,stageId,slot){
       async openTactical(ids,seed){
         const selected=[...required,...ids];
         const cacheStatsRules=field.cacheStatsRules??await context.read("./entry/imported-idle-stats-rules.json");
-        const play=prep.openTactical(ids,{seed,strategyRules:field.strategyRules??context.strategyRules,cacheStatsRules,persistentState:donor});
+        const play=prep.openTactical(ids,{seed,freeDuelRules:1,strategyRules:field.strategyRules??context.strategyRules,cacheStatsRules,persistentState:donor});
         return Object.freeze({...play,async saveReward(){
           if(window.localStorage.getItem(key)!==raw)return "changed";
           const receipt=play.result.accept();
@@ -75716,7 +75716,7 @@ export async function inspectFreeXinyeSlot07340(raw,slot){
       const response=await fetch(new URL("./entry/imported-idle-stats-rules.json",import.meta.url));
       if(!response.ok)throw new Error("Free Xinye cache definitions unavailable");
       const cacheStatsRules=await response.json();
-      const play=preparation.openTactical(ids, {seed,strategyRules,cacheStatsRules,persistentState:carry.persistentState});
+      const play=preparation.openTactical(ids, {seed,freeDuelRules:1,strategyRules,cacheStatsRules,persistentState:carry.persistentState});
       if(!Number.isInteger(slot)||slot<1||slot>5)return play;
       return Object.freeze({...play,async saveReward(){
         if(window.localStorage.getItem(ga(slot))!==raw)return "changed";
@@ -75841,7 +75841,7 @@ export async function inspectFreeYizhouSlot(raw,slot) {
     capacity:preparation.spec.capacity,deploy:preparation.deploy,
     openTactical:async (ids,seed)=>{
       const cacheStatsRules=await context.read("./entry/imported-idle-stats-rules.json");
-      const play=preparation.openTactical(ids,{seed,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
+      const play=preparation.openTactical(ids,{seed,freeDuelRules:1,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
       if(!Number.isInteger(slot)||slot<1||slot>5)return play;
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
@@ -75996,7 +75996,7 @@ export async function inspectFreeYangpingSlot(raw,slot) {
     capacity:preparation.spec.capacity,deploy:preparation.deploy,
     openTactical:async (ids,seed)=>{
       const cacheStatsRules=await context.read("./entry/imported-idle-stats-rules.json");
-      const play=preparation.openTactical(ids,{seed,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
+      const play=preparation.openTactical(ids,{seed,freeDuelRules:1,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
       if(!Number.isInteger(slot)||slot<1||slot>5)return play;
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
@@ -76143,7 +76143,7 @@ export async function inspectFreeSanjiangSlot(raw,slot) {
     capacity:preparation.spec.capacity,deploy:preparation.deploy,
     openTactical:async (ids,seed)=>{
       const cacheStatsRules=await context.read("./entry/imported-idle-stats-rules.json");
-      const play=preparation.openTactical(ids,{seed,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
+      const play=preparation.openTactical(ids,{seed,freeDuelRules:1,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
       if(!Number.isInteger(slot)||slot<1||slot>5)return play;
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
@@ -76307,7 +76307,7 @@ export async function inspectFreeNanmanTotalSlot(raw,slot) {
     capacity:preparation.spec.capacity,deploy:preparation.deploy,
     openTactical:async (ids,seed)=>{
       const cacheStatsRules=idle;
-      const play=preparation.openTactical(ids,{seed,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
+      const play=preparation.openTactical(ids,{seed,freeDuelRules:1,strategyRules:context.strategyRules,cacheStatsRules,persistentState:carry.persistentState});
       if(!Number.isInteger(slot)||slot<1||slot>5)return play;
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
@@ -77129,7 +77129,7 @@ export async function inspectFreeJietingSlot(raw,slot){
     optional:Object.freeze(preparation.spec.optionalDefinitions.map(present)),
     capacity:preparation.spec.capacity,deploy:preparation.deploy,
     async openTactical(ids,seed){
-      const play=preparation.openTactical(ids,{seed,strategyRules:context.strategyRules,cacheStatsRules,persistentState:donor});
+      const play=preparation.openTactical(ids,{seed,freeDuelRules:1,strategyRules:context.strategyRules,cacheStatsRules,persistentState:donor});
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
         if(!receipt)return "spent";
@@ -77246,7 +77246,7 @@ export async function inspectFreeChencangQishanSlot(raw,slot){
     title:"陳倉・祁山",context:"6:0:6",required:Object.freeze(required.map(present)),
     optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),capacity:prep.spec.capacity,deploy:prep.deploy,
     async openTactical(ids,seed){
-      const play=prep.openTactical(ids,{seed,strategyRules,cacheStatsRules:statsRules,persistentState:donor});
+      const play=prep.openTactical(ids,{seed,freeDuelRules:1,strategyRules,cacheStatsRules:statsRules,persistentState:donor});
       return Object.freeze({...play,async saveReward(){
         const receipt=play.result.accept();
         if(!receipt)return "spent";
@@ -77376,7 +77376,7 @@ export async function inspectFreeWuzhangSlot(raw,slot){
     title:"五丈原",context:"6:0:7",required:Object.freeze(required.map(present)),
     optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),capacity:prep.spec.capacity,deploy:prep.deploy,
     async openTactical(ids,seed){
-      const play=prep.openTactical(ids,{seed,strategyRules:tables.strategyRules,cacheStatsRules:tables.statsRules,persistentState:donor});
+      const play=prep.openTactical(ids,{seed,freeDuelRules:1,strategyRules:tables.strategyRules,cacheStatsRules:tables.statsRules,persistentState:donor});
       return Object.freeze({...play,async saveReward(){
         if(window.localStorage.getItem(key)!==raw)return "changed";
         const receipt=play.result.accept();
@@ -77679,7 +77679,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
   title:"長安",context:"6:0:8",required:Object.freeze(required.map(present)),
   optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),capacity:prep.spec.capacity,deploy:prep.deploy,
   async openTactical(ids,seed){
-   const play=prep.openTactical(ids,{seed,strategyRules:tables.strategyRules,cacheStatsRules:reviewed.statsRules,persistentState:donor});
+   const play=prep.openTactical(ids,{seed,freeDuelRules:1,strategyRules:tables.strategyRules,cacheStatsRules:reviewed.statsRules,persistentState:donor});
    return Object.freeze({...play,async saveReward(){
     if(window.localStorage.getItem(key)!==raw)return "changed";
     const receipt=play.result.accept();
@@ -77801,7 +77801,7 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
   title:"三國決戰",context:"6:0:9",required:Object.freeze(required.map(present)),
   optional:Object.freeze(prep.spec.optionalDefinitions.map(present)),capacity:prep.spec.capacity,deploy:prep.deploy,
   async openTactical(ids,seed){
-   const play=prep.openTactical(ids,{seed,strategyRules:tables.strategyRules,cacheStatsRules:reviewed.statsRules,persistentState:donor});
+   const play=prep.openTactical(ids,{seed,freeDuelRules:1,strategyRules:tables.strategyRules,cacheStatsRules:reviewed.statsRules,persistentState:donor});
    return Object.freeze({...play,async saveReward(){
     if(window.localStorage.getItem(key)!==raw)return "changed";
     const receipt=play.result.accept();if(!receipt)return "spent";

@@ -113,11 +113,11 @@ export function createYizhouPreparation({base,nextCatalog,statsRules,movementPro
     const selected=[...deployment.selectedIds,...Array(spec.capacity-deployment.selectedIds.length).fill(null)];
     return freeze({tacticalData,selected});
   }
-  function openTactical(selectedIds,{strategyRules,seed=0,...options}={}) {
+  function openTactical(selectedIds,{strategyRules,seed=0,freeDuelRules,...options}={}) {
     const {tacticalData,selected}=tacticalSetup(selectedIds,options);
     const {newGame,reduce,choices}=createFreeYizhouTacticalCandidate({data:tacticalData,strategyRules,
       adapters:{ai:createBattleAI({rules:tacticalData,strategyRules})}});
-    let state=newGame({seed,deploymentSelection:selected});
+    let state=newGame({seed,freeDuelRules,deploymentSelection:selected});
     const result=createYizhouResultClaim({inspect:()=>state});
     return Object.freeze({
       result,

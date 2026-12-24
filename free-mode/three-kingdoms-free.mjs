@@ -26,7 +26,7 @@ export function createThreeKingdomsPreparation({base,party,statsRules,movementPr
  const formations=[1,2].map(leg=>createThreeKingdomsFormation({leg,base,party,statsRules:rules,movementProfiles}));
  const scenario=createThreeKingdomsFreeScenarioInventory();
  const spec=formations[0].spec;
- function openTactical(ids,{persistentState,cacheStatsRules,strategyRules,seed=0}={}){
+ function openTactical(ids,{persistentState,cacheStatsRules,strategyRules,seed=0,freeDuelRules}={}){
   const {itemInstances,warehouseCounts,discoveryBytes,currency}=persistentState;
   requireExact(itemInstances[1]?.slotId===1&&itemInstances[1]?.definitionId===1,'Wrong original Free 三國決戰 reward inventory');
   const cacheItemDefinitions=[...rules.itemDefinitions];
@@ -46,7 +46,7 @@ export function createThreeKingdomsPreparation({base,party,statsRules,movementPr
   }
   const spriteRoster=Object.freeze(formations.flatMap(f=>f.deploy(ids).units));
   let leg=1, legOneTurns=null, engine=createFreeThreeKingdomsCandidate(options(0));
-  let state=engine.newGame({seed,deploymentSelection:selected});
+  let state=engine.newGame({seed,freeDuelRules,deploymentSelection:selected});
   const result=createThreeKingdomsResultClaim({inspect:()=>state});
   const permitted=new Set(['advance','acknowledge','select_unit','preview_destination','confirm_destination','cancel','wait',
     'end_player_phase','attack','attack_animated','advance_animated','strategy_animated','item_animated','attack_native_off','advance_native_off','strategy_native_off','item_native_off','begin_attack_targeting','begin_strategy_targeting','strategy','exclusive_strategy','exclusive_animated','exclusive_native_off','begin_item_targeting','item','transfer_item','transfer_stack_item']);
@@ -56,7 +56,7 @@ export function createThreeKingdomsPreparation({base,party,statsRules,movementPr
     state=engine.reduce(state,command);
     if(leg===1&&state.freeThreeHandoff&&!state.pendingEffects.length){
      const second=createFreeThreeKingdomsCandidate({...options(1),previous:state});
-     const advanced=second.newGame({seed:state.initialSeed,rngState:state.rngState,deploymentSelection:selected});
+     const advanced=second.newGame({seed:state.initialSeed,rngState:state.rngState,freeDuelRules,deploymentSelection:selected});
      legOneTurns=state.round;engine=second;state=advanced;leg=2;
     }
     return state;
