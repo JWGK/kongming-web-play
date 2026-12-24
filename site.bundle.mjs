@@ -57565,7 +57565,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       assetForPath:path=>inherited.assetForPath?.(path)??(path.startsWith("assets/")?"./"+path:(inherited.baseUrl??"./assets/first-battle/")+path)};
     pack.images.set("free-board",art.map);
     const surface=globalThis.document.createElement("canvas");
-    const animation=[0,1,2,1], facing={up:0,right:1,down:2,left:3};
+    const facing={up:0,right:1,down:2,left:3};
     let settings=ln(pt.battleSettings),active=false,paused=false,saving=false,failed=false,notice=null,epoch=0,leg=play.leg?.()??1;
     let presentationOwner=Object.freeze({});
     const body=globalThis.document.body;let titleOnly=false,priorBgm=255;
@@ -57582,8 +57582,9 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       drawUnit(ctx,p,unit,x,y,options){
         const sprite=art.inspect({...unit,facing18:facing[options.direction]??unit.facing18});
         if(!sprite?.image.complete||!sprite.image.naturalWidth)return;
-        const clock=options.phase==="moving"?options.movementIteration:options.gameTick;
-        const column=options.phase==="still"?0:animation[Math.floor(clock/4)%4];
+        const {idle={frameCycle:[0,1,2,1],gameTicksPerStep:16},moving={movementIterationsPerStep:4}}=p.manifest.spriteRendering??{};
+        const phase=options.phase;
+        const column=phase==="still"?1:phase==="moving"?idle.frameCycle[Math.floor(options.movementIteration/moving.movementIterationsPerStep)%idle.frameCycle.length]:idle.frameCycle[Math.floor(options.gameTick/idle.gameTicksPerStep)%idle.frameCycle.length];
         ctx.save();ctx.translate(Math.round(x*16)+8,Math.round(y*16)+16);
         if(sprite.flip)ctx.scale(-1,1);
         ctx.drawImage(sprite.image,column*32,sprite.row*32,32,32,-16,-32,32,32);ctx.restore();
