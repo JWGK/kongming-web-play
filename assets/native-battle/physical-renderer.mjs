@@ -129,7 +129,18 @@ export async function prepareNativeBattleSurface(e,m,plan){
     c.fillStyle='#e7bf48';c.fillRect(tx,148,48,3);c.fillStyle='#162b37';c.fillRect(tx+1,149,46,1);c.fillStyle='#7affef';c.fillRect(tx+1,149,Math.floor(46*hp/u.maximumTroops),1);
    }
    c.drawImage(images.get('art/hud-border.png'),0,96);
-   if(f.reason==='miss'||f.reason==='critical'){c.fillStyle='#9b120e';c.fillRect(74,72,92,20);c.strokeStyle='#e7cd69';c.strokeRect(74,72,92,20);c.fillStyle='white';c.font='12px sans-serif';c.fillText(f.reason==='miss'?'沒有受到傷害':'必殺一擊',84,86);}
+   if(f.reason==='miss'||f.reason==='critical'){
+    // The HUD sets textBaseline='top'. Do not inherit it for the 20px caption.
+    // Centre the actual glyph bounds, including platform-specific CJK metrics.
+    const label=f.reason==='miss'?'沒有受到傷害':'必殺一擊',x=74,y=72,w=92,h=20;
+    c.save();c.fillStyle='#9b120e';c.fillRect(x,y,w,h);c.strokeStyle='#e7cd69';c.strokeRect(x,y,w,h);
+    c.fillStyle='white';c.font='12px sans-serif';c.textAlign='center';c.textBaseline='alphabetic';
+    const metrics=c.measureText(label),ascent=metrics.actualBoundingBoxAscent,descent=metrics.actualBoundingBoxDescent;
+    let baseline=y+h/2;
+    if(Number.isFinite(ascent)&&Number.isFinite(descent))baseline+=(ascent-descent)/2;
+    else c.textBaseline='middle';
+    c.fillText(label,x+w/2,baseline,w-10);c.restore();
+   }
   }
   if(f.brightness){c.fillStyle='rgba(255,255,255,'+f.brightness+')';c.fillRect(0,0,240,160);}
   return f;
