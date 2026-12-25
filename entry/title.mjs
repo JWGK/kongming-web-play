@@ -551,6 +551,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       const messages = {
         ready: '已驗證：'+label+'已解鎖。請選擇出陣武將。',
         invalid: '未能驗證：記錄內容或來源不符。原存檔未有改動。',
+        sourceUnavailable: '遊戲資料未能完整載入，請再按關卡重試。原存檔未有改動。',
         unsupported: '自由模式暫未支援呢格記錄。原存檔未有改動。',
         checkpoint: stageId===9?'三國決戰要用洛陽之戰Ⅱ通關存檔。原存檔未有改動。':'呢個存檔位置暫未支援獎勵寫回，未有更改記錄。',
         locked: '記錄已驗證，但未解鎖'+label+'。',
@@ -558,11 +559,11 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         rewardJournalFull: '呢格獎勵記錄已滿。請繼續故事至下一個存檔位置後再試。',
         roster: '記錄已驗證，但此版本未支援隊伍內部分武將、兵種或裝備。',
       };
-      prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid);
+      prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid) + (typeof result.diagnostic==='string'&&/^FREE-COLD-[A-Z]+$/.test(result.diagnostic)?'（'+result.diagnostic+'）':'');
       if (result.status === 'ready') await showFreePreparation(result.preparation, current);
     } catch (failure) {
       console.warn('Free Mode slot inspection failed',failure?.message);
-      if (current()) prompt.textContent = '暫未能核對記錄，請再試。';
+      if (current()) prompt.textContent = '暫未能核對記錄，請再試。（FREE-COLD-ENTRY）';
     }
   }
   function choose(id) {

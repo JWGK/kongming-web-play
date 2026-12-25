@@ -62157,7 +62157,12 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
       return (ki, Xa) => gu.inspectExternalRecord(ki, Xa);
     };
     (n(Ao, "overlays"), n(Fi, "resolveChapter5JianningPresentation"), n(Yn, "resolveChapter5BaxiPresentation"), n(Ii, "resolveChapter5ChengduDefensePresentation"), n(An, "resolveChapter5ChanganSiegePresentation"), n(Kn, "resolveChapter5WugongPresentation"), n(_g, "resolveChapter5ChanganPresentation"), n(Ll, "resolveChapter4WuzhangPresentation"), n(La, "resolveChapter4HuluguPresentation"), n(pf, "resolveChapter4PostQishanPresentation"), n(pu, "resolveQishanMap33Presentation"), n(Bo, "resolveQishanDisputePresentation"), n(Si, "resolveQishanPursuitPresentation"), n(cd, "resolveSecondChencangPresentation"), n(H1, "resolveChencangPresentation"), n(gf, "resolveHighChencangPresentation"), n(Ho, "commitBattle"), n(Ed, "restoreBattle"), n(No, "preparePresentation"), n(Od, "createSaveTransferInspector"));
-    let [e, t, r, a, o, i, s, c, d, l, f, p, m, y] = await Promise.all([go("./variant-base-rules.json"), go("./variant-strategy-rules.json"), Xpt("./assets/first-battle/"), go("./assets/first-battle/dialogue.json"), go("./assets/first-battle/system-dialogue.json"), go("./assets/first-battle/music/manifest.json").catch(() => null), go("./assets/first-battle/sfx/manifest.json").catch(() => null), go("./assets/entry/entry-data.json"), go("./battle-variants.json"), go("./assets/outro/outro-data.json"), go("./assets/prologue/prologue-data.json"), go("./assets/free-roam/free-roam-data.json"), go("./assets/story-portraits/manifest.json"), go("./assets/localized-ui/manifest.json")]);
+    let [e, t, r, a, o, i, s, c, d, l, f, p, m, y] = await Promise.all([go("./variant-base-rules.json"), go("./variant-strategy-rules.json"), freeChanganProbe==="free-second-changan"
+      ? go("./assets/first-battle/manifest.json").then(manifest=>{
+          if(manifest?.schemaVersion!==1||manifest?.scope!=="first-battle-only")throw new Error("Unsupported media pack");
+          return {manifest,images:new Map()};
+        })
+      : Xpt("./assets/first-battle/"), go("./assets/first-battle/dialogue.json"), go("./assets/first-battle/system-dialogue.json"), go("./assets/first-battle/music/manifest.json").catch(() => null), go("./assets/first-battle/sfx/manifest.json").catch(() => null), go("./assets/entry/entry-data.json"), go("./battle-variants.json"), go("./assets/outro/outro-data.json"), go("./assets/prologue/prologue-data.json"), go("./assets/free-roam/free-roam-data.json"), go("./assets/story-portraits/manifest.json"), go("./assets/localized-ui/manifest.json")]);
     kmRememberNativeRain(uT,r.images.get("weather/rain.png"));
     let h = await wve(await go("./assets/native-entity-definitions/catalog.json")), g = Cve(h, p), u = $pt({
       data: e,
@@ -63195,6 +63200,10 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
     const readFreeSecondChanganOwner=family=>{
       if(!["jianning","baidi"].includes(family))throw new RangeError("Exact Map45 owner family");
       if(!freeSecondChanganBindings.has(family)){
+        // A transient chapter/resource load is not an invalid save. A detached
+        // reader may retry with a fresh resource graph, without weakening proof validation.
+        if(!K?.inheritedOptions||(family==="baidi"?!$e?.baidiMap42Runtime?.identity?.tables:!Te?.jianglingBattle))
+          throw Object.assign(new Error("Free Mode source data incomplete"),{code:"FREE-COLD-SOURCE"});
         const options={...K.inheritedOptions,nativeDefinitionCatalog:h};
         const task=Promise.resolve().then(async()=>{
           const handle=family==="baidi"
@@ -63204,7 +63213,8 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
             family,createJsonBudget:Mn,validateSettings:ln,validateCampaign:__kmMap45OwnerStageW14.manualCampaignValidator(handle,family)
           });
           return Object.freeze({codec,validationData:state=>__kmMap45OwnerStageW14.freeValidationData(handle,state)});
-        }).catch(error=>{freeSecondChanganBindings.delete(family);throw error;});
+        }).catch(error=>{freeSecondChanganBindings.delete(family);
+          throw Object.assign(new Error("Free Mode source binding failed",{cause:error}),{code:"FREE-COLD-SOURCE"});});
         freeSecondChanganBindings.set(family,task);
       }
       return freeSecondChanganBindings.get(family);
@@ -75441,7 +75451,12 @@ async function admitTypedFreeStorySlot(raw,stageId,slot) {
       }
       if(hasThreeKingdomsFrame(wire)){
         try{return await admitMaxClearFreeSlot(wire,key);}
-        catch(error){console.warn("Luoyang Free story admission:",error?.message);return {status:"invalid"};}
+        catch(error){
+          console.warn("Luoyang Free story admission:",error?.message,error?.cause?.message);
+          return ["FREE-COLD-LOAD","FREE-COLD-SOURCE"].includes(error?.code)
+            ? {status:"sourceUnavailable",diagnostic:error.code}
+            : {status:"invalid",diagnostic:"FREE-COLD-PROOF"};
+        }
       }
       if(envelope.innerText.startsWith("KONGMING-HUASHAN-POST-COUNCIL-MANUAL/1\n")||
          envelope.innerText.startsWith("KONGMING-HUASHAN-POST-MANUAL/1\n")){
@@ -75582,7 +75597,7 @@ const earlyTypedFreeStages = Object.freeze([
 async function inspectTypedFreeEarlySlot(raw,stageId,slot){
   const row=await admitTypedFreeStorySlot(raw,stageId,slot);
   if(row){
-    if(row.status!=="unlocked")return Object.freeze({status:row.status});
+    if(row.status!=="unlocked")return Object.freeze({status:row.status,...row.diagnostic?{diagnostic:row.diagnostic}:{}});
     const {campaign,record,frame,key,wire,validationData,read}=row;
     if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit||(row.freeRewardCount??0)>=(row.afterGoodEnding?maxJournalLimit:24))return Object.freeze({status:"rewardJournalFull"});
     const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
@@ -77402,14 +77417,31 @@ function loadFreeBaidiWeiCoupReadOnly(){
  return freeBaidiWeiCoupReadOnlyPromise;
 }
 let freeSecondChanganReadOnlyPromise=null;
-function loadFreeSecondChanganReadOnly(){
- if(campaignLoading)return campaignLoading.then(game=>game.freeSecondChanganOwner);
+function loadFreeSecondChanganReadOnly(forceDetached=false){
+ if(campaignLoading&&!forceDetached)return campaignLoading.then(game=>game.freeSecondChanganOwner);
  if(!freeSecondChanganReadOnlyPromise){
   const earlier=[freeChanganReadOnlyPromise,freeImperialReadOnlyPromise,freeStoryOwnerPromise];
   freeSecondChanganReadOnlyPromise=Promise.all(earlier.map(p=>Promise.resolve(p).catch(()=>{}))).then(prepareCampaignLocale)
-   .then(()=>Ngt(null,()=>{},"free-second-changan")).catch(error=>{freeSecondChanganReadOnlyPromise=null;throw error;});
+   .then(()=>Ngt(null,()=>{},"free-second-changan")).catch(error=>{freeSecondChanganReadOnlyPromise=null;
+     throw Object.assign(new Error("Free Mode source load failed",{cause:error}),{code:"FREE-COLD-LOAD"});});
  }
  return freeSecondChanganReadOnlyPromise;
+}
+async function readFreeSecondChanganBinding(family){
+ let failure;
+ for(let attempt=0;attempt<2;attempt++){
+   try{
+     const read=await loadFreeSecondChanganReadOnly(attempt!==0);
+     if(typeof read!=="function")throw Object.assign(new Error("Free Mode source owner unavailable"),{code:"FREE-COLD-SOURCE"});
+     return await read(family);
+   }catch(error){
+     if(!["FREE-COLD-SOURCE","FREE-COLD-LOAD"].includes(error?.code))throw error;
+     failure=error;
+     freeSecondChanganReadOnlyPromise=null;
+     console.warn("Free Mode cold source retry",attempt+1,error.code,error.cause?.message??error.message);
+   }
+ }
+ throw failure;
 }
 async function readFreeLuoyangOneTown(wire,frame){
  const prefix="KONGMING-LUOYANG-ONE-TOWN-MENU-MANUAL/1\n",hanguPrefix="KONGMING-HANGU-POST-MANUAL/1\n";
@@ -77651,7 +77683,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
       frame.innerText.startsWith("KONGMING-HUASHAN-PRELUDE-MANUAL/1\n")||
       frame.innerText.startsWith("KONGMING-HUASHAN-PRE-COUNCIL-MANUAL/1\n")){
      typed=await admitTypedFreeStorySlot(raw,8,slot);
-     if(!typed||!typed.campaign||typed.status!=="unlocked")return status(typed?.status??"checkpoint");
+     if(!typed||!typed.campaign||typed.status!=="unlocked")return Object.freeze({status:typed?.status??"checkpoint",...typed?.diagnostic?{diagnostic:typed.diagnostic}:{}});
      chosen=typed;binding={validationData:()=>typed.validationData()};
    }else{
      if(!frame.innerText.startsWith(changanManualMagic))return status("checkpoint");
@@ -77742,7 +77774,13 @@ async function readFreeThreeKingdomsMap49Cold(logical){
  if(!hasThreeKingdomsFrame(logical))return null;
  const frame=qr(logical),api=__kmHuashanW31();
  if(!frame.wrapped||frame.channel!=="manual"||api.readHanguPhysical==null)return null;
- const readSecondChangan=await loadFreeSecondChanganReadOnly(),session=Object.freeze({});
+ const scopedBindings=new Map(),session=Object.freeze({});
+ const readSecondChangan=family=>{
+   if(!scopedBindings.has(family))scopedBindings.set(family,readFreeSecondChanganBinding(family).catch(error=>{
+      scopedBindings.delete(family);throw error;
+   }));
+   return scopedBindings.get(family);
+ };
  const forbidden=()=>{throw new RangeError("Free Map49 read-only capability");};
  const physical=Object.freeze({getItem:()=>null,setItem:forbidden,removeItem:forbidden});
  const storage=Object.freeze({readCycle:()=>frame.runCycle??1,get:()=>null,set:forbidden,remove:forbidden});
@@ -77820,8 +77858,10 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
    ({roster}=projectXinyeDonor({persistentState:{...donor,party},reviewed}));
    prep=createThreeKingdomsPreparation({base:tables.base,party:roster,statsRules:reviewed.statsRules,movementProfiles:reviewed.movementProfiles});
  }catch(error){
-   console.warn("Free 三國決戰 record refused:",error?.message);
-   return status("invalid");
+   console.warn("Free 三國決戰 record refused:",error?.message,error?.cause?.message);
+   return Object.freeze(["FREE-COLD-LOAD","FREE-COLD-SOURCE"].includes(error?.code)
+      ? {status:"sourceUnavailable",diagnostic:error.code}
+      : {status:"invalid",diagnostic:"FREE-COLD-PROOF"});
  }
  const present=id=>{
    const u=roster.find(actor=>actor.definitionIndex===id);
