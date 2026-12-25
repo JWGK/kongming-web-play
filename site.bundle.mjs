@@ -77707,7 +77707,38 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
 
 // One selected Map49 read-only typed route. Do not mount the mainline UI or
 // initialize the live mainline session while the player browses Free Mode.
+// Cache only one fully authenticated immutable native proof in memory. A Free
+// victory changes the compact journal, not this proof. Every subsequent record
+// still passes its outer checksum, exact proof and counter comparisons, and
+// complete journal replay before any roster or rewards are exposed.
+let kmFreeCompletionProofRead=null;
 async function readFreeThreeKingdomsMap49(logical){
+ if(!hasThreeKingdomsFrame(logical))return null;
+ YR();$C();
+ const frame=qr(logical);
+ if(!frame.wrapped||frame.channel!=="manual")return null;
+ const closure=splitThreeKingdomsClosure(frame.innerText);
+ const identity=[frame.channel,frame.turns,frame.runCycle??1,frame.totalTurns??null];
+ let entry=kmFreeCompletionProofRead;
+ if(!entry||entry.stockInner!==closure.stockInner||!Bn(entry.identity,identity)){
+   entry={stockInner:closure.stockInner,identity,promise:null};
+   kmFreeCompletionProofRead=entry;
+   entry.promise=readFreeThreeKingdomsMap49Cold(logical).catch(error=>{
+     if(kmFreeCompletionProofRead===entry)kmFreeCompletionProofRead=null;
+     throw error;
+   });
+ }
+ const verified=await entry.promise;
+ if(verified?.status!=="unlocked"){
+   if(kmFreeCompletionProofRead===entry)kmFreeCompletionProofRead=null;
+   return verified;
+ }
+ const {sourceApi,model}=verified;
+ const progress=restoreLuoyangFreeProgress(sourceApi,model,closure);
+ return Object.freeze({...verified,frame,issued:Object.freeze({...verified.issued,innerText:frame.innerText,expectedPhysical:logical}),
+   campaign:progress.campaign,progress});
+}
+async function readFreeThreeKingdomsMap49Cold(logical){
  if(!hasThreeKingdomsFrame(logical))return null;
  const frame=qr(logical),api=__kmHuashanW31();
  if(!frame.wrapped||frame.channel!=="manual"||api.readHanguPhysical==null)return null;
@@ -77738,7 +77769,7 @@ async function admitMaxClearFreeSlot(wire,key){
  const read=await readFreeThreeKingdomsMap49(wire);
  if(read?.status!=="unlocked")return {status:read?.status??"invalid"};
  const {sourceApi,model,frame,issued}=read;
- const campaign=sourceApi.carry(model).campaign;
+ const campaign=read.campaign;
  const binding=await read.readSecondChangan(issued.family);
  const {entries}=splitThreeKingdomsClosure(issued.innerText);
  return {status:"unlocked",afterGoodEnding:true,campaign,frame,key,wire,
@@ -77760,7 +77791,7 @@ export async function prepareMaxBonusReplay(slot,raw){
  const read=await readFreeThreeKingdomsMap49(logical);
  if(read?.status!=="unlocked"||!current())return null;
  const {sourceApi,model,frame,issued}=read;
- const verified=restoreLuoyangFreeProgress(sourceApi,model,splitThreeKingdomsClosure(issued.innerText));
+ const verified=read.progress;
  if((verified.mask|(frame.freeWins??0))!==maxClearMask)return null;
  return {campaign:verified.campaign,settings:sourceApi.carry(model).settings,previousCycle:frame.runCycle??1,isCurrent:current};
 }
@@ -77780,7 +77811,7 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
    read=await readFreeThreeKingdomsMap49(wire);
    if(read?.status!=="unlocked")return status(read?.status??"invalid");
    if((splitThreeKingdomsClosure(read.issued.innerText).entries?.length??0)>=maxJournalLimit)return status("rewardJournalFull");
-   donor=read.sourceApi.carry(read.model).campaign.persistentState;
+   donor=read.campaign.persistentState;
    tables=await loadFreeWuzhangTables();
    const binding=await read.readSecondChangan(read.issued.family);
    const admitted=binding.validationData(donor);
