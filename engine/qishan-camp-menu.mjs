@@ -12,7 +12,7 @@ export function campMenuHint(configuration, block, reference){
 }
 const infoOptions = hint => [
   {id:'info:party',labelJa:'武将',enabled:true},
-  {id:'info:hint',labelJa:'ヒント',enabled:hint!==null,reason:hint===null?'未有營帳提示。':null},
+  {id:'info:hint',labelJa:'ヒント',enabled:hint!==null,reason:hint===null?'尚無營帳提示。':null},
   // Same browser availability policy as the earlier town-interior menu.
   {id:'info:records',labelJa:'ヒストリー',enabled:false,reason:'網頁版暫未支援戰歷。'},
 ];
@@ -80,7 +80,7 @@ export function campMenuView(current, campaign, hint=null, inventory=null,slotsB
   let menuOptions=entries;
   if(current.stage==='townMenu') menuOptions=nativeTownMenuOrder.map(id=>{
     const entry=entries.find(row=>row.id===id);
-    return unavailable(id,inventory,slotsBound)?{...entry,enabled:false,reasonZhHant:'呢個選項尚未接入營帳。'}:entry;
+    return unavailable(id,inventory,slotsBound)?{...entry,enabled:false,reasonZhHant:'此選項尚未接入營帳。'}:entry;
   });
   const party=campaign?.persistentState?.party;
   if(current.stage==='partyInfo' && !Array.isArray(party))throw new RangeError('Current camp party required');

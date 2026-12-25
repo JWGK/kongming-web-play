@@ -123,7 +123,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       reason: ((row.id === 'resume' && suspend.unavailable) || (['records','delete'].includes(row.id) && slots.every(r => r.unavailable)))
         ? '無法讀取儲存空間。' : reasons[row.id]
     })).concat({id: 'bonus', label: menuLabels.bonus, enabled: clearSlots.some(r => r.ending?.label),
-      reason: slots.every(r => r.unavailable) ? '無法讀取儲存空間。' : '需要史實五丈原或洛陽好結局嘅通關記錄。'},
+      reason: slots.every(r => r.unavailable) ? '無法讀取儲存空間。' : '需要史實五丈原或洛陽好結局的通關記錄。'},
       {id:'maxBonus',label:'通關特典 Max',enabled:true});
   }
   function focusRow(id) {
@@ -160,7 +160,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
   }
   function updateSecretPrompt() {
     prompt.textContent = secretState === 'accepted' ? '秘技成功。可以用特典開始新遊戲。' :
-      secretState === 'rejected' ? '秘技唔正確，請重新輸入。' :
+      secretState === 'rejected' ? '秘技不正確，請重新輸入。' :
       '請輸入方向鍵組合。已輸入 ' + secretInput.length + '／' + secret.length + '。';
   }
   function setStage(value) {
@@ -195,7 +195,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       if (disposed || pending || token !== generation) return;
       notice.hidden = !fromGate;
       if (fromGate) notice.textContent = '請點按開始。';
-      error.textContent = '暫時未能載入記錄選單。請關閉遊戲再開啟；存檔未有改動。';
+      error.textContent = '暫時未能載入記錄選單。請關閉遊戲再開啟；存檔未被更改。';
       error.hidden = false;
       console.warn('Unable to load title records', failure);
     } finally {
@@ -222,9 +222,9 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     prompt.hidden = true;
     options.classList.toggle('title-record-list', stage === 'loadSlots' || stage === 'deleteSlots' || stage === 'freeSlots' || stage === 'bonusSlots' || stage === 'maxSlots');
     options.replaceChildren();
-    if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用嘅通關記錄。' : '冇合資格嘅通關記錄。'; prompt.hidden = false; }
-    if (stage === 'maxSlots') { prompt.textContent = '同一格要有洛陽好結局同自由模式 10 關全破，唔限評級。'; prompt.hidden = false; }
-    if (stage === 'freeSlots') { prompt.textContent = '選擇一格主線手動記錄，再揀關卡。'; prompt.hidden = false; }
+    if (stage === 'bonusSlots') { prompt.textContent = entries.length ? '選擇要使用的通關記錄。' : '沒有符合資格的通關記錄。'; prompt.hidden = false; }
+    if (stage === 'maxSlots') { prompt.textContent = '同一份存檔須有洛陽好結局及自由模式十關全數通關的記錄，不限評級。'; prompt.hidden = false; }
+    if (stage === 'freeSlots') { prompt.textContent = '選擇一份主線手動存檔，再選擇關卡。'; prompt.hidden = false; }
     if (stage === 'title' || isSecret()) {
       const control = (label, action) => {
         const button = document.createElement('button');
@@ -240,7 +240,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         announce.setAttribute('aria-live','polite');
         announce.className = 'sr-only';
         announce.textContent = secretState === 'accepted' ? '秘技成功' :
-          secretState === 'rejected' ? '秘技唔正確，請重新輸入' : '';
+          secretState === 'rejected' ? '秘技不正確，請重新輸入' : '';
         options.append(announce);
         updateSecretPrompt();
         prompt.hidden = false;
@@ -487,7 +487,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       try {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
         const [{prepareFreeFieldArt}, play] = await Promise.all([
-          import('../free-mode/xinye-view.mjs?v=0.73.257-native-animation'), preparation.openTactical(ids, seed).then(value=>{pendingPlay=value;return value;})
+          import('../free-mode/xinye-view.mjs?v=0.73.263-written-zh'), preparation.openTactical(ids, seed).then(value=>{pendingPlay=value;return value;})
         ]);
         if (!active()) { play.result.revoke(); if (panel.isConnected) refreshVisible(); return; }
         const art=await prepareFreeFieldArt(play);
@@ -504,7 +504,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
         else pendingPlay?.result.revoke();
         if (active()) {
           deployBattle.disabled = false;
-          update(); result.textContent = '未能開啟'+stageLabel+'，原存檔未有改動。';
+          update(); result.textContent = '未能開啟'+stageLabel+'，原存檔未被更改。';
         }
         console.warn('Free Mode '+(preparation.context??'6:0:0')+' confirm deployment',failure);
       }
@@ -520,7 +520,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     options.querySelector('#free-stage-choices')?.remove();
     options.querySelector('#free-xinye-preparation')?.remove();
     prompt.hidden = false;
-    prompt.textContent = '第 ' + row.slot + ' 格：揀選自由模式關卡。';
+    prompt.textContent = '第 ' + row.slot + ' 格：選擇自由模式關卡。';
     const field=document.createElement('fieldset');
     field.id='free-stage-choices';
     const legend=document.createElement('legend');
@@ -550,13 +550,13 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
       if (!current()) return;
       const messages = {
         ready: '已驗證：'+label+'已解鎖。請選擇出陣武將。',
-        invalid: '未能驗證：記錄內容或來源不符。原存檔未有改動。',
-        sourceUnavailable: '遊戲資料未能完整載入，請再按關卡重試。原存檔未有改動。',
-        unsupported: '自由模式暫未支援呢格記錄。原存檔未有改動。',
-        checkpoint: stageId===9?'三國決戰要用洛陽之戰Ⅱ通關存檔。原存檔未有改動。':'呢個存檔位置暫未支援獎勵寫回，未有更改記錄。',
+        invalid: '未能驗證：記錄內容或來源不符。原存檔未被更改。',
+        sourceUnavailable: '遊戲資料未能完整載入，請再按關卡重試。原存檔未被更改。',
+        unsupported: '自由模式暫未支援此存檔。原存檔未被更改。',
+        checkpoint: stageId===9?'三國決戰須使用洛陽之戰Ⅱ的通關存檔。原存檔未被更改。':'此存檔位置暫未支援獎勵寫回，記錄未被更改。',
         locked: '記錄已驗證，但未解鎖'+label+'。',
-        unconfirmed: '記錄已驗證，但未有資料確認'+label+'已解鎖。',
-        rewardJournalFull: '呢格獎勵記錄已滿。請繼續故事至下一個存檔位置後再試。',
+        unconfirmed: '記錄已驗證，但尚無資料確認'+label+'已解鎖。',
+        rewardJournalFull: '此存檔的獎勵記錄已滿。請繼續故事至下一個存檔位置後再試。',
         roster: '記錄已驗證，但此版本未支援隊伍內部分武將、兵種或裝備。',
       };
       prompt.textContent = '第 ' + slot + ' 格：' + (messages[result.status] ?? messages.invalid) + (typeof result.diagnostic==='string'&&/^FREE-COLD-[A-Z]+$/.test(result.diagnostic)?'（'+result.diagnostic+'）':'');

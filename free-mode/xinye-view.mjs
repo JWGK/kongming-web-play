@@ -13,7 +13,7 @@ import {nanmanTotalText} from './nanman-total-locale.mjs';
 import {nanmanTotalFreeStage} from './nanman-total.mjs?v=0.73.257-native-animation';
 import {sanjiangText} from './sanjiang-locale.mjs';
 import {sanjiangFreeStage} from './sanjiang.mjs?v=0.73.257-native-animation';
-import {yangpingText} from './yangping-locale.mjs';
+import {yangpingText} from './yangping-locale.mjs?v=0.73.263-written-zh';
 import {yangpingFreeStage} from './yangping.mjs?v=0.73.257-native-animation';
 import {yizhouText} from './yizhou-locale.mjs';
 import {yizhouFreeStage} from './yizhou.mjs?v=0.73.257-native-animation';
