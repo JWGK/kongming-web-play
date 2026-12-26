@@ -77668,7 +77668,7 @@ export async function inspectFreeSecondChanganSlot(raw,slot){
  YR();$C();
  const [{changanManualMagic,readChanganFreeDonor},{createCampaignStorage},{createFreeRewardWriter},{createChanganPreparation},{projectXinyeDonor}]=await Promise.all([
    import("./free-mode/changan-free-manual-transport.mjs"),import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-   import("./free-mode/changan-free.mjs?v=0.73.257-native-animation"),import("./free-mode/xinye-donor.mjs?v=0.73.249")]);
+   import("./free-mode/changan-free.mjs?v=0.73.266-changan"),import("./free-mode/xinye-donor.mjs?v=0.73.249")]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);
  let chosen,frame,binding,typed;
