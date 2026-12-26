@@ -1,3 +1,4 @@
+import {maxClearMask} from '../free-mode/max-progress-meta.mjs';
 import {issueOriginalTitleOpening} from './benefits.mjs?v=0.73.171-max';
 
 // Both ending menus and the title secret use the same stock campaign launcher.
@@ -14,6 +15,14 @@ export function validReplayCode(input) {
   return Array.isArray(input) && input.length === nativeTitleKeys.length &&
     nativeTitleKeys.every((key,i)=>input[i]===key);
 }
+// Both authenticated completion entry points use the same exact ten-stage mask.
+// Early mainline free-mode wins occupy the first nine bits only.
+export function hasMaxReplayClears(verifiedMask, priorMask = 0) {
+  return Number.isInteger(verifiedMask) && verifiedMask >= 0 && verifiedMask <= maxClearMask &&
+    Number.isInteger(priorMask) && priorMask >= 0 && priorMask <= 511 &&
+    (verifiedMask | priorMask) === maxClearMask;
+}
+
 export async function launchMaxReplay(input, verified) {
   if (!launchCampaign || !validReplayCode(input) || !verified?.isCurrent?.()) return false;
   return launchCampaign({...verified, ending:'luoyang-good-max', origin:'luoyang-good-max', max:true});
@@ -46,7 +55,8 @@ export function connectReplayMenu({ ending, readCompletion, isCurrent, readScree
       const completion = readCompletion();
       if (!completion || !current()) throw new Error('The completion record has changed');
       const { origin, campaign, settings, previousCycle } = completion;
-      if (!launchCampaign || (await launchCampaign({ ending, origin, campaign, settings, previousCycle, isCurrent: current })) !== true) {
+      const max = ending === 'luoyang' && completion.maxReplayEligible === true;
+      if (!launchCampaign || (await launchCampaign({ ending, origin, campaign, settings, previousCycle, isCurrent: current, max })) !== true) {
         throw new Error('The second playthrough could not be started');
       }
       state = 'started';

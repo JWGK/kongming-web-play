@@ -7,7 +7,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.268-free-presentation', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.269-ending-max', import.meta.url);
 let failedImports = 0;
 
 async function loadRuntime() {
@@ -152,7 +152,7 @@ async function prepareTitle() {
         };
         const report = message => { progress.textContent = message; };
         if (action.kind === 'maxReplay') {
-          const {launchMaxReplay,validReplayCode} = await import('../ng-plus/endings.mjs?v=0.73.250-all-carried');
+          const {launchMaxReplay,validReplayCode} = await import('../ng-plus/endings.mjs?v=0.73.269-ending-max');
           if (!validReplayCode(action.sequence)) throw new Error('Invalid Max code');
           const eligible = await runtime.prepareMaxBonusReplay(action.slot,action.expectedRaw);
           if (!eligible) throw new Error('Max save no longer qualifies');
@@ -163,7 +163,7 @@ async function prepareTitle() {
             view.hidden = false;
           }
         } else if (action.kind === 'titleReplay') {
-          const {launchOriginalTitleReplay} = await import('../ng-plus/endings.mjs?v=0.73.250-all-carried');
+          const {launchOriginalTitleReplay} = await import('../ng-plus/endings.mjs?v=0.73.269-ending-max');
           if (typeof launchOriginalTitleReplay !== 'function') throw Object.assign(new Error('Title code module is outdated'), {reloadTitle:true});
           // Initialize the stock application, then adopt its existing replay opening.
           const preview = new Image();
