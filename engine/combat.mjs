@@ -193,7 +193,7 @@ export function calculateFirstBattleHit({attacker,defender,terrainDefense,rngSta
   actionVariant=0,callerMode=0,configurationScale=1,physicalProfile=null}={}){
   for(const unit of [attacker,defender]){
     combatUnit(unit,'unit');integer(unit.slotIndex,0,44,'slotIndex');
-    if(!FIRST_BATTLE_CLASSES.includes(unit.classIndex)&&!((['fengming','nanan-tianshui','jicheng','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[34,36,37,38].includes(unit.classIndex))||(['qishan','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[33,38].includes(unit.classIndex))||(physicalProfile==='mandu'&&[36,37].includes(unit.classIndex))||(['taohuashui','panshegu'].includes(physicalProfile)&&[34,36,37].includes(unit.classIndex))))throw new UnsupportedRuleError('non_first_battle_physical_class');
+    if(!FIRST_BATTLE_CLASSES.includes(unit.classIndex)&&!(physicalProfile==='second-chencang'&&unit.slotIndex>=15&&unit.definitionIndex===149&&unit.classIndex===32)&&!((['fengming','nanan-tianshui','jicheng','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[34,36,37,38].includes(unit.classIndex))||(['qishan','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[33,38].includes(unit.classIndex))||(physicalProfile==='mandu'&&[36,37].includes(unit.classIndex))||(['taohuashui','panshegu'].includes(physicalProfile)&&[34,36,37].includes(unit.classIndex))))throw new UnsupportedRuleError('non_first_battle_physical_class');
   }
   integer(actionVariant,0,1,'action variant');integer(callerMode,0,255,'caller mode');
   integer(configurationScale,0,2,'configuration scale');
