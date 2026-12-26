@@ -529,7 +529,9 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     for(const [stageId,label] of [[0,'新野城'],[1,'益州'],[2,'陽平關'],[3,'三江城'],[4,'南蠻總力戰'],[5,'街亭'],[6,'陳倉・祁山'],[7,'五丈原'],[8,'長安'],[9,'三國決戰']]) {
       const button=document.createElement('button');
       button.type='button';
-      button.textContent=label;
+      const cleared = !!((row.record.freeClearMask ?? 0) & (1 << stageId));
+      button.textContent = cleared ? label + '　CLEAR' : label;
+      if (cleared) button.dataset.freeCleared = '1';
       button.onclick=()=>{if(field.isConnected)void inspectFreeSlot(row,stageId,label);};
       field.append(button);
     }

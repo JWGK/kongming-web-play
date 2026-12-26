@@ -201,7 +201,15 @@ function preview(raw, key, channel) {
   if (!frame) return {label: pendingLabel};
   const cycleLabel = replayLabel(frame);
   const clear = channel === 'manual' && previewClearSlot(text);
-  if (clear) return {label: clear.labelJa + (cycleLabel ? '\n' + cycleLabel : ''), cycleLabel};
+  // The checksum-verified display header records ordinary Free victories.
+  // A Luoyang completion record additionally stores a per-slot reward journal.
+  // Reuse the existing Max metadata parser, not a global browser flag.
+  let freeClearMask = channel === 'manual' ? (frame.freeWins ?? 0) : 0;
+  if (clear) {
+    const ending = classifyBonusFrame(frame);
+    freeClearMask |= ending?.maxMask ?? 0;
+    return {label: clear.labelJa + (cycleLabel ? '\n' + cycleLabel : ''), cycleLabel, freeClearMask};
+  }
   const {body, turns} = frame;
   let label;
   if (body.startsWith('{')) {
@@ -220,7 +228,7 @@ function preview(raw, key, channel) {
   const lines = [label || pendingLabel];
   if (turns !== null) lines.push('累計回合：' + turns);
   if (cycleLabel) lines.push(cycleLabel);
-  return {label: lines.join('\n'), cycleLabel};
+  return {label: lines.join('\n'), cycleLabel, freeClearMask};
 }
 
 export function createTitleRecords(window) {
