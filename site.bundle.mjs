@@ -77839,7 +77839,7 @@ export async function inspectFreeThreeKingdomsSlot(raw,slot){
  YR();$C();
  const [{createCampaignStorage},{createFreeRewardWriter},{createThreeKingdomsPreparation,withOriginalThreeKingdomsAward},{projectXinyeDonor}]=await Promise.all([
   import("./campaign-storage.mjs"),import("./free-mode/reward-write.mjs?v=0.73.171-max"),
-  import("./free-mode/three-kingdoms-free.mjs?v=0.73.257-native-animation"),import("./free-mode/xinye-donor.mjs?v=0.73.249")
+  import("./free-mode/three-kingdoms-free.mjs?v=0.73.267-three"),import("./free-mode/xinye-donor.mjs?v=0.73.249")
  ]);
  const key="kongming-first-battle.slot.v1."+slot;
  const wire=createCampaignStorage({getItem:k=>k===key?raw:null},freeYizhouSaveCodec).getItem(key);

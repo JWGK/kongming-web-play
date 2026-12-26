@@ -3,9 +3,9 @@ import {takeBagItem,putBagItem,findBagDestination,isMappedStackTool} from "./ite
 /** Active first-battle consumables. Passive equipment is in battle-stats.mjs. */
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
 import {applyFamily27ClassChange} from './class-change.mjs';
-import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.257-native-animation';
+import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.267-three';
 import {UnsupportedRuleError} from './abilities.mjs';
-import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.257-native-animation';
+import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.267-three';
 import {enumerateTargets} from './targeting.mjs';
 import {captureActionPresentation} from './action-presentation.mjs';
 function int(v,min,max,label){if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(label);return v;}
