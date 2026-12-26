@@ -2,7 +2,7 @@ import source from './changan-free-formation-source.mjs';
 import {createChanganFormation} from './changan-free-formation.mjs?v=0.73.254';
 import {createChanganFreeScenarioInventory} from './changan-free-scenario.mjs';
 import {createBattleAI} from '../engine/battle-ai.mjs?v=0.73.257-native-animation';
-import {createFreeChanganLegOneCandidate,createFreeChanganLegTwoCandidate} from '../engine/battle-state.mjs?v=0.73.257-native-animation';
+import {createFreeChanganLegOneCandidate,createFreeChanganLegTwoCandidate} from '../engine/battle-state.mjs?v=0.73.266-changan';
 import {createChanganResultClaim} from './result-receipts.mjs?v=0.73.249';
 import {replayItemDefinition} from '../ng-plus/item-catalog.mjs';
 import nativeCache from './xinye-source.mjs';
