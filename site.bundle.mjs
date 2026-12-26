@@ -75602,7 +75602,7 @@ async function inspectTypedFreeEarlySlot(raw,stageId,slot){
     if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit||(row.freeRewardCount??0)>=(row.afterGoodEnding?maxJournalLimit:24))return Object.freeze({status:"rewardJournalFull"});
     const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
     const [tactics,{projectXinyeDonor},{createFreeRewardWriter},{projectStoryFreeReward},context]=await Promise.all([
-      file===null?import("./free-mode/xinye.mjs?v=0.73.257-native-animation"):import("./free-mode/"+file+".mjs?v="+(stageId===4?"0.73.264-nanman":"0.73.254")),
+      file===null?import("./free-mode/xinye.mjs?v=0.73.257-native-animation"):import("./free-mode/"+file+".mjs?v="+(stageId===4?"0.73.264-nanman":stageId===5?"0.73.265-jieting":"0.73.254")),
       import("./free-mode/xinye-donor.mjs?v=0.73.249"),
       import("./free-mode/reward-write.mjs?v=0.73.171-max"),import("./free-mode/xinye-story-reward.mjs?v=0.73.249"),freeXinyeInspectionContext07340()
     ]);
@@ -77116,7 +77116,7 @@ export async function inspectFreeJietingSlot(raw,slot){
   const {source,carry}=restored, unlock=jietingManualEligibility(source,carry);
   if(unlock!=="unlocked")return status(unlock==="unsupported"?"checkpoint":unlock);
   const [{createJietingPreparation},{projectXinyeDonor},cacheStatsRules,originalValidation]=await Promise.all([
-    import("./free-mode/jieting-free.mjs?v=0.73.257-native-animation"),import("./free-mode/xinye-donor.mjs?v=0.73.249"),
+    import("./free-mode/jieting-free.mjs?v=0.73.265-jieting"),import("./free-mode/xinye-donor.mjs?v=0.73.249"),
     context.read("./post-chencang-statsRules.json"),context.read("./post-chencang-validationData.json")
   ]);
   const {chapter}=context, donor=carry.persistentState;
