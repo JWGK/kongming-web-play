@@ -75602,7 +75602,7 @@ async function inspectTypedFreeEarlySlot(raw,stageId,slot){
     if((record?.freeStoryV1?.length??0)>=storyFreeJournalLimit||(row.freeRewardCount??0)>=(row.afterGoodEnding?maxJournalLimit:24))return Object.freeze({status:"rewardJournalFull"});
     const [title,file,factory,selectMap]=earlyTypedFreeStages[stageId];
     const [tactics,{projectXinyeDonor},{createFreeRewardWriter},{projectStoryFreeReward},context]=await Promise.all([
-      file===null?import("./free-mode/xinye.mjs?v=0.73.257-native-animation"):import("./free-mode/"+file+".mjs?v=0.73.254"),
+      file===null?import("./free-mode/xinye.mjs?v=0.73.257-native-animation"):import("./free-mode/"+file+".mjs?v="+(stageId===4?"0.73.264-nanman":"0.73.254")),
       import("./free-mode/xinye-donor.mjs?v=0.73.249"),
       import("./free-mode/reward-write.mjs?v=0.73.171-max"),import("./free-mode/xinye-story-reward.mjs?v=0.73.249"),freeXinyeInspectionContext07340()
     ]);
@@ -76293,7 +76293,7 @@ export async function inspectFreeNanmanTotalSlot(raw,slot) {
     stockCarry=hasNanmanTotalProjection(carry)?source.deriveStock(carry,candidate.state.node):carry;
   }catch{return status("invalid");}
   const [{createNanmanTotalPreparation,nanmanTotalUnlockStatus},{projectXinyeDonor}]=await Promise.all([
-    import("./free-mode/nanman-total.mjs?v=0.73.257-native-animation"),import("./free-mode/xinye-donor.mjs?v=0.73.249"),
+    import("./free-mode/nanman-total.mjs?v=0.73.264-nanman"),import("./free-mode/xinye-donor.mjs?v=0.73.249"),
   ]);
   const unlock=nanmanTotalUnlockStatus(carry.nativeRecordState);
   if(unlock!=="unlocked")return status(unlock);
