@@ -1,3 +1,4 @@
+import {extendOwnedClassScope} from "../ng-plus/owned-class-scope.mjs?v=0.73.270-owned-class";
 import {resolveNativeLeaderPosition} from './battle-native-position.mjs';
 /** Original first-scenario AI: 42080/422D4/42434/4263C/42880/42D70/43C38/4470C.
  * This is a source-derived finite implementation, not a nearest-enemy heuristic.
@@ -5,9 +6,9 @@ import {resolveNativeLeaderPosition} from './battle-native-position.mjs';
  */
 import {UnsupportedRuleError} from './abilities.mjs';
 import {createBattleMovement,occupancyOf} from './battle-movement.mjs';
-import {calculatePhysicalDamage} from './combat.mjs?v=0.73.257-native-animation';
+import {calculatePhysicalDamage} from './combat.mjs?v=0.73.271-held-items';
 import {targetingCoordinates,enumerateTargets,physicalRangeCode} from './targeting.mjs';
-import {chooseAIStrategyAtPosition} from './battle-ai-strategy.mjs?v=0.73.257-native-animation';
+import {chooseAIStrategyAtPosition} from './battle-ai-strategy.mjs?v=0.73.271-held-items';
 
 const SHA='acf307942c7dc645cbf66ae13127437de146a2c3ce89d68a55003509f2e97511';
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -35,6 +36,7 @@ export function assignAIPhasePriorities({units,board,allied}){
 }
 
 export function createBattleAI({rules,strategyRules}){
+ rules=extendOwnedClassScope(rules);
   rule(rules?.purpose==='private_first_battle_state_rules'&&rules.sourceRomSha256===SHA,'ai_source_rules');
   const movement=createBattleMovement(rules);
   return Object.freeze({

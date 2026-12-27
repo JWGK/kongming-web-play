@@ -1,7 +1,7 @@
-import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
-import {createBattleAI} from '../engine/battle-ai.mjs?v=0.73.257-native-animation';
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.271-held-items';
+import {createBattleAI} from '../engine/battle-ai.mjs?v=0.73.271-held-items';
 import {createXinyeFreeScenarioInventory} from './xinye-scenario.mjs';
-import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.257-native-animation';
+import {createFreeXinyeTacticalCandidate} from '../engine/battle-state.mjs?v=0.73.271-held-items';
 import original from './xinye-source.mjs';
 import {xinyeZhHant} from './xinye-locale.mjs';
 import {createXinyeResultClaim} from './result-receipts.mjs?v=0.73.249';
@@ -72,7 +72,7 @@ function enemyTemplate(row, statsRules) {
 // Data consumed by the published variant constructor. Inputs have to come from
 // the actual selected-save owner later; this detached constructor never loads/writes storage.
 export function createXinyePreparation({base,nextCatalog,statsRules,movementProfiles,party}={}) {
-  ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles));
+  ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles,party));
   expect(base?.sourceRomSha256===pin && nextCatalog?.sourceRomSha256===pin && statsRules?.source_rom?.sha256===pin,'Wrong stock source identity');
   expect(nextCatalog.board.width===map.width && nextCatalog.board.height===map.height &&
     same(nextCatalog.board.terrain,map.rows.flat()),'Stock Map 1 terrain mismatch');
