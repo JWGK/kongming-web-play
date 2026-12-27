@@ -426,7 +426,7 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
   }
   async function showFreePreparation(preparation, current) {
     const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait},{officerDisplayName}] = await Promise.all([
-      import("../story/deployment-picker.mjs?v=0.73.182-formation"),
+      import("../story/deployment-picker.mjs?v=0.73.274-shared-deployment"),
       import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster"),
       import("../story/officer-display-name.mjs?v=0.73.183-officer-names")
     ]);
