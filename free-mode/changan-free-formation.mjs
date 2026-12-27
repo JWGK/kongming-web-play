@@ -1,4 +1,4 @@
-import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.271-held-items';
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.272-emperor';
 import source from './changan-free-formation-source.mjs';
 import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs?v=0.73.254';
 import {refreshUnit} from '../engine/battle-stats.mjs';

@@ -14,8 +14,10 @@ export function extendOwnedClassScope(data,inventory){
  if(!rules||!Array.isArray(data.movementProfiles))return data;
  const known=new Set(rules.classes.map(row=>row.classIndex));
  const knownMovement=new Set(data.movementProfiles.map(row=>row.classIndex));
- const added=classes.filter(row=>recruitable(row.classIndex)&&!known.has(row.classIndex));
- const addedMovement=movement.filter(row=>recruitable(row.classIndex)&&!knownMovement.has(row.classIndex));
+ const emperor=inventory?.party?.some(a=>a.definitionIndex===0&&a.classIndex===32)||data.entityTemplates?.some(a=>a.definitionIndex===0&&a.classIndex===32);
+ const allowed=id=>recruitable(id)||(id===32&&emperor);
+ const added=classes.filter(row=>allowed(row.classIndex)&&!known.has(row.classIndex));
+ const addedMovement=movement.filter(row=>allowed(row.classIndex)&&!knownMovement.has(row.classIndex));
  if(!added.length&&!addedMovement.length)return data;
  return {...data,statsRules:added.length?{...rules,classes:[...rules.classes,...structuredClone(added)],scopeClassIndices:[...(rules.scopeClassIndices??rules.classes.map(row=>row.classIndex)),...added.map(row=>row.classIndex)]}:rules,
  movementProfiles:[...data.movementProfiles,...structuredClone(addedMovement)]};
