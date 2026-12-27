@@ -30720,7 +30720,7 @@ ${e.nameJa?i(e.nameJa)+"\uFF1A":""}\u672A\u7522\u751F\u6548\u679C\u3002${s.actio
 \u53EF\u518D\u6B21\u884C\u52D5\u3002`,"status");if(s.kind==="status"){let y=[];for(let h of s.removed)y.push(`${h.label}${h.kind==="buff"?"\u6548\u679C\u7D50\u675F\u3002":"\u5DF2\u89E3\u9664\u3002"}`);for(let h of s.added)y.push(`${h.label}\uFF1A${h.description}`);for(let h of s.changed)y.push(`${h.label}\u7A0B\u5EA6\u6539\u8B8A\uFF1A${h.description}`);return s.returnedToNormal&&["status24","status25"].includes(s.field)&&y.push(`${s.field==="status24"?"\u653B\u64CA":"\u9632\u79A6"}\u6062\u5FA9\u6B63\u5E38\u3002`),y.length?m(s.returnedToNormal?"\u72C0\u614B\u6062\u5FA9":"\u72C0\u614B\u8B8A\u5316",`${d}
 ${y.join(`
 `)}`):null}return null}var OKe,RKe,$ye=Me(()=>{tue();rue();OKe={confusion:"\u4E82",poison:"\u6BD2",strategy_sealed:"\u5C01",movement_down:"\u7DE9",speed_down:"\u9072",attack_down:"\u653B\u2193",defense_down:"\u9632\u2193",attack_up:"\u653B\u2191",defense_up:"\u9632\u2191",strategy_resistance:"\u6297",movement_up:"\u75BE"},RKe=Object.keys(OKe);n(Gye,"displayedUnitStatuses");n(Qye,"statusSummary");n(ure,"battleNotice")});// Both source and ordinary battle preparation present the same portrait card.
-import {renderDeploymentCard as sharedDeploymentCard, updateDeploymentCardButton as sharedDeploymentLabel} from "./story/deployment-picker.mjs?v=0.73.182-formation";
+import {renderDeploymentCard as sharedDeploymentCard, updateDeploymentCardButton as sharedDeploymentLabel, storyDeploymentView} from "./story/deployment-picker.mjs?v=0.73.274-shared-deployment";
 function renderDeploymentCard(document, button, options) {
   return sharedDeploymentCard(document,button,{...options,writeLabel:o4});
 }
@@ -43179,7 +43179,7 @@ function __kmPlainStockManualDisplayR22(raw){
     (qe = !1, sn && Te !== null && Wh(se), Zn?.current() || Qr());
     const activeButton = t.activeElement;
     const entryButton = activeButton?.matches?.("button") && j("entry-content").contains(activeButton) ? activeButton : null;
-    let Kt = withSharedImperialPreparation(A.view), pn = fL(), hr = !1;
+    let Kt = storyDeploymentView(withSharedImperialPreparation(A.view)), pn = fL(), hr = !1;
     j("entry-shell").toggleAttribute("data-stock-main-menu",Kt.standaloneTitle===true&&Kt.stage==="menu");
     if(exactImperialCrossroads(Kt))Kt=imperialCrossroadsView(Kt);
     else if(exactPursuitManual(Kt))Kt=pursuitManualBankView(Kt);
@@ -43282,9 +43282,10 @@ function __kmPlainStockManualDisplayR22(raw){
     let qo = Mr?.transaction?.itemSlotId;
     const currentItemTooltipN22 = Kt.sourceTownItemDescription ?? (Number.isInteger(qo) && qo !== 255 ? (typeof Dr.townOptional === "function" ? Dr.townOptional(Mr.persistentState, Mr.transaction.owner, qo) : Dr.town(Mr.persistentState, Mr.transaction.owner, qo)) : null);
     const deploymentSummary=Kt.chapterId==="chapter5-second-changan-source"&&Kt.coreStage==="preparation"&&Kt.preparation?.confirmed===false?hHe(Kt):Kt.preparation;
+    const deploymentConfirmId=Kt.preparation?.confirmOptionId??"confirm";
     const sourcePreparation=deploymentSummary?.confirmed!==true&&deploymentSummary?.selectedSlots&&
-      Array.isArray(deploymentSummary.requiredDefinitions)&&Kt.menuOptions.some(option=>option.id==="confirm")&&
-      Kt.menuOptions.every(option=>option.id==="confirm"||
+      Array.isArray(deploymentSummary.requiredDefinitions)&&Kt.menuOptions.some(option=>option.id===deploymentConfirmId)&&
+      Kt.menuOptions.every(option=>option.id===deploymentConfirmId||
         (Number.isInteger(option.definitionIndex)&&typeof option.selected==="boolean"))&&
       typeof u.confirmDeployment==="function" ? deploymentSummary : null;
     const sourcePrepCharacter=(id)=>Pe(id,Kt)??u.characterPresentation?.(id);
@@ -43325,7 +43326,7 @@ function __kmPlainStockManualDisplayR22(raw){
     if(sourcePreparation){
       sourcePrepWrapper.hidden=false;
       const count=sourcePreparation.requiredDefinitions.length+sourcePreparation.selectedSlots.filter(id=>id!==null).length;
-      const status=$("p",`出陣する武将：${count} / ${sourcePreparation.maxParticipants}`);
+      const status=$("p",`出陣人數：${count} / ${sourcePreparation.maxParticipants}`);
       status.setAttribute("role","status");
       sourcePrepWrapper.append($("h3","選擇出陣武將"),status);
       j("entry-prompt").hidden=true;
@@ -43435,7 +43436,7 @@ function __kmPlainStockManualDisplayR22(raw){
               window.location.replace(url.href);
               return;
             }
-            if(sourcePreparation&&xt.id==="confirm"&&approved!==true){
+            if(sourcePreparation&&xt.id===deploymentConfirmId&&approved!==true){
               const owner=A,revision=A.revision;
               kmAskStockDeployment(t,()=>A===owner&&A.revision===revision&&et.get(xt.id)===qt&&!qt.disabled,()=>zn.activate(true));
               return;
@@ -43568,7 +43569,7 @@ function __kmPlainStockManualDisplayR22(raw){
             });
           }
         };
-        if(sourcePreparation&&xt.id==="confirm"){
+        if(sourcePreparation&&xt.id===deploymentConfirmId){
           o4(qt,"出陣");
           qt.classList.add("source-deployment-confirm");
           eo.append($("p","必須出陣的武將不能取消。選擇規則及出陣資格均由原作資料處理。"));
@@ -43644,7 +43645,7 @@ function __kmPlainStockManualDisplayR22(raw){
     }
     for (let [xt, eo] of et) {
       let qt = Kt.menuOptions.find(zn => zn.id === xt);
-      if(sourcePreparation&&qt?.id==="confirm")eo.removeAttribute("aria-pressed");
+      if(sourcePreparation&&qt?.id===deploymentConfirmId)eo.removeAttribute("aria-pressed");
       else eo.setAttribute("aria-pressed", Kye(qt, Kt.selection));
     }
     if (pn.active) {
@@ -59980,7 +59981,7 @@ ${Jn}`
     let Ze = We?.preparation, At = We?.stage === "deployment_selection" && !$t;
     if ((me("game-preparation").hidden = !At, !At)) return;
     let rn = new Set(Ze.selectedSlots.filter(Jn => Jn !== null)), kt = Ze.selectedCount >= Ze.maxParticipants, tn = pt.state.revision, bn = pt.epoch;
-    (me("preparation-count").textContent = `\u51FA\u9663\u3059\u308B\u6B66\u5C06\uFF1A${Ze.selectedCount} / ${Ze.maxParticipants}`, me("preparation-units").replaceChildren());
+    (me("preparation-count").textContent = `出陣人數：${Ze.selectedCount} / ${Ze.maxParticipants}`, me("preparation-units").replaceChildren());
     for (let Jn of Ze.units) {
       let Fn = Ze.requiredDefinitions.includes(Jn.definitionIndex);
       if (!Fn && !Ze.optionalDefinitions.includes(Jn.definitionIndex)) continue;
