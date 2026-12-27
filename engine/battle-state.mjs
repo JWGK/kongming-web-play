@@ -1,4 +1,4 @@
-import {extendOwnedClassScope} from "../ng-plus/owned-class-scope.mjs?v=0.73.270-owned-class";
+import {extendOwnedClassScope} from "../ng-plus/owned-class-scope.mjs?v=0.73.272-emperor";
 import {resolveFreeRandomDuel,isFreeRandomDuelEligible} from "./free-random-duel.mjs?v=0.73.260";
 import {nativeDuelReceipt as kmNativeDuelReceipt,nativeDuelResolvedReceipt as kmNativeDuelResolvedReceipt} from "./native-duel-mode.mjs?v=0.73.257-native-animation";
 import {exclusiveLearnedStrategies,exclusiveStrategyTargets,resolveExclusiveStrategy} from "./exclusive-strategies.mjs?v=0.73.257-native-animation";
@@ -55,13 +55,13 @@ import {validateCampaignRecords,migrateObservedCampaignRecords,completeCampaignR
 import {acquireScenarioWarehouseItem} from './scenario-inventory.mjs';
 import {experienceResultMetadata} from './result-presentation.mjs';
 import {experienceProgressionEffects} from './experience-presentation.mjs';
-import {battleFacingPair} from './battle-facing.mjs?v=0.73.267-three';
+import {battleFacingPair} from './battle-facing.mjs?v=0.73.272-emperor';
 import {preparationSpec,constructVariantUnits,variantRosterDefinitions} from './battle-variants.mjs?v=0.73.254';
 import {UnsupportedRuleError} from './abilities.mjs';
 import {createBattleMovement,occupancyOf} from './battle-movement.mjs';
 import {createScenarioEventInterpreter,classifyScenarioDeath,matchesScenarioDescriptor} from './scenario-events.mjs?v=0.73.149-free-three-kingdoms';
 import {refreshUnit as refreshStats} from './battle-stats.mjs';
-import {resolvePhysicalAttack,drawOriginalRandom,applyExperience} from './combat.mjs?v=0.73.271-held-items';
+import {resolvePhysicalAttack,drawOriginalRandom,applyExperience} from './combat.mjs?v=0.73.272-emperor';
 import {enumerateTargets,physicalRangeCode} from './targeting.mjs';
 const physicalTargets=({actor,...args})=>enumerateTargets({actor,...args,rangeCode:physicalRangeCode(actor.classIndex),sideMask:0});
 import {learnedStrategies,strategyTargets,resolveStrategyAction} from './strategies.mjs?v=0.73.271-held-items';

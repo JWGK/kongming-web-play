@@ -15,8 +15,8 @@ export function freeEnemyProfile(classIndex,sourceLevel,leaderLevel){
  return {level,classIndex:freeEnemyRank(classIndex,level)};
 }
 // Shared canonical data supplies all recruitable profiles; source enemy rank logic above is unchanged.
-import {extendOwnedClassScope} from '../ng-plus/owned-class-scope.mjs?v=0.73.270-owned-class';
+import {extendOwnedClassScope} from '../ng-plus/owned-class-scope.mjs?v=0.73.272-emperor';
 import {extendRosterItemRules} from "../ng-plus/held-item-scope.mjs?v=0.73.271-held-items";
 export function withFreeEnemyRanks(statsRules,movementProfiles,party){
- return extendOwnedClassScope({statsRules:extendRosterItemRules(statsRules,party),movementProfiles});
+ return extendOwnedClassScope({statsRules:extendRosterItemRules(statsRules,party),movementProfiles},{party});
 }
