@@ -163,7 +163,7 @@ export function calculateMap18PhysicalStatusProc({attacker,defender,rngState,act
   const targetState=integer(defender.state15,0,255,'target state'),targetDefinition=integer(defender.definitionIndex,0,65535,'target definition');
   const weapon=attacker.stats.firstWeapon;
   if(!weapon||!Number.isInteger(weapon.definitionId)||weapon.definitionId<0||weapon.definitionId>255||
-    !([0,1,2,6,14].includes(weapon.primaryEffectType)||((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(['nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57))))
+    !([0,1,2,6,14].includes(weapon.primaryEffectType)||((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57))))
     throw new UnsupportedRuleError('non_map18_on_hit_weapon');
   function attempt(source,bit){
     if(status26&bit){attempts.push(Object.freeze({source,bit,skipped:'already_present',randomDraws:Object.freeze([])}));return;}
@@ -200,14 +200,14 @@ export function calculateFirstBattleHit({attacker,defender,terrainDefense,rngSta
   const weapon=attacker.stats.firstWeapon;
   // 3889C branches on special classes36/37 and effect type15, not item ID.
   // Passive stats already require the trusted current-definition catalog.
-  if(!weapon||!Number.isInteger(weapon.definitionId)||weapon.definitionId<0||weapon.definitionId>255||!([0,1,2,6,14].includes(weapon.primaryEffectType)||(['mandu','taohuashui','panshegu','fengming','nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(['nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57)))))
+  if(!weapon||!Number.isInteger(weapon.definitionId)||weapon.definitionId<0||weapon.definitionId>255||!([0,1,2,6,14].includes(weapon.primaryEffectType)||((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57))))
     throw new UnsupportedRuleError('non_first_battle_on_hit_weapon');
   const troops=integer(defender.troops,1,0x7fffffff,'current 兵数');
   const maximum=integer(defender.stats.最大兵数,1,0x7fffffff,'maximum 兵数');
   const core=calculatePhysicalDamage({attacker,defender,terrainDefense,rngState,mode:1});
   let damage=core.damage;
   if(callerMode===0&&actionVariant===1)damage=Math.floor(damage/2);
-  const statusProc=['mandu','taohuashui','panshegu','fengming','nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?calculateMap18PhysicalStatusProc({attacker,defender,rngState:core.rngStateAfterCalculation,actionVariant,physicalProfile}):null;
+  const statusProc=weapon.primaryEffectType===15||['mandu','taohuashui','panshegu','fengming','nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?calculateMap18PhysicalStatusProc({attacker,defender,rngState:core.rngStateAfterCalculation,actionVariant,physicalProfile}):null;
   if(defender.slotIndex<=14){
     if(configurationScale===0)damage=Math.floor(damage*8/10);
     else if(configurationScale===2)damage=Math.floor(damage*12/10);

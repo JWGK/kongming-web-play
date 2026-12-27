@@ -1,4 +1,4 @@
-import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.254';
+import {withFreeEnemyRanks} from '../engine/free-enemy-ranks.mjs?v=0.73.271-held-items';
 import source from './changan-free-formation-source.mjs';
 import {constructVariantUnits,preparationSpec} from '../engine/battle-variants.mjs?v=0.73.254';
 import {refreshUnit} from '../engine/battle-stats.mjs';
@@ -32,7 +32,7 @@ function enemyTemplates(stage,rules,controls){
 // persistent actor/inventory/RNG state are admitted across the native handoff.
 // Input party is the phase owner's verified roster, not a synthetic revival.
 export function createChanganFormation({leg,base,party,statsRules,movementProfiles}={}){
- ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles));
+ ({statsRules,movementProfiles}=withFreeEnemyRanks(statsRules,movementProfiles,party));
  const phase=stages[leg-1];
  expect((leg===1||leg===2)&&phase,'Unknown Free 長安 leg');
  expect(base?.sourceRomSha256===rom&&statsRules?.source_rom?.sha256===rom,'Wrong Free 長安 source identity');

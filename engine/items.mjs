@@ -1,20 +1,21 @@
+import {nativeActiveItemIds,nativeAbilityItemIds,nativeClassItemIds} from "../ng-plus/held-item-scope.mjs?v=0.73.271-held-items";
 import {nativeSupportPrelude} from './native-strategy-animation.mjs?v=0.73.257-native-animation';
 import {takeBagItem,putBagItem,findBagDestination,isMappedStackTool} from "./item-stacks.mjs?v=0.73.249";
 /** Active first-battle consumables. Passive equipment is in battle-stats.mjs. */
 import {applyFamily26RankPromotion} from './rank-promotion.mjs';
 import {applyFamily27ClassChange} from './class-change.mjs';
-import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.267-three';
+import {drawOriginalRandom,calculateHealingExperience,applyExperience} from './combat.mjs?v=0.73.271-held-items';
 import {UnsupportedRuleError} from './abilities.mjs';
-import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.267-three';
+import {calculateTroopHealing,strategyTargets,resolveStrategyAction,itemStrategies} from './strategies.mjs?v=0.73.271-held-items';
 import {enumerateTargets} from './targeting.mjs';
 import {captureActionPresentation} from './action-presentation.mjs';
 function int(v,min,max,label){if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(label);return v;}
-export function implementedConsumableDefinitionIds({physicalProfile=null}={}){return Object.freeze([...Object.keys(itemStrategies(physicalProfile)).map(Number),...(['jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?[177,179]:physicalProfile==='nanan-tianshui'?[179]:[]),175,176,178,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194].sort((a,b)=>a-b));}
+export function implementedConsumableDefinitionIds({physicalProfile=null}={}){return nativeActiveItemIds;}
 export function consumableTargets({actor,units,width,height,inventoryIndex,rules,physicalProfile=null}){
  const dispatch=itemStrategies(physicalProfile);
  if(inventoryIndex!==undefined){int(inventoryIndex,3,12,'inventory index');const slot=actor.itemSlots?.[inventoryIndex],id=actor.statsSource?.itemInstances?.find(x=>x.slotId===slot)?.definitionId;
   if(id in dispatch)return strategyTargets({actor,units,width,height,rules,strategyIndex:dispatch[id],itemMode:true,itemInstanceId:slot});
-  if(![...(['jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?[177,179]:physicalProfile==='nanan-tianshui'?[179]:[]),175,176,178,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194].includes(id))return Object.freeze([]);
+  if(![...nativeClassItemIds,...nativeAbilityItemIds].includes(id))return Object.freeze([]);
  }
  return enumerateTargets({actor,units,width,height,rangeCode:0x83,sideMask:1});
 }
@@ -26,7 +27,7 @@ export function applyFirstBattleConsumable({actor,target,inventoryIndex,definiti
  if(!instance||instance.definitionId!==definitionId)throw new TypeError('Explicit item-instance mapping mismatch');
  let effect,baseChange=null,nextSeed=seed;
  if(definitionId===159||definitionId===160){effect=calculateTroopHealing({actor,target,strategyIndex:definitionId===159?34:35,rules,itemMode:true});}
- else if([176,178,180,181,...(['jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?[177,179]:physicalProfile==='nanan-tianshui'?[179]:[])].includes(definitionId)){
+ else if(nativeAbilityItemIds.includes(definitionId)){
   const ability=({176:'統率力',177:'統率力',178:'武力',179:'武力',180:'知力',181:'知力'})[definitionId];
   const base=int(target.statsSource?.baseFields?.[ability],0,255,'base '+ability);
   if(int(target.stats?.[ability],0,ability==='知力'?500:1000,'effective '+ability)>=255)return Object.freeze({applied:false,reason:ability==='知力'?'effective_intelligence_at_seed_cap':'effective_ability_at_seed_cap',rngStateAfterCalculation:seed,itemConsumed:false});
