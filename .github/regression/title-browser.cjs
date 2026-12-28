@@ -85,11 +85,11 @@ const base = process.env.KM_TEST_URL || 'http://127.0.0.1:18729/';
     console.log('PASS shared battle preview layers in actual mobile CSS, no input interception');
 
     const outcome=await page.evaluate(async()=>{
-      const {paintBattleOutcomePreview}=await import('./engine/battle-outcome-preview.mjs?v=0.73.293');
-      const stats={攻撃力:160,防御力:140,auxiliary:8};
+      const {paintBattleOutcomePreview}=await import('./engine/battle-outcome-preview.mjs?v=0.73.294');
+      const stats={攻撃力:160,防御力:140,auxiliary:8,知力:130,最大兵数:700,最大策略値:200};
       const actor={slotIndex:0,classIndex:0,level:45,status24:2,status25:2,status26:0,state15:2,troops:400,position:{x:2,y:2},stats};
       const enemy={...actor,slotIndex:15,troops:200,position:{x:3,y:2}};
-      const state={boardVisible:true,board:{width:5,height:5,terrain:Array(25).fill(0),terrainDefense:[10]},units:[actor,enemy],configurationScale:1};
+      const state={boardVisible:true,board:{width:5,height:5,terrain:Array(25).fill(0),terrainDefense:[10]},units:[actor,enemy],configurationScale:1,weather:0};
       const choices={phase:'player',stage:'postmove_action_menu',selection:0,attackTargets:[15]};
       const args={state,choices,mode:{type:'attack'},targetSlot:15};
       const status=document.getElementById('game-target-status'),node=document.getElementById('km-battle-outcome-preview');
@@ -97,12 +97,15 @@ const base = process.env.KM_TEST_URL || 'http://127.0.0.1:18729/';
       try{
         status.hidden=false;paintBattleOutcomePreview(document,args);
         const result={text:node.textContent.includes('首次攻擊')&&node.textContent.includes('命中率')&&node.textContent.includes('傷害'),shown:!node.hidden&&getComputedStyle(node).display!=='none'};
+        const magic={...args,mode:{type:'strategy',strategyIndex:5},choices:{...choices,strategies:[{strategyIndex:5,usable:true,targets:[15]}]}};
+        paintBattleOutcomePreview(document,magic);
+        result.magic=node.textContent.includes('主目標')&&node.textContent.includes('命中時傷害')&&node.textContent.includes('其他受影響部隊另計')&&!node.hidden;
         status.hidden=true;result.hiddenWithTarget=getComputedStyle(node).display==='none';
         paintBattleOutcomePreview(document,{...args,locked:true});result.cleared=node.hidden&&!node.textContent;
         return result;
       }finally{status.hidden=old;paintBattleOutcomePreview(document,null)}
     });
-    assert.deepEqual(outcome,{text:true,shown:true,hiddenWithTarget:true,cleared:true});
+    assert.deepEqual(outcome,{text:true,shown:true,magic:true,hiddenWithTarget:true,cleared:true});
     console.log('PASS shared outcome estimate in mobile DOM, clears on lock and target dismissal');
     await context.close();
   } finally { await browser.close(); }

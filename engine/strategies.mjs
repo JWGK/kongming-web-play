@@ -41,24 +41,34 @@ export function effectiveStrategyInt(unit,healing=false){
  if([28,38,39].includes(c))return Math.floor(n*3/2)+(healing&&c===28?int(unit.stats?.武力,0,969,'武力'):0);
  return n;
 }
-export function calculateElementalStrategyHit({actor,target,strategyIndex,rules,terrainId,weatherProfile,rngState,itemMode=false,shipSplash=false},{reject=rejectRule}={}){
+// Share the actual elemental formula with a read-only learned-strategy preview.
+export function elementalStrategyParameters({actor,target,strategyIndex,rules,terrainId,weatherProfile,shipSplash=false},{reject=rejectRule}={}){
  const s=strategy(rules,strategyIndex);if(strategyIndex>19)reject('non_elemental_strategy');
  const element=strategyIndex<6?0:strategyIndex<12?1:strategyIndex<18?2:3;
  const tier=s.rangeCode;int(tier,0,2,'elemental tier');const shipWater=shipSplash&&[40,41,42].includes(target.classIndex)&&terrainId===17;int(terrainId,0,shipWater?17:16,'terrainId');int(weatherProfile,0,2,'weatherProfile');
  const effectiveInt=effectiveStrategyInt(actor),targetInt=int(target.stats?.知力,0,500,'target 知力')&255;
- let hit=true,draws=[],seed=int(rngState,0,0xffffffff,'rngState'),raw=0,threshold=null;
- if(itemMode){const bound=[16,26,51][tier],base=[35,75,150][tier];const r=drawOriginalRandom(seed,bound);seed=r.state;draws=[r.value];raw=base+r.value;}
- else{threshold=Math.min(100,Math.max(0,2*effectiveInt-targetInt));const r=drawOriginalRandom(seed,100);seed=r.state;draws=[r.value];hit=r.value<threshold;if(hit)raw=[element===2?30:25,element===2?60:50,element===2?120:100][tier]+Math.floor(effectiveInt*[2,3,4][tier]/5);}
- // 368C2 uses a 17-word stride without clamping terrain17; exact adjacent
- // ROM words at8B294+4*(element*17+17), not an invented water immunity.
+ const hitThreshold=Math.min(100,Math.max(0,2*effectiveInt-targetInt));
+ const learnedRaw=[element===2?30:25,element===2?60:50,element===2?120:100][tier]+Math.floor(effectiveInt*[2,3,4][tier]/5);
+ // ROM terrain17 adjacent words (ship splash only).
  const terrainPercent=shipWater?[75,50,100,100][element]:rules.terrainElementPercentages[element][terrainId];
+ return {element,tier,effectiveInt,targetInt,hitThreshold,learnedRaw,terrainPercent,weatherPercent:rules.weatherElementPercentages[weatherProfile][element],shipSplash};
+}
+export function elementalDamageForRaw({element,terrainPercent,weatherPercent,shipSplash},target,raw){
  let damage=Math.floor(raw*terrainPercent/100);
- damage=Math.floor(damage*rules.weatherElementPercentages[weatherProfile][element]/100);
- // Native cardinal splash reads occupied ships; primary target selection still excludes them.
+ damage=Math.floor(damage*weatherPercent/100);
  const c=int(target.classIndex,0,shipSplash?42:39,'target class');
  if(c===34){if(element===0)damage*=4;else if(element===2)damage=Math.floor(damage/8);}
  else if([18,19,20,27,28,29,32,33,38,39].includes(c))damage=Math.floor(damage*2/3);
  if(int(target.status26,0,255,'target status26')&8)damage=Math.floor(damage/2);
+ return damage;
+}
+export function calculateElementalStrategyHit({actor,target,strategyIndex,rules,terrainId,weatherProfile,rngState,itemMode=false,shipSplash=false},{reject=rejectRule}={}){
+ const parameters=elementalStrategyParameters({actor,target,strategyIndex,rules,terrainId,weatherProfile,shipSplash},{reject});
+ const {tier,effectiveInt,targetInt}=parameters;
+ let hit=true,draws=[],seed=int(rngState,0,0xffffffff,'rngState'),raw=0,threshold=null;
+ if(itemMode){const bound=[16,26,51][tier],base=[35,75,150][tier];const r=drawOriginalRandom(seed,bound);seed=r.state;draws=[r.value];raw=base+r.value;}
+ else{threshold=parameters.hitThreshold;const r=drawOriginalRandom(seed,100);seed=r.state;draws=[r.value];hit=r.value<threshold;if(hit)raw=parameters.learnedRaw;}
+ const damage=elementalDamageForRaw(parameters,target,raw);
  return Object.freeze({hit,hitThreshold:threshold,effectiveCasterIntelligence:effectiveInt,targetIntelligenceLowByte:targetInt,damageBeforeCallerModifiers:damage,randomDraws:Object.freeze(draws),rngStateAfterCalculation:seed,stage:'elemental_strategy_core'});
 }
 export function calculateTroopHealing({actor,target,strategyIndex,rules,itemMode=false},{reject=rejectRule}={}){
@@ -81,10 +91,23 @@ export function calculateTroopHealing({actor,target,strategyIndex,rules,itemMode
 /** 0x1FC1C: status success is draw >= clamp(floor(50*targetIQ/actorIQ)).
  * Protection bit0x08 requires two successive successes; failed first draw stops.
  */
+export function statusStrategyFailureThreshold(actor,target){
+ const a=int(actor.stats?.知力,1,500,'caster 知力'),b=int(target.stats?.知力,0,500,'target 知力');
+ return Math.min(100,Math.max(0,Math.floor(50*b/a)));
+}
+export function statusPrimaryRefusal(target,strategyIndex){
+ const field=[26,27].includes(strategyIndex)?'status24':'status25';
+  if([23,24,25].includes(strategyIndex)&&target.strategyPoints===0)return ('target_has_no_strategy_points');
+  if([26,27,28,29].includes(strategyIndex)&&(target[field]&0xbf)===4)return ([26,27].includes(strategyIndex)?'attack_status_at_lower_limit':'defense_status_at_lower_limit');
+  if([30,31].includes(strategyIndex)&&(target.status26&16))return ('target_already_confused');
+  if(strategyIndex===33&&(target.status26&1))return ('target_already_slowed');
+  if(strategyIndex===32&&(target.status26&2))return ('target_already_attack_speed_reduced');
+  if(strategyIndex===52&&(target.status26&4))return ('target_already_sealed');
+ return null;
+}
 export function calculateStatusStrategyCheck({actor,target,rngState,itemMode=false}){
  if(itemMode)return {success:true,failureThreshold:null,randomDraws:[],rngStateAfterCalculation:int(rngState,0,0xffffffff,'rngState')};
- const a=int(actor.stats?.知力,1,500,'caster 知力'),b=int(target.stats?.知力,0,500,'target 知力');
- const failureThreshold=Math.min(100,Math.max(0,Math.floor(50*b/a))),draws=[];let seed=int(rngState,0,0xffffffff,'rngState'),success=true;
+ const failureThreshold=statusStrategyFailureThreshold(actor,target),draws=[];let seed=int(rngState,0,0xffffffff,'rngState'),success=true;
  for(let i=0;i<((target.status26&8)?2:1);i++){const r=drawOriginalRandom(seed,100);seed=r.state;draws.push(r.value);if(r.value<failureThreshold){success=false;break;}}
  return {success,failureThreshold,randomDraws:draws,rngStateAfterCalculation:seed};
 }
@@ -176,12 +199,7 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
   // Seal uses its own map-only caller and does not call the facing helper.
   if(![33,52].includes(strategyIndex))face();
   const field=[26,27].includes(strategyIndex)?'status24':'status25';
-  if([23,24,25].includes(strategyIndex)&&target.strategyPoints===0)return noEffect('target_has_no_strategy_points');
-  if([26,27,28,29].includes(strategyIndex)&&(target[field]&0xbf)===4)return noEffect([26,27].includes(strategyIndex)?'attack_status_at_lower_limit':'defense_status_at_lower_limit');
-  if([30,31].includes(strategyIndex)&&(target.status26&16))return noEffect('target_already_confused');
-  if(strategyIndex===33&&(target.status26&1))return noEffect('target_already_slowed');
-  if(strategyIndex===32&&(target.status26&2))return noEffect('target_already_attack_speed_reduced');
-  if(strategyIndex===52&&(target.status26&4))return noEffect('target_already_sealed');
+  const refusal=statusPrimaryRefusal(target,strategyIndex);if(refusal)return noEffect(refusal);
   if(strategyIndex===33)face();
   const targets=areaTargets(target,false,[27,29,31].includes(strategyIndex));present(targets);animateSupport(targets);
   for(const victim of targets){

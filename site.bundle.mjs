@@ -1,5 +1,5 @@
 import {consumableTargets as kmSharedConsumableTargets,applyFirstBattleConsumable as kmSharedApplyConsumable,resolveConsumableAction as kmSharedResolveConsumable,transferCarriedItem as kmSharedTransferItem} from "./engine/items.mjs?v=0.73.291";
-import {resolveStrategyAction as kmResolveStrategyAction,learnedStrategies as kmLearnedStrategies,strategyTargets as kmStrategyTargets,effectiveStrategyInt as kmEffectiveStrategyInt,calculateElementalStrategyHit as kmElementalStrategyHit,calculateTroopHealing as kmTroopHealing,calculateStatusStrategyCheck as kmStatusStrategyCheck,calculateSupportExperience as kmSupportExperience} from "./engine/strategies.mjs?v=0.73.290";
+import {resolveStrategyAction as kmResolveStrategyAction,learnedStrategies as kmLearnedStrategies,strategyTargets as kmStrategyTargets,effectiveStrategyInt as kmEffectiveStrategyInt,calculateElementalStrategyHit as kmElementalStrategyHit,calculateTroopHealing as kmTroopHealing,calculateStatusStrategyCheck as kmStatusStrategyCheck,calculateSupportExperience as kmSupportExperience} from "./engine/strategies.mjs?v=0.73.294";
 import {chooseAdmittedAIAction as kmChooseAdmittedAIAction,chooseKnownOrInvariantAIAction as kmChooseKnownOrInvariantAIAction} from "./engine/battle-ai.mjs?v=0.73.288";
 import {physicalRangeCode as kmPhysicalRangeCode,targetingCoordinates as kmTargetingCoordinates,enumerateTargets as kmEnumerateTargets} from "./engine/targeting.mjs";
 import {applyAIStrategyAreaScore as kmAIStrategyAreaScore,healingScore as kmAIHealingScore,scoreAISupportStrategy as kmAISupportScore} from "./engine/battle-ai-support-score.mjs?v=0.73.287";
@@ -144,7 +144,7 @@ function kmPaintBattleTargetRows(node,targets,units,{button,actorName,selected,l
 import {strategyHelp as kmBattleStrategyHelp, describeStrategy as kmBattleStrategyDescription} from "./engine/strategy-descriptions.mjs?v=0.73.246";
 import {planInventoryBatch,planInventoryBatch as kmPlanInventoryBatch,previewInventoryOperations as kmPreviewInventoryOperations,runInventoryTransaction,runInventoryTransaction as kmRunInventoryTransaction,inventoryBatchView,inventoryBatchView as kmInventoryBatchView} from "./engine/town-inventory-batch.mjs?v=0.73.250-all-carried";
 import {appendInventoryBatchControls} from "./engine/town-inventory-batch-ui.mjs?v=0.73.250-all-carried";
-import {paintBattleOutcomePreview as kmPaintBattleOutcomePreview} from "./engine/battle-outcome-preview.mjs?v=0.73.293";
+import {paintBattleOutcomePreview as kmPaintBattleOutcomePreview,bindBattleOutcomeRules as kmBindBattleOutcomeRules} from "./engine/battle-outcome-preview.mjs?v=0.73.294";
 import {projectBattleRangePreview as kmProjectBattleRangePreview,paintBattlePreviewCell as kmPaintBattlePreviewCell} from "./engine/battle-range-preview.mjs?v=0.73.292";
 function kmBattleActionRows(choices,group){
  const strategy=group==="strategy",indexKey=strategy?"strategyIndex":"inventoryIndex";
@@ -61411,6 +61411,7 @@ var uT, Bgt, Sh, Hr, go, Ji, C2, NgtOnce = async (titleAudio, onProgress, freeCh
           return {manifest,images:new Map()};
         })
       : Xpt("./assets/first-battle/"), go("./assets/first-battle/dialogue.json"), go("./assets/first-battle/system-dialogue.json"), go("./assets/first-battle/music/manifest.json").catch(() => null), go("./assets/first-battle/sfx/manifest.json").catch(() => null), go("./assets/entry/entry-data.json"), go("./battle-variants.json"), go("./assets/outro/outro-data.json"), go("./assets/prologue/prologue-data.json"), go("./assets/free-roam/free-roam-data.json"), go("./assets/story-portraits/manifest.json"), go("./assets/localized-ui/manifest.json")]);
+    kmBindBattleOutcomeRules(t);
     kmRememberNativeRain(uT,r.images.get("weather/rain.png"));
     let h = await wve(await go("./assets/native-entity-definitions/catalog.json")), g = Cve(h, p), u = $pt({
       data: e,
@@ -75914,6 +75915,7 @@ function loadFreeJietingOwnedResources(){
       "./variant-base-rules.json","./variant-strategy-rules.json","./battle-variants.json",
       "./assets/free-roam/free-roam-data.json","./assets/native-entity-definitions/catalog.json"
     ].map(go));
+    kmBindBattleOutcomeRules(t);
     const h=await wve(h0),g=Cve(h,p);
     let b = [], _ = new Map(), v = [Xe => ndt({
       base: e,
