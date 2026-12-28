@@ -45,10 +45,14 @@ export function chooseAIAction(input){return createBattleAI({rules:input.rules,s
  * pure and do not consume the live RNG four times.
  */
 function chooseWithKnownOrInvariantContext(input){
-  if(input.strategyContextIndex!==null&&input.strategyContextIndex!==undefined)return chooseWithContext(input);
-  const plans=[0,6,12,18].map(strategyContextIndex=>chooseWithContext({...input,strategyContextIndex}));
+  return chooseKnownOrInvariantAIAction(input,chooseWithContext,rule);
+}
+
+export function chooseKnownOrInvariantAIAction(input,choose,enforce){
+  if(input.strategyContextIndex!==null&&input.strategyContextIndex!==undefined)return choose(input);
+  const plans=[0,6,12,18].map(strategyContextIndex=>choose({...input,strategyContextIndex}));
   const exact=JSON.stringify(plans[0]);
-  rule(plans.every(plan=>JSON.stringify(plan)===exact),'unknown_legacy_strategy_context_affects_AI');
+  enforce(plans.every(plan=>JSON.stringify(plan)===exact),'unknown_legacy_strategy_context_affects_AI');
   return plans[0];
 }
 
@@ -75,7 +79,17 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
   // existing class33 AI path, without admitting that class in adjacent contexts.
   const shipShadow=actor.classIndex===41&&!!(actor.flags16&4)&&rules.nextBattleContext?.contextId==='1:0:3';rule(actor.definitionIndex===0&&actor.classIndex===32||FIRST_CLASSES.includes(actor.classIndex)||(['4:1:4','4:1:5'].includes(rules.nextBattleContext?.contextId)&&actor.classIndex===33)||(['5:0:2','5:0:3'].includes(rules.nextBattleContext?.contextId)&&actor.classIndex===33&&actor.definitionIndex===133)||(['5:0:6','5:0:7','5:0:12'].includes(rules.nextBattleContext?.contextId)&&actor.classIndex===33&&actor.definitionIndex===133)||(['3:2:3','3:2:4'].includes(rules.nextBattleContext?.contextId)&&[33,38].includes(actor.classIndex))||(rules.nextBattleContext?.contextId==='2:3:12'&&[36,37].includes(actor.classIndex))||(['3:0:2','3:0:5'].includes(rules.nextBattleContext?.contextId)&&[34,36,37].includes(actor.classIndex))||(['3:1:3','3:1:4','3:1:6','3:1:7','3:1:10','3:1:12','3:1:14','3:1:15'].includes(rules.nextBattleContext?.contextId)&&[34,36,37,38].includes(actor.classIndex))||freeNanmanClass(actor)||freeJietingClass(actor)||freeThreeExact(actor)||freeChanganClass33(actor)||shipShadow,'ai_non_first_battle_actor_class');
   for(const u of units)if(onGrid(u))rule(u.definitionIndex===0&&u.classIndex===32||[...FIRST_CLASSES,27,29].includes(u.classIndex)||(['4:1:4','4:1:5'].includes(rules.nextBattleContext?.contextId)&&u.classIndex===33)||(['5:0:2','5:0:3'].includes(rules.nextBattleContext?.contextId)&&u.classIndex===33&&u.definitionIndex===133)||(['5:0:6','5:0:7','5:0:12'].includes(rules.nextBattleContext?.contextId)&&u.classIndex===33&&u.definitionIndex===133)||(['3:2:3','3:2:4'].includes(rules.nextBattleContext?.contextId)&&[33,38].includes(u.classIndex))||(rules.nextBattleContext?.contextId==='2:3:12'&&[36,37].includes(u.classIndex))||(['3:0:2','3:0:5'].includes(rules.nextBattleContext?.contextId)&&[34,36,37].includes(u.classIndex))||(['3:1:3','3:1:4','3:1:6','3:1:7','3:1:10','3:1:12','3:1:14','3:1:15'].includes(rules.nextBattleContext?.contextId)&&[34,36,37,38].includes(u.classIndex))||(rules.nextBattleContext?.contextId==='1:0:3'&&[40,41,42].includes(u.classIndex))||freeNanmanClass(u)||freeJietingClass(u)||freeThreeExact(u)||freeChanganClass33(u),'ai_non_first_battle_class');
-  const occ=occupancyOf(board,units),{width,height}=board,size=width*height;
+  return chooseAdmittedAIAction({actor,bySlot,shipShadow,units,board,rngState,rules,strategyRules,movement,configurationScale,strategyContextIndex,tacticalState});
+}
+
+/** Shared post-admission planner. Native controllers retain their precise class
+ * eligibility, source context and occupancy policies; all scoring, flood order,
+ * path selection and RNG progression use this one implementation. */
+export function chooseAdmittedAIAction({actor,bySlot,shipShadow,units,board,rngState,rules,strategyRules,movement,configurationScale=1,strategyContextIndex,tacticalState},{
+  occupancy=occupancyOf, enforce=rule, physicalDamage=calculatePhysicalDamage,
+  chooseStrategy=chooseAIStrategyAtPosition, nativeLeaderPosition=resolveNativeLeaderPosition
+}={}){
+  const occ=occupancy(board,units),{width,height}=board,size=width*height;
   const defense=board.terrainDefense??rules.terrainDefense;
   if(!Array.isArray(defense))throw new TypeError('Explicit terrain defense table required');
   const index=p=>p.x+width*p.y;
@@ -122,7 +136,7 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
     for(const n of neighbors(p))addInfluence(n,weight>10?weight-10:weight-1);
   }
   function physicalScore(target,position){
-    const calc=calculatePhysicalDamage({attacker:actor,defender:target,terrainDefense:terrainDefense(target.position),rngState:seed,mode:0});
+    const calc=physicalDamage({attacker:actor,defender:target,terrainDefense:terrainDefense(target.position),rngState:seed,mode:0});
     seed=calc.rngStateAfterCalculation;
     const damage=calc.damage,max=target.stats.最大兵数;let score=0;
     if(damage>=target.troops)score=75;
@@ -149,7 +163,7 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
           }
         }
         if(!(actor.status26&4)){
-          strategyChoice=chooseAIStrategyAtPosition({actor,units,position:p,board,rules:strategyRules,configurationScale,aggression,strategyContextIndex});
+          strategyChoice=chooseStrategy({actor,units,position:p,board,rules:strategyRules,configurationScale,aggression,strategyContextIndex});
           strategy=strategyChoice.score;
         }
       }
@@ -207,7 +221,7 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
   function backtrack(source,destination,remaining,markStopped){
     let here=copy(destination),success=true,reverse=[];
     while(!same(here,source)&&success){
-      rule(reverse.length<size,'ai_path_cycle');let best=costs[index(here)],chosen=null,price=0;
+      enforce(reverse.length<size,'ai_path_cycle');let best=costs[index(here)],chosen=null,price=0;
       for(const n of neighbors(here)){
         if(zoc(n)&&!same(n,source)&&!shadow)continue;
         const value=costs[index(n)];if(value>=best)continue;
@@ -243,10 +257,10 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
     // Removed units remain absent from occupancy; legacy saves without the retained
     // coordinate are unknown, never replaced with an invented spawn position.
     const leader=bySlot.get(actor.slotIndex<15?0:15);
-    const nativePosition=resolveNativeLeaderPosition({leader,rules,tacticalState,board});
+    const nativePosition=nativeLeaderPosition({leader,rules,tacticalState,board});
     const leaderPosition=nativePosition.position;
-    rule(leaderPosition&&Number.isInteger(leaderPosition.x)&&Number.isInteger(leaderPosition.y),'legacy_removed_leader_position_unknown');
-    rule(nativePosition.sentinel||valid(leaderPosition),'ai_retreat_leader_coordinate_outside_reviewed_board');
+    enforce(leaderPosition&&Number.isInteger(leaderPosition.x)&&Number.isInteger(leaderPosition.y),'legacy_removed_leader_position_unknown');
+    enforce(nativePosition.sentinel||valid(leaderPosition),'ai_retreat_leader_coordinate_outside_reviewed_board');
     if(nativePosition.sentinel)trace.push({source:leader.slotIndex<15?'33A54/46F4A/42E9C':'33A54/47042/42E9C',kind:'hidden_leader_sentinel',definitionIndex:leader.definitionIndex,position:copy(leaderPosition)});
     if(!towardGoal(leaderPosition))pursuit();
     trace.push({source:'42E1C',kind:'retreat_to_leader'});
@@ -254,7 +268,7 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
     case 0:case 4:{
       let goal=actor.aiDestination;
       if(actor.followSlot!==255){const followed=bySlot.get(actor.followSlot);goal=followed.position;if([0,4].includes(followed.control17))excluded=copy(followed.aiDestination);}
-      rule(valid(goal),'ai_destination_out_of_bounds');
+      enforce(valid(goal),'ai_destination_out_of_bounds');
       if(shadow){
         const found=search(actor.position,255,2,goal,true);
         if(found===1)selected.position=copy(goal);
@@ -274,9 +288,9 @@ function chooseWithContext({unit,units,board,rngState,rules,strategyRules,moveme
   let path=[origin],directions=[];
   if(selected.position&&!same(selected.position,actor.position)){
     const route=backtrack(actor.position,selected.position,255,false);
-    rule(route.success,'ai_selected_position_has_no_original_path');directions=route.directions;
+    enforce(route.success,'ai_selected_position_has_no_original_path');directions=route.directions;
     for(const d of directions){const [dx,dy]=DIRS[d],p=path.at(-1);path.push({x:p.x+dx,y:p.y+dy});}
-    rule(same(path.at(-1),selected.position),'ai_path_endpoint_mismatch');
+    enforce(same(path.at(-1),selected.position),'ai_path_endpoint_mismatch');
   }
   const finalPosition=path.at(-1);
   if(actor.followSlot===255&&[0,4].includes(actor.control17)&&same(finalPosition,actor.aiDestination)){
