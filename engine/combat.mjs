@@ -112,9 +112,10 @@ export function combatUnit(unit,label){
  * mode0 is the original evaluator path, mode1 is the actual-hit path.
  * Inputs A/D are equipment-aware BEFORE battle status. Terrain is explicit.
  */
-export function calculatePhysicalDamage({attacker,defender,terrainDefense,rngState,mode=1}={}){
+/** Shared deterministic arithmetic; the preview has no RNG input. */
+export function physicalDamageParameters({attacker,defender,terrainDefense}={}){
   combatUnit(attacker,'attacker');combatUnit(defender,'defender');
-  integer(terrainDefense,0,255,'terrain defense');integer(mode,0,1,'core mode');
+  integer(terrainDefense,0,255,'terrain defense');
   let attack=applyBattleStatusScalar(attacker.stats.攻撃力,attacker.status24);
   let defense=applyBattleStatusScalar(defender.stats.防御力,defender.status25)+terrainDefense;
   const a=physicalMatchupCategory(attacker.classIndex),d=physicalMatchupCategory(defender.classIndex);
@@ -127,20 +128,32 @@ export function calculatePhysicalDamage({attacker,defender,terrainDefense,rngSta
   const speedA=attacker.stats.auxiliary,speedD=defender.stats.auxiliary;
   const evadeThreshold=(100-((speedD-speedA)&255)*Math.floor(defender.level/8))>>>0;
   const criticalThreshold=Math.max(1,Math.min(15,speedA+Math.floor(attacker.level/10)));
+  return {attack,defense,evadeThreshold,criticalThreshold,speedD,classIndex:defender.classIndex};
+}
+
+export function physicalDamageForOutcome({attack,defense,classIndex},critical,mitigated){
+  let damage=defense>=2*attack?1:Math.floor((2*attack-defense)/2);
+  if(critical)damage=Math.floor(6*attack/5);
+  if(mitigated){const k=defense>attack?0:(defense-attack)&255;damage=Math.floor(255*damage/(255+k));}
+  if([9,10,11,36].includes(classIndex))damage=Math.floor(3*damage/4);
+  else if([30,31,35].includes(classIndex))damage=Math.floor(damage/2);
+  else if(classIndex===34)damage=1;
+  return damage;
+}
+
+export function calculatePhysicalDamage({attacker,defender,terrainDefense,rngState,mode=1}={}){
+  const parameters=physicalDamageParameters({attacker,defender,terrainDefense});
+  integer(mode,0,1,'core mode');
+  const {attack,defense,evadeThreshold,criticalThreshold,speedD}=parameters;
   let randomState=integer(rngState,0,0xffffffff,'RNG state');const randomDraws=[];
   const draw=bound=>{const r=drawOriginalRandom(randomState,bound);randomState=r.state;randomDraws.push(r.value);return r.value;};
   const missed=draw(100)>=evadeThreshold&&mode!==0&&!(defender.status26&0x10);
   if(missed)return Object.freeze({damage:0,missed:true,critical:false,mitigated:false,
     attackAfterModifiers:attack,defenseAfterModifiers:defense,evadeThreshold,criticalThreshold,
     randomDraws:Object.freeze(randomDraws),rngStateAfterCalculation:randomState});
-  let damage=defense>=2*attack?1:Math.floor((2*attack-defense)/2);
   const critical=draw(100)<criticalThreshold&&mode===1;
-  if(critical)damage=Math.floor(6*attack/5);
   const mitigated=draw(100)<speedD;
-  if(mitigated){const k=defense>attack?0:(defense-attack)&255;damage=Math.floor(255*damage/(255+k));}
-  if([9,10,11,36].includes(defender.classIndex))damage=Math.floor(3*damage/4);
-  else if([30,31,35].includes(defender.classIndex))damage=Math.floor(damage/2);
-  else if(defender.classIndex===34)damage=1;
+  const damage=physicalDamageForOutcome(parameters,critical,mitigated);
   return Object.freeze({damage,missed:false,critical,mitigated,
     attackAfterModifiers:attack,defenseAfterModifiers:defense,evadeThreshold,criticalThreshold,
     randomDraws:Object.freeze(randomDraws),rngStateAfterCalculation:randomState});
