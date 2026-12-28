@@ -1,6 +1,7 @@
 import {mountTitle} from './title.mjs?v=0.73.274-shared-deployment';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.252-shared-title';
 import {returnToMainMenu} from './title-navigation.mjs?v=0.73.252';
+import {createRuntimeLoader, watchBattleTitleOwnership, keepResumeMenuInView} from './title-handoff.mjs?v=1';
 
 const handoff = document.getElementById('title-handoff');
 const heading = document.getElementById('title-handoff-heading');
@@ -8,94 +9,7 @@ const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
 const gameUrl = new URL('../site.bundle.mjs?v=0.73.291-shared-item-action', import.meta.url);
-let failedImports = 0;
-
-async function loadRuntime() {
-  const url = new URL(gameUrl);
-  if (failedImports) url.searchParams.set('retry', String(failedImports));
-  try {
-    return await import(url.href);
-  } catch (error) {
-    failedImports++;
-    if (failedImports > 1) {
-      // Browsers can keep a failed static dependency in the current document's module map.
-      throw Object.assign(new Error('Campaign module could not be imported', {cause: error}), {reloadTitle: true});
-    }
-    throw error;
-  }
-}
-
-// A native cold tactical restore can publish a field before the stock title
-// controller has relinquished its menu. Never show the stale title alongside
-// a field; keep the actual story/aftermath/preparation screens untouched.
-function isStockTitleMenu(options) {
-  if (!options) return false;
-  const labels = new Set([...options.querySelectorAll('button')].map(button => button.textContent.trim()));
-  return labels.has('從頭開始') && labels.has('讀取記錄') && labels.has('刪除記錄');
-}
-
-function watchBattleTitleOwnership() {
-  const entry = document.getElementById('entry-shell');
-  const options = document.getElementById('entry-options');
-  const field = document.getElementById('battle-workspace');
-  if (!entry || !options || !field) return;
-  const sync = () => {
-    const stale = !field.hidden && isStockTitleMenu(options);
-    entry.toggleAttribute('data-stale-tactical-title', stale);
-  };
-  const observer = new MutationObserver(sync);
-  observer.observe(field, {attributes:true,attributeFilter:['hidden']});
-  observer.observe(options, {childList:true,subtree:true,characterData:true});
-  sync();
-}
-
-function keepResumeMenuInView(menu) {
-  const panel = document.getElementById('presentation-loading');
-  const cancel = document.getElementById('presentation-loading-cancel');
-  const entry = document.getElementById('entry-shell');
-  const battlefield = document.getElementById('battle-workspace');
-  if (!menu || !entry || !panel || !cancel || !battlefield) return () => {};
-
-  const host = document.createElement('div');
-  host.id = 'title-resume-view';
-  host.inert = true;
-  host.setAttribute('aria-hidden','true');
-  const root = host.attachShadow({mode:'open'});
-  const style = document.createElement('style');
-  // Reuse already loaded rules, without another download. The isolated tree
-  // keeps the original IDs for styling without duplicating the runtime IDs.
-  style.textContent = [...document.styleSheets].flatMap(sheet => {
-    try { return [...sheet.cssRules].map(rule => rule.cssText); } catch { return []; }
-  }).join('\n');
-  root.append(style, menu);
-  entry.before(host);
-  const body = document.body;
-  body.classList.add('title-resume-loading');
-  let showed = false;
-  const stop = () => {
-    watcher.disconnect();
-    host.remove();
-    body.classList.remove('title-resume-loading');
-  };
-  const sync = () => {
-    // The battle renderer owns the screen once it has taken over from the
-    // title. A stale cancellable loading panel must not keep the title clone
-    // mounted after a successful tactical restore.
-    if (!battlefield.hidden && (entry.hidden || isStockTitleMenu(document.getElementById('entry-options')))) { stop(); return; }
-    const loading = !panel.hidden && !cancel.hidden;
-    if (!loading) {
-      if (showed) stop();
-      return;
-    }
-    if (!showed) {
-      showed = true;
-      panel.scrollIntoView({block:'nearest'});
-    }
-  };
-  const watcher = new MutationObserver(sync);
-  for (const el of [panel,cancel,entry,battlefield]) watcher.observe(el,{attributes:true,attributeFilter:['hidden']});
-  return () => { sync(); if (!showed) stop(); };
-}
+const loadRuntime = createRuntimeLoader(gameUrl);
 
 async function prepareTitle() {
   gate.disabled = true;
@@ -133,7 +47,7 @@ async function prepareTitle() {
         titleReplay: '正在準備秘技開局',
         menu: '正在開啟遊戲選單'
       };
-      const endHandoff = action.kind === 'resume' ? keepResumeMenuInView(resumeMenu) : null;
+      const endHandoff = action.kind === 'resume' ? keepResumeMenuInView(document, resumeMenu) : null;
       heading.textContent = description[action.kind];
       progress.textContent = '正在載入遊戲程式…';
       handoff.hidden = false;
@@ -207,5 +121,5 @@ async function prepareTitle() {
 }
 
 document.getElementById('map-biographies').addEventListener('click',()=>{const field=document.getElementById('battle-workspace'),panel=document.getElementById('map-utility-panel');if(field.hidden||panel.hidden||document.getElementById('map-settings').disabled)return;void import('../story/officer-biography-ui.mjs?v=0.73.255').then(m=>{if(!field.hidden&&!panel.hidden)m.openOfficerBiographies({document})});});
-watchBattleTitleOwnership();
+watchBattleTitleOwnership(document);
 await prepareTitle();
