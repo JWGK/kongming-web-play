@@ -1,3 +1,4 @@
+import {compareEquipment,gearName,filterEquipmentRows} from "./town-equipment-preview.mjs?v=0.73.296";
 import {officerDisplayName} from "../story/officer-display-name.mjs?v=0.73.183-officer-names";
 // Shared transient UI; owns no campaign state or save file. All user inputs
 // are re-planned by the authenticated current host when submitted.
@@ -43,12 +44,81 @@ function makeDialog(doc,title,current,event){
  dialog.showModal();
  return {dialog,content,status,confirm,cancel,async submit(intent,perform){if(busy)return;if(!current()){status.textContent=errorText('stale');return;}busy=true;confirm.disabled=cancel.disabled=true;status.textContent='正在核對交易…';try{const result=await perform(intent);if(result===false||result?.applied===false||result?.ok===false){status.textContent=errorText(result?.reason);return;}closeDialog(doc)}catch(error){console.warn('Inventory transaction refused',error);status.textContent=errorText(error?.reason??error?.message)}finally{busy=false;confirm.disabled=cancel.disabled=false;}}};
 }
+// Same comparison markup in the equipment browser and native item tooltip.
+export function paintEquipmentComparison(doc,comparison){
+ const root=node(doc,'div');root.className='equipment-comparison';
+ root.append(node(doc,'h4','換裝前後能力'));
+ const table=node(doc,'table'),head=node(doc,'thead'),row=node(doc,'tr');
+ for(const label of ['能力','現在','更換後','差異'])row.append(node(doc,'th',label));
+ head.append(row);table.append(head);const body=node(doc,'tbody');
+ for(const stat of comparison.rows){
+  const tr=node(doc,'tr');tr.append(node(doc,'th',stat.label),node(doc,'td',stat.before),node(doc,'td',stat.after));
+  const delta=node(doc,'td',stat.delta>0?'+'+stat.delta:String(stat.delta));delta.dataset.delta=stat.delta>0?'positive':stat.delta<0?'negative':'neutral';tr.append(delta);body.append(tr);
+ }
+ table.append(body);root.append(table,node(doc,'small','城中常駐能力，不計戰場狀態；其他特殊效果請參閱道具說明。'));return root;
+}
+function selectRow(doc,content,caption,values){
+ const label=node(doc,'label',caption+'：'),select=node(doc,'select');select.setAttribute('aria-label',caption);select.style.minHeight='44px';
+ for(const [value,name] of values){const option=node(doc,'option',name);option.value=String(value);select.append(option)}
+ label.append(select);content.append(label);return select;
+}
+export function openEquipmentBrowser(doc,view,{current,local=x=>x,event=null}={}){
+ if(!current?.())return null;
+ const d=makeDialog(doc,'裝備瀏覽及比較',current,event);
+ d.dialog.classList.add('equipment-browser');d.confirm.hidden=true;d.cancel.textContent='返回';
+ const owners=view.owners.filter(a=>a.equipmentModel);
+ const classes=[...new Map(owners.map(a=>[a.classIndex,local(a.classNameJa)])).entries()].sort((a,b)=>a[0]-b[0]);
+ const filter=selectRow(doc,d.content,'兵種篩選',[['all','全部兵種'],...classes]);
+ const owner=selectRow(doc,d.content,'武將',[]);
+ const category=selectRow(doc,d.content,'裝備分類',[['all','全部裝備'],['0','武器'],['1','防具'],['2','輔助']]);
+ const sort=selectRow(doc,d.content,'排序',[['category','分類及名稱'],['name','名稱'],['count','倉庫數量']]);
+ const candidate=selectRow(doc,d.content,'可裝備物品',[]);
+ const details=node(doc,'div');d.content.append(details);
+ const name=a=>local(officerDisplayName(a.nameJa??'武將 '+a.definitionIndex));
+ let list=[];
+ function chosen(){return owners.find(a=>a.definitionIndex===Number(owner.value))}
+ function renderDetail(){
+  details.replaceChildren();
+  const actor=chosen(),item=list.find(r=>r.itemSlotId===Number(candidate.value));
+  if(!current()){details.append(node(doc,'p',errorText('stale')));return;}
+  if(!actor||!item){details.append(node(doc,'p','沒有符合條件的倉庫裝備。'));return;}
+  const old=actor.equipmentModel.itemSlots[item.category];
+  details.append(node(doc,'p',local(gearName(actor.equipmentModel,old))+' → '+local(item.nameJa)));
+  const comparison=compareEquipment(actor.equipmentModel,item);
+  if(comparison)details.append(paintEquipmentComparison(doc,comparison));
+  else details.append(node(doc,'p',old===item.itemSlotId?'已裝備此物品。':'未能核對能力，請使用原有裝備選單。'));
+  if(old!==255&&old!==item.itemSlotId&&(view.equipmentWarehouse??[]).find(r=>r.itemSlotId===old)?.count>=99)details.append(node(doc,'p','原有裝備的倉庫容量已滿，暫不能換裝。'));
+ }
+ function updateItems(){
+  const previous=candidate.value,actor=chosen();
+  list=actor?filterEquipmentRows(view.equipmentWarehouse??[],{classIndex:actor.classIndex,category:category.value,sort:sort.value,local}):[];
+  candidate.replaceChildren();
+  for(const item of list){
+   const op=node(doc,'option',local(item.nameJa)+' ×'+item.count);op.value=String(item.itemSlotId);candidate.append(op);
+  }
+  if(list.some(item=>String(item.itemSlotId)===previous))candidate.value=previous;
+  renderDetail();
+ }
+ function updateOwners(preferred=owner.value){
+  owner.replaceChildren();
+  for(const actor of owners.filter(a=>filter.value==='all'||String(a.classIndex)===filter.value)){
+   const option=node(doc,'option',name(actor)+'（'+local(actor.classNameJa)+'）');option.value=String(actor.definitionIndex);owner.append(option);
+  }
+  if([...owner.options].some(o=>o.value===String(preferred)))owner.value=String(preferred);
+  updateItems();
+ }
+ filter.addEventListener('change',()=>updateOwners());owner.addEventListener('change',updateItems);category.addEventListener('change',updateItems);sort.addEventListener('change',updateItems);candidate.addEventListener('change',renderDetail);
+ updateOwners(view.owner??'');
+ return d;
+}
 export function appendInventoryBatchControls(doc,parent,view,{current,submit,local=x=>x,disabled=false}){
  if(!view||!['owners','inventoryView'].includes(view.stage)||!Array.isArray(view.owners)||!Array.isArray(view.warehouse)||typeof current!=='function'||typeof submit!=='function')return false;
  if(parent.querySelector('[data-inventory-batch-controls]'))return true;
  const stripAll=view.stage==='owners', individual=view.owners.find(a=>a.definitionIndex===view.owner);
  const section=node(doc,'div');section.dataset.inventoryBatchControls='1';Object.assign(section.style,{display:'grid',gap:'8px',gridColumn:'1/-1'});
  const name=a=>local(officerDisplayName(a.nameJa??'武將 '+a.definitionIndex));
+ const browser=button(doc,'裝備瀏覽及比較',event=>openEquipmentBrowser(doc,view,{current,local,event}));
+ browser.disabled=disabled||!view.owners.some(a=>a.equipmentModel);section.append(browser);
  const bagQuantity=a=>(a.bag??[]).reduce((sum,item)=>sum+item.quantity,0);
  const itemQuantity=a=>a.equipmentCount+bagQuantity(a);
  const strip=(actor,event)=>{if(!current())return;const roster=actor?[actor]:view.owners;
@@ -92,9 +162,12 @@ export function appendInventoryBatchControls(doc,parent,view,{current,submit,loc
  const batch=button(doc,'批量分配道具',event=>{
    if(!current())return;
    const d=makeDialog(doc,'批量分配非裝備道具',current,event);
+   const classes=[...new Map(view.owners.filter(a=>Number.isInteger(a.classIndex)).map(a=>[a.classIndex,local(a.classNameJa)])).entries()].sort((a,b)=>a[0]-b[0]);
+   const ownerFilter=selectRow(doc,d.content,'兵種篩選',[['all','全部兵種'],...classes]);
    const label=node(doc,'label','分配至：');const select=node(doc,'select');select.style.minHeight='44px';
-   for(const actor of view.owners){const option=node(doc,'option',name(actor)+'（空位 '+actor.bagFree+'）');option.value=String(actor.definitionIndex);if(individual?.definitionIndex===actor.definitionIndex)option.selected=true;select.append(option)}
-   label.append(select);d.content.append(label);
+   function fillOwners(preferred=select.value){select.replaceChildren();for(const actor of view.owners.filter(a=>ownerFilter.value==='all'||String(a.classIndex)===ownerFilter.value)){const option=node(doc,'option',name(actor)+'（空位 '+actor.bagFree+'）');option.value=String(actor.definitionIndex);select.append(option)}if([...select.options].some(o=>o.value===String(preferred)))select.value=String(preferred);}
+   fillOwners(individual?.definitionIndex??'');label.append(select);d.content.append(label);
+   const sortItems=selectRow(doc,d.content,'道具排序',[['original','原有順序'],['name','名稱'],['count','倉庫數量']]);
    const summary=node(doc,'p');d.content.append(summary);
    const choices=node(doc,'div');Object.assign(choices.style,{maxHeight:'40dvh',overflow:'auto',display:'grid',gap:'8px'});
    const counts=new Map;
@@ -110,15 +183,19 @@ export function appendInventoryBatchControls(doc,parent,view,{current,submit,loc
      summary.textContent='已選 '+total+' 件／需新增 '+needed+' 格（可用 '+free+' 格）';
      d.confirm.disabled=!target||total<1||needed>free;
    };
+   const itemRows=[];
    for(const item of view.warehouse){
      const row=node(doc,'label',local(item.nameJa)+'　倉庫 '+item.count);Object.assign(row.style,{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'10px'});
      const q=node(doc,'input');q.type='number';q.inputMode='numeric';q.min='0';q.max=String(Math.min(99,item.count));q.value='0';q.style.width='64px';q.style.minHeight='44px';
      q.setAttribute('aria-label',local(item.nameJa)+' 數量');
      q.addEventListener('input',()=>{const val=Math.max(0,Math.min(Number(q.max),Math.trunc(Number(q.value)||0)));counts.set(item.itemSlotId,val);update()});
      q.addEventListener('change',()=>q.value=String(counts.get(item.itemSlotId)??0));
-     row.append(q);choices.append(row);
+     row.append(q);choices.append(row);itemRows.push({item,row});
    }
-   d.content.append(choices);select.addEventListener('change',update);update();
+   d.content.append(choices);select.addEventListener('change',update);
+   ownerFilter.addEventListener('change',()=>{fillOwners();update()});
+   sortItems.addEventListener('change',()=>{const sorted=[...itemRows];if(sortItems.value==='name')sorted.sort((a,b)=>local(a.item.nameJa).localeCompare(local(b.item.nameJa),'zh-Hant')||a.item.itemSlotId-b.item.itemSlotId);else if(sortItems.value==='count')sorted.sort((a,b)=>b.item.count-a.item.count||a.item.itemSlotId-b.item.itemSlotId);for(const {row} of sorted)choices.append(row);});
+   update();
    d.confirm.onclick=()=>{const items=[...counts].filter(([,quantity])=>quantity>0).map(([itemSlotId,quantity])=>({itemSlotId,quantity}));d.submit({type:'allocate',definitionIndex:Number(select.value),items},submit)};
  });
  batch.disabled=disabled||!view.warehouse.length||!view.owners.length;
