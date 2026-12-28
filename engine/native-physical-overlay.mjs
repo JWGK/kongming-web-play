@@ -38,7 +38,7 @@ export function cancelNativePhysicalOverlay(doc){
  activeByDocument.delete(doc);token.controller?.abort();token.overlay.remove();token.style.remove();
  token.win.clearInterval(token.timer);doc.removeEventListener('visibilitychange',token.invalidate);
 }
-export async function playNativePhysicalOverlay({document:doc,effect,scope,state,name,portrait,cue}){
+export async function playNativePhysicalOverlay({document:doc,effect,scope,state,name,portrait,cue,normalSpeed=1}){
  if(!scope.isCurrent()||doc.hidden)return false;
  const strategy=effect.strategyAnimation==='on'&&effect.strategyAnimationRoute==='full';const event=(strategy?normalizeNativeScreenStrategy:normalizeNativePhysicalEffect)(effect,{state,name,portrait}),prefix=nativePhysicalExchangePrefix(effect);
  let token=activeByDocument.get(doc);
@@ -69,12 +69,12 @@ export async function playNativePhysicalOverlay({document:doc,effect,scope,state
  token.valid=live;
  let retain=false;
  try{
-  const prepareScene=strategy?(await import('../assets/native-battle/strategy-renderer.mjs?v=0.73.257-native-animation')).prepareScreenStrategyScene:(await import('../assets/native-battle/physical-renderer.mjs?v=0.73.257-native-animation')).preparePhysicalScene;
+  const prepareScene=strategy?(await import('../assets/native-battle/strategy-renderer.mjs?v=0.73.295')).prepareScreenStrategyScene:(await import('../assets/native-battle/physical-renderer.mjs?v=0.73.295')).preparePhysicalScene;
   if(!live())return false;
   const scene=await prepareScene(event);
   if(!live())return false;
   if(!token.overlay.isConnected){doc.head.append(token.style);doc.body.append(token.overlay);}
-  const result=await scene.play(token.canvas,{signal:controller.signal,sfx:id=>{if(live())cue(id)},onFrame:()=>token.invalidate()});
+  const result=await scene.play(token.canvas,{normalSpeed,signal:controller.signal,sfx:id=>{if(live())cue(id)},onFrame:()=>token.invalidate()});
   if(result!==true||!live())return false;
   retain=!!prefix&&typeof scope.isExchangeCurrent==='function'&&state.pendingEffects.slice(1).some(next=>isNativePhysicalExchangeEffect(next,prefix));
   if(retain){

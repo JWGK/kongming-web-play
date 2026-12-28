@@ -1,3 +1,4 @@
+import {createPresentationFrameClock} from "../../engine/battle-presentation-tempo.mjs?v=0.73.295";
 import {loadNativeAsset} from './native-image-loader.mjs?v=0.73.257-native-animation';
 /** Original GBA physical animation presentation. Standalone preview; no gameplay writes.
  * No runtime random draw: camera samples are reconstructed from an immutable event prelude seed.
@@ -146,11 +147,12 @@ export async function prepareNativeBattleSurface(e,m,plan){
   return f;
  }
  async function play(canvas,{signal,sfx,normalSpeed=1,onFrame}={}){
+  const clock=createPresentationFrameClock(plan.frames,FRAME_HZ,normalSpeed);
   let start=performance.now(),previous=-1,sounded=false,secondSound=false,fadeSound=false;
   return new Promise((resolve,reject)=>{
-   const dismiss=ev=>{if(previous<0||!plan.frames[previous]?.sourceMessageWait)return;let i=previous;while(i<plan.frames.length-1&&plan.frames[i]?.sourceMessageWait)i++;start-=Math.max(0,i-previous-1)*1000/(FRAME_HZ*normalSpeed);ev.preventDefault();ev.stopPropagation();};
+   const dismiss=ev=>{if(previous<0||!plan.frames[previous]?.sourceMessageWait)return;let i=previous;while(i<plan.frames.length-1&&plan.frames[i]?.sourceMessageWait)i++;start-=Math.max(0,clock.timeAt(i-1)-clock.timeAt(previous));ev.preventDefault();ev.stopPropagation();};
    canvas.addEventListener('pointerdown',dismiss);const done=value=>{canvas.removeEventListener('pointerdown',dismiss);resolve(value);};
-   function tick(now){if(signal?.aborted){done(false);return;}const i=Math.min(plan.frames.length-1,Math.floor((now-start)*FRAME_HZ*normalSpeed/1000));if(i!==previous){const f=paint(canvas,i);onFrame?.(f,i);if(plan.nativeCues){for(let j=previous+1;j<=i;j++)for(const cue of (plan.nativeCues[j]??[]))sfx?.(cue);}else{for(let j=previous+1;j<=i;j++){const why=plan.frames[j].reason;if(!sounded&&why==='effect'){sounded=true;sfx?.(plan.sfx[0]);}if(sounded&&!secondSound&&plan.sfx.length>1&&why==='shake'){secondSound=true;sfx?.(plan.sfx[1]);}if(!fadeSound&&why==='formation-fade'){fadeSound=true;sfx?.(32);}}}previous=i;}if(i===plan.frames.length-1){done(true);return;}requestAnimationFrame(tick);}
+   function tick(now){if(signal?.aborted){done(false);return;}const i=clock.frameAt(now-start);if(i!==previous){const f=paint(canvas,i);onFrame?.(f,i);if(plan.nativeCues){for(let j=previous+1;j<=i;j++)for(const cue of (plan.nativeCues[j]??[]))sfx?.(cue);}else{for(let j=previous+1;j<=i;j++){const why=plan.frames[j].reason;if(!sounded&&why==='effect'){sounded=true;sfx?.(plan.sfx[0]);}if(sounded&&!secondSound&&plan.sfx.length>1&&why==='shake'){secondSound=true;sfx?.(plan.sfx[1]);}if(!fadeSound&&why==='formation-fade'){fadeSound=true;sfx?.(32);}}}previous=i;}if(i===plan.frames.length-1){done(true);return;}requestAnimationFrame(tick);}
    requestAnimationFrame(tick);
   });
  }

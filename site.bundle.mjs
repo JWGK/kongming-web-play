@@ -1,3 +1,4 @@
+import {createBattleTempoSettings as kmCreateBattleTempoSettings,currentBattleTempoFactor as kmCurrentBattleTempoFactor,scalePresentationDuration as kmScalePresentationDuration} from "./engine/battle-presentation-tempo.mjs?v=0.73.295";
 import {consumableTargets as kmSharedConsumableTargets,applyFirstBattleConsumable as kmSharedApplyConsumable,resolveConsumableAction as kmSharedResolveConsumable,transferCarriedItem as kmSharedTransferItem} from "./engine/items.mjs?v=0.73.291";
 import {resolveStrategyAction as kmResolveStrategyAction,learnedStrategies as kmLearnedStrategies,strategyTargets as kmStrategyTargets,effectiveStrategyInt as kmEffectiveStrategyInt,calculateElementalStrategyHit as kmElementalStrategyHit,calculateTroopHealing as kmTroopHealing,calculateStatusStrategyCheck as kmStatusStrategyCheck,calculateSupportExperience as kmSupportExperience} from "./engine/strategies.mjs?v=0.73.294";
 import {chooseAdmittedAIAction as kmChooseAdmittedAIAction,chooseKnownOrInvariantAIAction as kmChooseKnownOrInvariantAIAction} from "./engine/battle-ai.mjs?v=0.73.288";
@@ -58805,6 +58806,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
   }
   async function mu(We, Ze, ctx=null) {
     if(!Ze.isCurrent())return false;
+    const normalSpeed=kmCurrentBattleTempoFactor(),pace=ms=>kmScalePresentationDuration(ms,normalSpeed);
     const state=ctx?.state??pt.state, settings=ctx?.settings??pt.battleSettings, renderer=ctx?.renderer??Pe;
     const rosterName=ctx?.name??fr, show=ctx?.show??o0, sound=ctx?.cue??(id=>$?.playCue?.(id));
     const name=unit=>kmNoticeUnitName(unit,unit?.definitionIndex,rosterName(unit));
@@ -58812,19 +58814,19 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
       const {isNativeFieldEffect,presentNativeFieldEffect}=await import("./engine/native-field-overlay.mjs?v=0.73.257-native-animation");
       if(!Ze.isCurrent())return false;
       if(isNativeFieldEffect(We)){
-        const ok=await presentNativeFieldEffect({document:globalThis.document,effect:We,scope:Ze,state,cue:sound});
+        const ok=await presentNativeFieldEffect({document:globalThis.document,effect:We,scope:Ze,state,cue:sound,normalSpeed});
         if(!ok)return false;
         (ctx?.playback.Ao??Ao).add(We.id);
       }
     }
     const nativeScreenStrategy=We.strategyAnimation==="on" &&We.strategyAnimationRoute==="full"&&["strategyHit","troopHealing","strategyPointHealing","strategyStatus","statusCleansed","itemConsumed"].includes(We.type);
     if(We.type==="physicalHit"&&We.physicalAnimation==="on"||nativeScreenStrategy){
-      const {playNativePhysicalOverlay}=await import("./engine/native-physical-overlay.mjs?v=0.73.257-native-animation");
+      const {playNativePhysicalOverlay}=await import("./engine/native-physical-overlay.mjs?v=0.73.295");
       if(!Ze.isCurrent())return false;
       const presented=await playNativePhysicalOverlay({document:globalThis.document,effect:We,scope:Ze,state,
         name:(unit,id)=>kmNoticeUnitName(unit,id,unit?rosterName(unit):null),
         portrait:id=>{const img=globalThis.document.createElement("img"),pack=ctx?.portraitPack;Mc(img,id,pack?{...pack,assetForPath:path=>pack.assetForPath?.(path)??(path.startsWith("assets/")?"./"+path:(pack.baseUrl??"./assets/first-battle/")+path)}:null);if(!img.hidden)return img.src;const fallback=campaignPreparationPortrait(id);return fallback?qd("./"+fallback):null;},
-        cue:sound});
+        cue:sound,normalSpeed});
       if(!presented)return false;
       if(We.type==="physicalHit"||We.type==="strategyHit")return true;
       (ctx?.playback.Ao??Ao).add(We.id);
@@ -58839,7 +58841,7 @@ async function F(ae){if(P===ae.logicalId)return S;if(K.has(ae.logicalId))return 
         let Jn = tn[bn];
         if (Jn.afterTicks !== void 0) {
           if (!Number.isInteger(Jn.afterTicks) || Jn.afterTicks < 0 || Jn.afterTicks > 600) throw new TypeError("Invalid reviewed sound wait");
-          if (Jn.afterTicks && !await xp(Jn.afterTicks * 1e3 / FU, Ze)) return !1;
+          if (Jn.afterTicks && !await xp(pace(Jn.afterTicks * 1e3 / FU), Ze)) return !1;
         }
         if (!Ze.isCurrent()) return !1;
         (Jn.kind === "sound" && sound(Jn.id), partial.set(We.id, bn + 1));
@@ -58908,19 +58910,19 @@ ${Jn}`
         } : null
       });
       if(result===true&&We.type==="duel_started"&&We.duelAnimation==="on"){
-        const {playNativeDuelOverlay}=await import("./engine/native-duel-overlay.mjs?v=0.73.257-native-animation");
+        const {playNativeDuelOverlay}=await import("./engine/native-duel-overlay.mjs?v=0.73.295");
         if(!Ze.isCurrent())return false;
-        return playNativeDuelOverlay({document:globalThis.document,effect:We,scope:Ze,state,cue:sound,bgm:id=>$?.selectBgm?.(id),
+        return playNativeDuelOverlay({document:globalThis.document,effect:We,scope:Ze,state,cue:sound,normalSpeed,bgm:id=>$?.selectBgm?.(id),
           showDialogue:rows=>show({messages:rows.map(row=>({speakerDefinition:row.speakerDefinitionId,speakerName:kmNoticeUnitName(state.units.find(unit=>unit.definitionIndex===row.speakerDefinitionId),row.speakerDefinitionId,kmNativeNoticeNames[row.speakerDefinitionId]?.zh),textJa:row.textZhHant.replace(/[\x01\x02\x03]/g,"")}))},We,Ze,{scopedBattle:true,portraitPack:ctx?.portraitPack??null,duelPortraitFallback:true})});
       }
       return result;
     }
     if (We.type === "field_redraw_wait") {
       if (!Number.isInteger(We.frames) || We.frames < 1 || We.frames > 600) throw new TypeError("Invalid source field wait");
-      return xp(We.frames * 1e3 / FU, Ze);
+      return xp(pace(We.frames * 1e3 / FU), Ze);
     }
     if (We.type === "red_palette_filter") {
-      for (let tn of tgt(We.active)) if ((renderer?.setBasePaletteAmount?.(tn), !await xp(1e3 / (16777216 / 280896), Ze))) return !1;
+      for (let tn of tgt(We.active)) if ((renderer?.setBasePaletteAmount?.(tn), !await xp(pace(1e3 / (16777216 / 280896)), Ze))) return !1;
       return Ze.isCurrent();
     }
     if (We.type === "bgm_select") return (await $?.selectBgm?.(We.logicalId), Ze.isCurrent());
@@ -58932,7 +58934,7 @@ ${Jn}`
         speedIndex: bn.speedIndex
       });
       if (!Number.isInteger(Jn.durationTicks) || Jn.durationTicks < 1 || Jn.frames?.length !== Jn.durationTicks) throw new TypeError("Reviewed movement duration required");
-      let Fn = Jn.durationTicks * 1e3 / FU, er = (We.path.length - 1) * Fn;
+      let Fn = pace(Jn.durationTicks * 1e3 / FU), er = (We.path.length - 1) * Fn;
       (!(state.phase === "player") && PIe(tn, {
         forced: !1
       }) && (vn = {
@@ -58952,7 +58954,7 @@ ${Jn}`
       }
       return (renderer?.setMotion(null), Ze.isCurrent());
     }
-    return ["battle_result", "phase_start"].includes(We.type) ? xp(240, Ze) : Ze.isCurrent();
+    return ["battle_result", "phase_start"].includes(We.type) ? xp(pace(240), Ze) : Ze.isCurrent();
   }
   n(mu, "present");
   let lateVictoryWatcher141 = null;
@@ -59486,6 +59488,7 @@ ${Jn}`
   n(Rr, "bind");
   function Ad(We = !0) {
     if (!Ot) return;
+    kmTempoSettings.cancel();
     (Ot = !1, jt = null, Nt = null, me("game-settings-panel").hidden = !0);
     let Ze = en;
     (en = null, Ze === Le && Ze?.pause(!1), We && $?.playCue?.(GD.cancel), me("game-settings").focus(), ir());
@@ -59511,13 +59514,16 @@ ${Jn}`
       Ot && Nt !== We.id && (Nt = We.id, $?.playCue?.(GD.selectionChanged));
     }), Ze.append(At, rn), me("game-settings-fields").append(Ze));
   }
+  const kmTempoSelect=me("setting-presentation-tempo"),kmTempoSettings=kmCreateBattleTempoSettings(kmTempoSelect);
+  kmTempoSettings.open();
   (Rr("game-settings", () => {
+    kmTempoSettings.open();
     let We = dc();
     (Ln = !1, Zn = !1, jt = ln(kmUiSession().battleSettings), Nt = n8[0].id, Ot = !0, We && (en = Le, Le.pause(!0)), me("game-settings-panel").hidden = !1, $?.playCue?.(GD.open), wi.get(Nt).focus(), ir());
   }), Rr("game-settings-close", () => Ad()), Rr("game-settings-apply", () => {
     if (Ot) try {
       const map46=kmCurrentHuashan();
-      if(map46){if(map46.applySettings(ln(jt))===false)return;Ad(false);return;}
+      if(map46){if(map46.applySettings(ln(jt))===false)return;kmTempoSettings.apply();Ad(false);return;}
       if (en === Le && ["chapter5-section2-town", "chapter5-second-changan-return", "chapter5-jianning-return", "chapter5-jiangling-return", "chapter5-jiangling-aftermath", "chapter5-wei-coup"].includes(Le?.controller.chapterId)) {
         if (Le.applyChapter5JianningReturnSourceSettings(jt) === !1) return;
       } else if (en === Le && ["chapter5-second-changan-source", "chapter5-jianning-route", "chapter5-jianning-source"].includes(Le?.controller.chapterId)) {
@@ -59557,14 +59563,15 @@ ${Jn}`
       } else if (en === Le && Le?.controller.chapterId === "qishan-root4-departure") {
         if (Le.applyQishanRoot4DepartureSettings(jt) === !1) return;
       } else en === Le && Le?.controller.chapterId === "qishan-root4-camp" ? Le.applyQishanRoot4CampSettings(jt) : pt.setBattleSettings(jt);
+      kmTempoSettings.apply();
       (Cc(), Ad(!1));
     } catch (We) {
       fu(We);
     }
   }));
-  for (let We of [...wi.values(), me("game-settings-apply"), me("game-settings-close")]) We.addEventListener("keydown", Ze => {
+  for (let We of [...wi.values(), kmTempoSelect, me("game-settings-apply"), me("game-settings-close")]) We.addEventListener("keydown", Ze => {
     if (Ze.key !== "Tab" || !Ot) return;
-    let At = [...wi.values(), me("game-settings-apply"), me("game-settings-close")], rn = At.indexOf(We);
+    let At = [...wi.values(), kmTempoSelect, me("game-settings-apply"), me("game-settings-close")], rn = At.indexOf(We);
     Ze.shiftKey && rn === 0 ? (Ze.preventDefault(), At.at(-1).focus()) : !Ze.shiftKey && rn === At.length - 1 && (Ze.preventDefault(), At[0].focus());
   });
   let oo = {

@@ -5,7 +5,7 @@
  * strategy effects. This module must not enable the public ON mode.
  */
 import {nativeStrategyParticles,nativeFullSupportParticles} from './strategy/dynamic-particles.mjs?v=0.73.257-native-animation';
-import {prepareNativeBattleSurface,loadPhysicalManifest,leftFirst,formationCount,FRAME_HZ,appendNativeFormationLoss} from './physical-renderer.mjs?v=0.73.257-native-animation';
+import {prepareNativeBattleSurface,loadPhysicalManifest,leftFirst,formationCount,FRAME_HZ,appendNativeFormationLoss} from './physical-renderer.mjs?v=0.73.295';
 const BASE=new URL('./strategy/',import.meta.url);
 let manifest;
 const tableCache=new Map();

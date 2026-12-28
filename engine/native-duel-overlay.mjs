@@ -11,7 +11,7 @@ function loadImage(win,path){
   const image=new win.Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Missing native duel art '+path));image.src=new URL(path,artRoot).href;
  });
 }
-export async function playNativeDuelOverlay({document:doc,effect,scope,state,cue,bgm,showDialogue}){
+export async function playNativeDuelOverlay({document:doc,effect,scope,state,cue,bgm,showDialogue,normalSpeed=1}){
  if(effect?.type!=='duel_started'||effect.duelAnimation!=='on'||!scope.isCurrent()||doc.hidden)return false;
  const scene=prepareDuelScene({cue:effect.duelSourceParams[2],participants:effect.duelAnimationParticipants,sourceParams:effect.duelSourceParams,resultLineAHeld:effect.duelResultLineAHeld,previousBgm:state.currentBgmId,enabled:true,dynamic:effect.dynamicFreeDuel===true});
  if(scene.drawPlan.advance!==effect.duelAnimationDraws)throw new RangeError('Duel RNG receipt does not match native storyboard');
@@ -59,7 +59,7 @@ export async function playNativeDuelOverlay({document:doc,effect,scope,state,cue
    async function frame(now){
     try{if(!current()){close(false);return}
     if(start===null)start=now;
-    let tick=Math.min(scene.frameCount,Math.floor((now-start)*16777216/280896/1000));
+    let tick=Math.min(scene.frameCount,Math.floor((now-start)*16777216/280896*normalSpeed/1000));
     // Pause at the first source dialogue crossed by this render frame, even
     // if a slow browser skipped several native ticks. Dialogue timing is not RNG.
     if(showDialogue)for(const t of pathLines.keys())if(t>last&&t<=tick){tick=t;break;}
@@ -72,7 +72,7 @@ export async function playNativeDuelOverlay({document:doc,effect,scope,state,cue
     if(showDialogue&&pathLines.has(tick)){
      const sourceRows=pathLines.get(tick);pathLines.delete(tick);const accepted=await showDialogue(sourceRows);
      if(accepted!==true||!current()){close(false);return}
-     start=win.performance.now()-tick*280896/16777216*1000;
+     start=win.performance.now()-tick*280896/16777216*1000/normalSpeed;
     }
     if(tick===scene.frameCount){close(true);return}
     raf=win.requestAnimationFrame(frame);
