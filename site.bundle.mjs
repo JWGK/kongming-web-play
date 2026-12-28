@@ -1,3 +1,4 @@
+import {commitOwnedSaveWrite as kmCommitOwnedSaveWrite} from "./engine/owned-save-commit.mjs?v=0.73.283";
 import {persistentEntityFields as kmHandoffEntityFields,partitionKnownCampaignEntities as kmHandoffPartition,canonicalOwnedStackRow as kmCanonicalOwnedStackRow,synchronizeFieldEntityRegistry as kmSyncFieldRegistry,synchronizePersistentParty as kmSyncPersistentParty,projectBattlePersistentState as kmProjectBattlePersistentState,projectCompletedBattleCarry as kmProjectCompletedBattleCarry} from "./engine/campaign-handoff.mjs?v=0.73.278";
 import {nativeHeldBookStrategies as kmGlobalHeldBookStrategies,nativeClassItemIds as kmGlobalClassItemIds,nativeAbilityItemIds as kmGlobalAbilityItemIds,nativeHealAbilityCueIds as kmGlobalHealAbilityCueIds} from "./ng-plus/held-item-scope.mjs?v=0.73.271-held-items";
 import {validateBattleSettings as kmValidateBattlePreferences} from "./assets/first-battle/settings/settings.mjs?v=0.73.257-native-animation";
@@ -13269,66 +13270,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(gs, "discardJietingWrites");
   function Ao(q) {
-    return p(H => {
-      let C = Nt.get(q);
-      (k(C, "Foreign or consumed Jieting bank receipt"), Nt.delete(q), C.checkBank = H, Zn = C);
-      let ve = !1;
-      try {
-        t.jietingHost.assertWriteFrontier();
-        let je = un.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), $r(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, na().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = un.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Zn = St, un.commit(wt), $r(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", un.status().unknownWrite && (Qr = St));
-          } finally {
-            Zn = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Qr?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (un.status().unknownWrite || ve) && (Qr = C, ve))) {
-          let ze = new Error("Jieting display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "jieting-write-outcome-unknown", ze);
-        }
-        throw je;
-      } finally {
-        (Zn = null, $r(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Nt, kind: "Jieting", bank: un, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.jietingHost.assertWriteFrontier(), sameIdentity: L, readIdentity: na, invalidate: $r, describe: j,
+      setCurrent: value => { Zn = value; }, setUnknown: value => { Qr = value; }, readUnknown: () => Qr,
+      unknownCode: "jieting-write-outcome-unknown"
     });
   }
   n(Ao, "commitJietingWrite");
@@ -13544,65 +13490,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(os, "discardHighChencangWrites");
   function Ja(q) {
-    return p(H => {
-      let C = pt.get(q);
-      (k(C, "Foreign or consumed HighChencang bank receipt"), pt.delete(q), C.checkBank = H, Lr = C);
-      let ve = !1;
-      try {
-        let je = Po.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), $c(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Ci().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = Po.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Lr = St, Po.commit(wt), $c(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", Po.status().unknownWrite && (ja = St));
-          } finally {
-            Lr = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && ja?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (Po.status().unknownWrite || ve) && (ja = C, ve))) {
-          let ze = new Error("HighChencang display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "high-chencang-write-outcome-unknown", ze);
-        }
-        throw Xn(je);
-      } finally {
-        (Lr = null, $c(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: pt, kind: "HighChencang", bank: Po, storage: e, quickKey: Wn, session: t, assert: k,
+      sameIdentity: L, readIdentity: Ci, invalidate: $c, describe: j,
+      setCurrent: value => { Lr = value; }, setUnknown: value => { ja = value; }, readUnknown: () => ja,
+      unknownCode: "high-chencang-write-outcome-unknown", normalizeError: Xn
     });
   }
   n(Ja, "commitHighChencangWrite");
@@ -14800,65 +14692,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(dn, "discardSecondChencangWrites");
   function Vn(q) {
-    return p(H => {
-      let C = gu.get(q);
-      (k(C, "Foreign or consumed SecondChencang bank receipt"), gu.delete(q), C.checkBank = H, Xa = C);
-      let ve = !1;
-      try {
-        let je = a0.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), sc(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, ic().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = a0.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Xa = St, a0.commit(wt), sc(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", a0.status().unknownWrite && (Pa = St));
-          } finally {
-            Xa = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Pa?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (a0.status().unknownWrite || ve) && (Pa = C, ve))) {
-          let ze = new Error("SecondChencang display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "second-chencang-write-outcome-unknown", ze);
-        }
-        throw N0(je);
-      } finally {
-        (Xa = null, sc(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: gu, kind: "SecondChencang", bank: a0, storage: e, quickKey: Wn, session: t, assert: k,
+      sameIdentity: L, readIdentity: ic, invalidate: sc, describe: j,
+      setCurrent: value => { Xa = value; }, setUnknown: value => { Pa = value; }, readUnknown: () => Pa,
+      unknownCode: "second-chencang-write-outcome-unknown", normalizeError: N0
     });
   }
   n(Vn, "commitSecondChencangWrite");
@@ -15074,65 +14912,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(bo, "discardChencangWrites");
   function Mi(q) {
-    return p(H => {
-      let C = ao.get(q);
-      (k(C, "Foreign or consumed Chencang bank receipt"), ao.delete(q), C.checkBank = H, xp = C);
-      let ve = !1;
-      try {
-        let je = gr.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), mu(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, _p().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = gr.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (xp = St, gr.commit(wt), mu(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", gr.status().unknownWrite && (cc = St));
-          } finally {
-            xp = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && cc?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (gr.status().unknownWrite || ve) && (cc = C, ve))) {
-          let ze = new Error("Chencang display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chencang-write-outcome-unknown", ze);
-        }
-        throw Mc(je);
-      } finally {
-        (xp = null, mu(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: ao, kind: "Chencang", bank: gr, storage: e, quickKey: Wn, session: t, assert: k,
+      sameIdentity: L, readIdentity: _p, invalidate: mu, describe: j,
+      setCurrent: value => { xp = value; }, setUnknown: value => { cc = value; }, readUnknown: () => cc,
+      unknownCode: "chencang-write-outcome-unknown", normalizeError: Mc
     });
   }
   n(Mi, "commitChencangWrite");
@@ -15347,66 +15131,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(tr, "discardChapter4CampWrites");
   function hu(q) {
-    return p(H => {
-      let C = Js.get(q);
-      (k(C, "Foreign or consumed Chapter4Camp bank receipt"), Js.delete(q), C.checkBank = H, Gl = C);
-      let ve = !1;
-      try {
-        t.chapter4CampHost.assertWriteFrontier();
-        let je = vp.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), Py(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, wp().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = vp.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Gl = St, vp.commit(wt), Py(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", vp.status().unknownWrite && (Lo = St));
-          } finally {
-            Gl = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Lo?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (vp.status().unknownWrite || ve) && (Lo = C, ve))) {
-          let ze = new Error("Chapter4Camp display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-camp-write-outcome-unknown", ze);
-        }
-        throw jm(je);
-      } finally {
-        (Gl = null, Py(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Js, kind: "Chapter4Camp", bank: vp, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4CampHost.assertWriteFrontier(), sameIdentity: L, readIdentity: wp, invalidate: Py, describe: j,
+      setCurrent: value => { Gl = value; }, setUnknown: value => { Lo = value; }, readUnknown: () => Lo,
+      unknownCode: "chapter4-camp-write-outcome-unknown", normalizeError: jm
     });
   }
   n(hu, "commitChapter4CampWrite");
@@ -15615,66 +15344,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(Uu, "discardChapter4EducationWrites");
   function Ql(q) {
-    return p(H => {
-      let C = dc.get(q);
-      (k(C, "Foreign or consumed Chapter4Education bank receipt"), dc.delete(q), C.checkBank = H, yu = C);
-      let ve = !1;
-      try {
-        t.chapter4EducationHost.assertWriteFrontier();
-        let je = oo.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), Ad(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Rr().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = oo.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (yu = St, oo.commit(wt), Ad(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", oo.status().unknownWrite && (co = St));
-          } finally {
-            yu = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && co?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (oo.status().unknownWrite || ve) && (co = C, ve))) {
-          let ze = new Error("Chapter4Education display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-education-write-outcome-unknown", ze);
-        }
-        throw Ui(je);
-      } finally {
-        (yu = null, Ad(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: dc, kind: "Chapter4Education", bank: oo, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4EducationHost.assertWriteFrontier(), sameIdentity: L, readIdentity: Rr, invalidate: Ad, describe: j,
+      setCurrent: value => { yu = value; }, setUnknown: value => { co = value; }, readUnknown: () => co,
+      unknownCode: "chapter4-education-write-outcome-unknown", normalizeError: Ui
     });
   }
   n(Ql, "commitChapter4EducationWrite");
@@ -15885,66 +15559,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(ho, "discardHighPostChencangWrites");
   function ai(q) {
-    return p(H => {
-      let C = kt.get(q);
-      (k(C, "Foreign or consumed HighPostChencang bank receipt"), kt.delete(q), C.checkBank = H, bn = C);
-      let ve = !1;
-      try {
-        t.highPostChencangHost.assertWriteFrontier();
-        let je = dr.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), er(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Fn().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = dr.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (bn = St, dr.commit(wt), er(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", dr.status().unknownWrite && (Jn = St));
-          } finally {
-            bn = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Jn?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (dr.status().unknownWrite || ve) && (Jn = C, ve))) {
-          let ze = new Error("HighPostChencang display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "high-post-chencang-write-outcome-unknown", ze);
-        }
-        throw rn(je);
-      } finally {
-        (bn = null, er(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: kt, kind: "HighPostChencang", bank: dr, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.highPostChencangHost.assertWriteFrontier(), sameIdentity: L, readIdentity: Fn, invalidate: er, describe: j,
+      setCurrent: value => { bn = value; }, setUnknown: value => { Jn = value; }, readUnknown: () => Jn,
+      unknownCode: "high-post-chencang-write-outcome-unknown", normalizeError: rn
     });
   }
   n(ai, "commitHighPostChencangWrite");
@@ -19176,66 +18795,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(hT, "discardPostChencangWrites");
   function l3(q) {
-    return p(H => {
-      let C = Kp.get(q);
-      (k(C, "Foreign or consumed PostChencang bank receipt"), Kp.delete(q), C.checkBank = H, B2 = C);
-      let ve = !1;
-      try {
-        t.postChencangHost.assertWriteFrontier();
-        let je = cp.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), Pl(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Ph().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = cp.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (B2 = St, cp.commit(wt), Pl(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", cp.status().unknownWrite && (Q1 = St));
-          } finally {
-            B2 = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Q1?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (cp.status().unknownWrite || ve) && (Q1 = C, ve))) {
-          let ze = new Error("PostChencang display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "post-chencang-write-outcome-unknown", ze);
-        }
-        throw rx(je);
-      } finally {
-        (B2 = null, Pl(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Kp, kind: "PostChencang", bank: cp, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.postChencangHost.assertWriteFrontier(), sameIdentity: L, readIdentity: Ph, invalidate: Pl, describe: j,
+      setCurrent: value => { B2 = value; }, setUnknown: value => { Q1 = value; }, readUnknown: () => Q1,
+      unknownCode: "post-chencang-write-outcome-unknown", normalizeError: rx
     });
   }
   n(l3, "commitPostChencangWrite");
@@ -19446,66 +19010,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(h_, "discardChapter4HighCampWrites");
   function Nh(q) {
-    return p(H => {
-      let C = k4.get(q);
-      (k(C, "Foreign or consumed Chapter4HighCamp bank receipt"), k4.delete(q), C.checkBank = H, Jy = C);
-      let ve = !1;
-      try {
-        t.chapter4HighCampHost.assertWriteFrontier();
-        let je = W0.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), E4(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, N2().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = W0.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Jy = St, W0.commit(wt), E4(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", W0.status().unknownWrite && (Bh = St));
-          } finally {
-            Jy = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Bh?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (W0.status().unknownWrite || ve) && (Bh = C, ve))) {
-          let ze = new Error("Chapter4HighCamp display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-high-camp-write-outcome-unknown", ze);
-        }
-        throw hv(je);
-      } finally {
-        (Jy = null, E4(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: k4, kind: "Chapter4HighCamp", bank: W0, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4HighCampHost.assertWriteFrontier(), sameIdentity: L, readIdentity: N2, invalidate: E4, describe: j,
+      setCurrent: value => { Jy = value; }, setUnknown: value => { Bh = value; }, readUnknown: () => Bh,
+      unknownCode: "chapter4-high-camp-write-outcome-unknown", normalizeError: hv
     });
   }
   n(Nh, "commitChapter4HighCampWrite");
@@ -19716,66 +19225,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(bv, "discardChapter4HighEducationWrites");
   function Kj(q) {
-    return p(H => {
-      let C = Fy.get(q);
-      (k(C, "Foreign or consumed Chapter4HighEducation bank receipt"), Fy.delete(q), C.checkBank = H, H0 = C);
-      let ve = !1;
-      try {
-        t.chapter4HighEducationHost.assertWriteFrontier();
-        let je = Xp.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), O4(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, z2().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = Xp.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (H0 = St, Xp.commit(wt), O4(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", Xp.status().unknownWrite && (Dm = St));
-          } finally {
-            H0 = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Dm?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (Xp.status().unknownWrite || ve) && (Dm = C, ve))) {
-          let ze = new Error("Chapter4HighEducation display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-high-education-write-outcome-unknown", ze);
-        }
-        throw QS(je);
-      } finally {
-        (H0 = null, O4(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Fy, kind: "Chapter4HighEducation", bank: Xp, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4HighEducationHost.assertWriteFrontier(), sameIdentity: L, readIdentity: z2, invalidate: O4, describe: j,
+      setCurrent: value => { H0 = value; }, setUnknown: value => { Dm = value; }, readUnknown: () => Dm,
+      unknownCode: "chapter4-high-education-write-outcome-unknown", normalizeError: QS
     });
   }
   n(Kj, "commitChapter4HighEducationWrite");
@@ -19986,66 +19440,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(wT, "discardChapter4HighIntroWrites");
   function wv(q) {
-    return p(H => {
-      let C = T2.get(q);
-      (k(C, "Foreign or consumed Chapter4HighIntro bank receipt"), T2.delete(q), C.checkBank = H, Wy = C);
-      let ve = !1;
-      try {
-        t.chapter4HighIntroHost.assertWriteFrontier();
-        let je = Bl.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), f3(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, bu().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = Bl.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Wy = St, Bl.commit(wt), f3(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", Bl.status().unknownWrite && (cs = St));
-          } finally {
-            Wy = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && cs?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (Bl.status().unknownWrite || ve) && (cs = C, ve))) {
-          let ze = new Error("Chapter4HighIntro display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-high-intro-write-outcome-unknown", ze);
-        }
-        throw _v(je);
-      } finally {
-        (Wy = null, f3(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: T2, kind: "Chapter4HighIntro", bank: Bl, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4HighIntroHost.assertWriteFrontier(), sameIdentity: L, readIdentity: bu, invalidate: f3, describe: j,
+      setCurrent: value => { Wy = value; }, setUnknown: value => { cs = value; }, readUnknown: () => cs,
+      unknownCode: "chapter4-high-intro-write-outcome-unknown", normalizeError: _v
     });
   }
   n(wv, "commitChapter4HighIntroWrite");
@@ -20254,66 +19653,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(Sv, "discardChapter4IntroWrites");
   function A4(q) {
-    return p(H => {
-      let C = Hy.get(q);
-      (k(C, "Foreign or consumed Chapter4Intro bank receipt"), Hy.delete(q), C.checkBank = H, Qu = C);
-      let ve = !1;
-      try {
-        t.chapter4IntroHost.assertWriteFrontier();
-        let je = qh.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), j4(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Uy().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = qh.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Qu = St, qh.commit(wt), j4(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", qh.status().unknownWrite && ($1 = St));
-          } finally {
-            Qu = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && $1?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (qh.status().unknownWrite || ve) && ($1 = C, ve))) {
-          let ze = new Error("Chapter4Intro display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "chapter4-intro-write-outcome-unknown", ze);
-        }
-        throw Cv(je);
-      } finally {
-        (Qu = null, j4(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Hy, kind: "Chapter4Intro", bank: qh, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.chapter4IntroHost.assertWriteFrontier(), sameIdentity: L, readIdentity: Uy, invalidate: j4, describe: j,
+      setCurrent: value => { Qu = value; }, setUnknown: value => { $1 = value; }, readUnknown: () => $1,
+      unknownCode: "chapter4-intro-write-outcome-unknown", normalizeError: Cv
     });
   }
   n(A4, "commitChapter4IntroWrite");
@@ -20522,66 +19866,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(ST, "discardHanzhongRetreatJudgmentWrites");
   function ix(q) {
-    return p(H => {
-      let C = N5.get(q);
-      (k(C, "Foreign or consumed HanzhongRetreatJudgment bank receipt"), N5.delete(q), C.checkBank = H, L0 = C);
-      let ve = !1;
-      try {
-        t.hanzhongRetreatJudgmentHost.assertWriteFrontier();
-        let je = Bg.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), P4(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, z5().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = Bg.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (L0 = St, Bg.commit(wt), P4(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", Bg.status().unknownWrite && (Dh = St));
-          } finally {
-            L0 = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && Dh?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (Bg.status().unknownWrite || ve) && (Dh = C, ve))) {
-          let ze = new Error("HanzhongRetreatJudgment display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "hanzhong-retreat-judgment-write-outcome-unknown", ze);
-        }
-        throw h0(je);
-      } finally {
-        (L0 = null, P4(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: N5, kind: "HanzhongRetreatJudgment", bank: Bg, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.hanzhongRetreatJudgmentHost.assertWriteFrontier(), sameIdentity: L, readIdentity: z5, invalidate: P4, describe: j,
+      setCurrent: value => { L0 = value; }, setUnknown: value => { Dh = value; }, readUnknown: () => Dh,
+      unknownCode: "hanzhong-retreat-judgment-write-outcome-unknown", normalizeError: h0
     });
   }
   n(ix, "commitHanzhongRetreatJudgmentWrite");
@@ -20790,66 +20079,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(Fm, "discardHanzhongRetreatCampWrites");
   function g3(q) {
-    return p(H => {
-      let C = Jh.get(q);
-      (k(C, "Foreign or consumed HanzhongRetreatCamp bank receipt"), Jh.delete(q), C.checkBank = H, Ly = C);
-      let ve = !1;
-      try {
-        t.hanzhongRetreatCampHost.assertWriteFrontier();
-        let je = V0.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), B4(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, D2().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = V0.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (Ly = St, V0.commit(wt), B4(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", V0.status().unknownWrite && (K1 = St));
-          } finally {
-            Ly = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && K1?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (V0.status().unknownWrite || ve) && (K1 = C, ve))) {
-          let ze = new Error("HanzhongRetreatCamp display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "hanzhong-retreat-camp-write-outcome-unknown", ze);
-        }
-        throw sx(je);
-      } finally {
-        (Ly = null, B4(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: Jh, kind: "HanzhongRetreatCamp", bank: V0, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.hanzhongRetreatCampHost.assertWriteFrontier(), sameIdentity: L, readIdentity: D2, invalidate: B4, describe: j,
+      setCurrent: value => { Ly = value; }, setUnknown: value => { K1 = value; }, readUnknown: () => K1,
+      unknownCode: "hanzhong-retreat-camp-write-outcome-unknown", normalizeError: sx
     });
   }
   n(g3, "commitHanzhongRetreatCampWrite");
@@ -21069,66 +20303,11 @@ ${O.label}`,m.replaceChildren();let Q=i("option","\u8ACB\u660E\u78BA\u9078\u64C7
   }
   n(tk, "discardHanzhongRetreatWrites");
   function Rv(q) {
-    return p(H => {
-      let C = h3.get(q);
-      (k(C, "Foreign or consumed HanzhongRetreat bank receipt"), h3.delete(q), C.checkBank = H, G0 = C);
-      let ve = !1;
-      try {
-        t.hanzhongRetreatHost.assertWriteFrontier();
-        let je = Fh.commit(C.token);
-        (ve = !0, H(), C.displaySave && t.consumeDisplaySave(C.displaySave, {
-          outerPrevious: C.previous,
-          innerAdmissionIdentity: C.innerAdmissionIdentity
-        }), cx(C.key));
-        let ze = je.channel !== "suspend", Qe = null;
-        if (je.channel === "manual" && C.quickPrevious === null) try {
-          let St = C.methods.get.call(e, Wn);
-          (H(), k(L(C.identity, Mg().values) && St === null, "New quick record or changed owner after manual preparation"), H());
-        } catch {
-          (ze = !1, Qe = "suspend_cleanup_failed");
-        }
-        if (je.channel === "manual" && C.quickPrevious !== null) {
-          let St = {
-            key: Wn,
-            previous: C.quickPrevious,
-            checkCurrent: C.checkCurrent,
-            checkBank: H,
-            identity: C.identity,
-            methods: C.methods
-          };
-          try {
-            let wt = Fh.prepareDelete({
-              key: Wn,
-              expectedPrevious: C.quickPrevious,
-              confirmed: !0
-            });
-            (G0 = St, Fh.commit(wt), cx(Wn));
-          } catch {
-            (ze = !1, Qe = "suspend_cleanup_failed", Fh.status().unknownWrite && (xf = St));
-          } finally {
-            G0 = C;
-          }
-        }
-        return {
-          exists: je.kind === "write",
-          valid: !0,
-          saved: je.kind === "write",
-          ...j(C),
-          suspendCleared: ze,
-          warning: Qe,
-          cleanupOutcomeUnknown: Qe !== null && xf?.key === Wn
-        };
-      } catch (je) {
-        if ((C.displaySave && t.discardDisplaySave(C.displaySave), (Fh.status().unknownWrite || ve) && (xf = C, ve))) {
-          let ze = new Error("HanzhongRetreat display acknowledgement failed after physical write", {
-            cause: je
-          });
-          throw (ze.code = "hanzhong-retreat-write-outcome-unknown", ze);
-        }
-        throw N4(je);
-      } finally {
-        (G0 = null, cx(C.key));
-      }
+    return kmCommitOwnedSaveWrite(q, {
+      scope: p, receipts: h3, kind: "HanzhongRetreat", bank: Fh, storage: e, quickKey: Wn, session: t, assert: k,
+      assertFrontier: () => t.hanzhongRetreatHost.assertWriteFrontier(), sameIdentity: L, readIdentity: Mg, invalidate: cx, describe: j,
+      setCurrent: value => { G0 = value; }, setUnknown: value => { xf = value; }, readUnknown: () => xf,
+      unknownCode: "hanzhong-retreat-write-outcome-unknown", normalizeError: N4
     });
   }
   n(Rv, "commitHanzhongRetreatWrite");
