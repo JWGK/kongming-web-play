@@ -8,7 +8,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.291-shared-item-action', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.292-battle-preview', import.meta.url);
 const loadRuntime = createRuntimeLoader(gameUrl);
 
 async function prepareTitle() {

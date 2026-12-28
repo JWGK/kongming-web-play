@@ -63,6 +63,27 @@ const base = process.env.KM_TEST_URL || 'http://127.0.0.1:18729/';
     await page.locator('#entry-next').waitFor({state:'visible'});
     assert.deepEqual(errors,[]);
     console.log('PASS real new-game chapter opening, title released, no page errors');
+    // An actual mobile DOM and stylesheet, with synthetic battlefield cells.
+    // No game session changes, RNG consumption, or legal action dispatch.
+    const range=await page.evaluate(async()=>{
+      const {projectBattleRangePreview,paintBattlePreviewCell}=await import('./engine/battle-range-preview.mjs?v=0.73.292');
+      const actor={slotIndex:0,classIndex:0,state15:2,troops:400,position:{x:2,y:2}};
+      const enemy={slotIndex:15,classIndex:0,state15:2,troops:200,position:{x:3,y:2}};
+      const state={boardVisible:true,board:{width:5,height:5},units:[actor,enemy],transaction:{confirmed:true}};
+      const choices={phase:'player',stage:'postmove_action_menu',selection:0,strategies:[{strategyIndex:5,rangeCode:2,usable:true,targets:[15]}]};
+      const grid=document.createElement('div');grid.className='original-map-grid';document.body.append(grid);
+      try{
+        const cell=document.createElement('button');cell.className='map-cell legal-destination';cell.setAttribute('aria-label','座標 3，3');cell.setAttribute('aria-disabled','false');grid.append(cell);
+        const map=projectBattleRangePreview({state,choices,mode:{type:'strategy',strategyIndex:5},targetSlot:15});
+        paintBattlePreviewCell(cell,map.get('2,2'));
+        const result={effect:cell.getAttribute('data-km-preview')?.includes('effect'),pointerEvents:getComputedStyle(cell,'::after').pointerEvents,border:getComputedStyle(cell,'::after').borderTopStyle,legal:cell.classList.contains('legal-destination'),disabled:cell.getAttribute('aria-disabled')};
+        paintBattlePreviewCell(cell,undefined);
+        result.cleared=!cell.hasAttribute('data-km-preview');return result;
+      }finally{grid.remove()}
+    });
+    assert.deepEqual(range,{effect:true,pointerEvents:'none',border:'double',legal:true,disabled:'false',cleared:true});
+    console.log('PASS shared battle preview layers in actual mobile CSS, no input interception');
+
     await context.close();
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
