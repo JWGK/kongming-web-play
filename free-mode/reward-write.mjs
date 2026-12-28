@@ -1,9 +1,10 @@
+import {queuePreviousSaveBackup} from "../entry/previous-record-backup.mjs?v=0.73.298";
 import {createCampaignStorage} from '../campaign-storage.mjs';
 
 // Slot selection gives the exact stored (possibly compressed) bytes. The story
 // owner validates both logical records and supplies the permitted successor.
 // This layer changes only that manual key, never the shared suspend or another slot.
-export function createFreeRewardWriter({storage,slot,expectedRaw,codec,validateSuccessor,finish=(old,next)=>next}={}) {
+export function createFreeRewardWriter({storage,slot,expectedRaw,codec,validateSuccessor,finish=(old,next)=>next,onRecordReplaced=queuePreviousSaveBackup}={}) {
   if(!Number.isInteger(slot)||slot<1||slot>5||typeof expectedRaw!=='string'||!expectedRaw.length||
     typeof storage?.getItem!=='function'||typeof storage?.setItem!=='function'||
     typeof validateSuccessor!=='function'||typeof finish!=='function'||!['compress','expand','checksum'].every(k=>typeof codec?.[k]==='function'))
@@ -40,8 +41,11 @@ export function createFreeRewardWriter({storage,slot,expectedRaw,codec,validateS
     // localStorage has a cross-process transactional compare-and-swap.
     storage.setItem(key,physical);
     spent=true;
-    try{return storage.getItem(key)===physical?'written':'unconfirmed';}
-    catch{return 'unconfirmed';}
+    try{
+      if(storage.getItem(key)!==physical)return 'unconfirmed';
+      try{onRecordReplaced?.({key,previousPhysical:expectedRaw,nextLogical,isCurrent:()=>storage.getItem(key)===physical})}catch{}
+      return 'written';
+    }catch{return 'unconfirmed';}
   }
   return Object.freeze({write});
 }

@@ -9,7 +9,7 @@ const manualKey = /^kongming-first-battle\.slot\.v1\.[1-5]$/;
 const suspendKey = "kongming-first-battle.suspend.v1";
 
 export function createCampaignStorage(storage, {
-  compress, expand, checksum, onManualSaveSuspendRetired, onSuspendCleanupError
+  compress, expand, checksum, onManualSaveSuspendRetired, onSuspendCleanupError, onManualRecordReplaced
 }) {
   if (!storage || typeof storage.getItem !== "function") return storage;
   const cache = new Map();
@@ -67,6 +67,8 @@ export function createCampaignStorage(storage, {
     setItem(key, value) {
       if (!gameKey.test(key)) return storage.setItem(key, value);
       const text = String(value);
+      const preserve=typeof onManualRecordReplaced==='function'&&manualKey.test(key);
+      let previousPhysical, previousUnreadable=false;
       let physical = text;
       if (text.length >= 262144 && text.length <= transportLimit && !text.startsWith(marker)) {
         const previous = storage.getItem(key);
@@ -88,9 +90,16 @@ export function createCampaignStorage(storage, {
         try { suspendBefore = storage.getItem(suspendKey); }
         catch (error) { try { onSuspendCleanupError?.(error); } catch {} }
       }
+      // Capture the raw record immediately at the original write frontier.
+      if(preserve)try{previousPhysical=storage.getItem(key)}catch{previousUnreadable=true}
       const result = storage.setItem(key, physical);
       if (physical !== text) cache.set(key, { physical, text });
       else cache.delete(key);
+      if(preserve&&(previousUnreadable||typeof previousPhysical==='string'&&previousPhysical.length&&previousPhysical!==physical)){
+        try{
+          if(storage.getItem(key)===physical)onManualRecordReplaced({key,previousPhysical,previousUnreadable,nextLogical:text,isCurrent:()=>storage.getItem(key)===physical});
+        }catch{}
+      }
       if (retire && typeof suspendBefore === "string") {
         try {
           if (storage.getItem(key) === physical && storage.getItem(suspendKey) === suspendBefore) {
