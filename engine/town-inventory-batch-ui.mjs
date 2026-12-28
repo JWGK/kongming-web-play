@@ -1,8 +1,9 @@
-import {compareEquipment,gearName,filterEquipmentRows} from "./town-equipment-preview.mjs?v=0.73.296";
+import {planEquipmentBatch} from "./town-inventory-batch.mjs?v=0.73.297";
+import {compareEquipment,gearName,filterEquipmentRows,equipmentCompatible} from "./town-equipment-preview.mjs?v=0.73.296";
 import {officerDisplayName} from "../story/officer-display-name.mjs?v=0.73.183-officer-names";
 // Shared transient UI; owns no campaign state or save file. All user inputs
 // are re-planned by the authenticated current host when submitted.
-const messages=Object.freeze({warehouse_item_capacity:'倉庫該物品將超過99件，無法整批回倉。裝備及道具保持不變。',bag_full:'武將攜帶欄空位不足，沒有變動。',item_not_owned:'倉庫數量不足，沒有變動。',no_available_owner:'沒有可用武將。',not_non_equipment:'只能批量分配非裝備道具。',invalid_selection:'請檢查道具及數量。',stale:'畫面已更新，請重新選擇。',prepare_failed:'未能核對整批交易，沒有變動。',inventory_journal_capacity:'現有記錄容量不足，請先存檔或推進劇情；沒有變動。',empty_inventory_slot:'沒有可卸下裝備。',base_ability_at_cap:'已達能力上限，整批操作取消，沒有扣除道具。',base_intelligence_at_cap:'已達智力上限，整批操作取消，沒有扣除道具。',bag_slot_incompatible:'攜帶格容量不足或道具不同。',not_usable_in_town:'這個道具不能在城中使用。',save_capacity:'現有記錄容量不足，沒有變動。'});
+const messages=Object.freeze({replaced_item_warehouse_capacity:'原有裝備回倉後會超過 99 件，整批配裝取消。',item_not_in_warehouse:'倉庫裝備數量不足，整批配裝取消。',incompatible_class:'有裝備不符合武將兵種，整批配裝取消。',warehouse_item_capacity:'倉庫該物品將超過99件，無法整批回倉。裝備及道具保持不變。',bag_full:'武將攜帶欄空位不足，沒有變動。',item_not_owned:'倉庫數量不足，沒有變動。',no_available_owner:'沒有可用武將。',not_non_equipment:'只能批量分配非裝備道具。',invalid_selection:'請檢查道具及數量。',stale:'畫面已更新，請重新選擇。',prepare_failed:'未能核對整批交易，沒有變動。',inventory_journal_capacity:'現有記錄容量不足，請先存檔或推進劇情；沒有變動。',empty_inventory_slot:'沒有可卸下裝備。',base_ability_at_cap:'已達能力上限，整批操作取消，沒有扣除道具。',base_intelligence_at_cap:'已達智力上限，整批操作取消，沒有扣除道具。',bag_slot_incompatible:'攜帶格容量不足或道具不同。',not_usable_in_town:'這個道具不能在城中使用。',save_capacity:'現有記錄容量不足，沒有變動。'});
 const errorText=reason=>messages[reason]??'未能完成整批操作，原有道具保持不變。';
 function node(doc,tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 const button=(doc,text,run)=>{const b=node(doc,'button',text);b.type='button';b.addEventListener('click',run);return b;};
@@ -111,6 +112,87 @@ export function openEquipmentBrowser(doc,view,{current,local=x=>x,event=null}={}
  updateOwners(view.owner??'');
  return d;
 }
+// Stage manual changes across officers. Nothing is equipped until one explicit
+// confirmation; the current native host re-plans and publishes atomically.
+export function openBatchEquipmentDialog(doc,view,{current,submit,local=x=>x,event=null}={}){
+ if(!current?.())return null;
+ const d=makeDialog(doc,'批量配裝',current,event);d.dialog.classList.add('equipment-browser');
+ d.confirm.textContent='確認整批配裝';
+ d.content.append(node(doc,'p','選擇武將及要更換的裝備，可切換武將繼續編排。未選項目保持原狀。確認前不會改動道具。'));
+ const owners=view.owners.filter(a=>a.equipmentModel);
+ const rows=view.equipmentWarehouse??[];
+ const classes=[...new Map(owners.map(a=>[a.classIndex,local(a.classNameJa)])).entries()].sort((a,b)=>a[0]-b[0]);
+ const filter=selectRow(doc,d.content,'兵種篩選',[['all','全部兵種'],...classes]),owner=selectRow(doc,d.content,'武將',[]);
+ const sort=selectRow(doc,d.content,'排序',[['name','名稱'],['count','倉庫數量']]);
+ const names=['武器','防具','輔助'];
+ const selectors=names.map(label=>selectRow(doc,d.content,label,[]));
+ const review=node(doc,'div');review.className='equipment-batch-review';d.content.append(review);
+ const changes=new Map();
+ const name=a=>local(officerDisplayName(a.nameJa??'武將 '+a.definitionIndex));
+ const activeOwner=()=>owners.find(a=>a.definitionIndex===Number(owner.value));
+ const key=(id,slot)=>id+':'+slot;
+ const intent=()=>({type:'equipBatch',changes:[...changes.values()]});
+ function preview(){
+  // Only a presentation-side reservation check. The native host independently
+  // revalidates the current source state, ownership and canonical item rules.
+  const warehouseCounts=Array(255).fill(0);
+  for(const row of rows)warehouseCounts[row.itemSlotId]=row.count;
+  const state={party:owners.map(a=>({definitionIndex:a.definitionIndex,itemSlots:a.equipmentModel.itemSlots})),warehouseCounts};
+  return planEquipmentBatch(state,intent(),{inspect:(slot,definitionIndex)=>{
+   const row=rows.find(r=>r.itemSlotId===slot),actor=owners.find(a=>a.definitionIndex===definitionIndex);
+   return row&&actor?{...row,eligible:equipmentCompatible(actor.classIndex,row)}:null;
+  }});
+ }
+ function renderReview(){
+  review.replaceChildren();const active=current();
+  if(!active){d.status.textContent=errorText('stale');d.confirm.disabled=true;return;}
+  review.append(node(doc,'h4','待確認變更：'+changes.size+' 項'));
+  for(const r of changes.values()){
+   const a=owners.find(x=>x.definitionIndex===r.definitionIndex);
+   const old=gearName(a.equipmentModel,a.equipmentModel.itemSlots[r.inventoryIndex]),next=r.itemSlotId===null?'未裝備':rows.find(x=>x.itemSlotId===r.itemSlotId)?.nameJa??'未知裝備';
+   review.append(node(doc,'p',name(a)+'／'+names[r.inventoryIndex]+'：'+local(old)+' → '+local(next)));
+  }
+  const p=changes.size?preview():null;
+  d.status.textContent=!p?'尚未選擇裝備。':p.ok?'倉庫數量及容量核對通過，確認後才套用。':errorText(p.reason);
+  d.confirm.disabled=!p?.ok||!p.actions.length;
+ }
+ function renderSlots(){
+  const actor=activeOwner();
+  for(const [index,select] of selectors.entries()){
+   select.replaceChildren();
+   const add=(value,label)=>{const option=node(doc,'option',label);option.value=value;select.append(option);};
+   const old=actor?.equipmentModel.itemSlots[index]??255;
+   add('keep','保留目前（'+local(gearName(actor?.equipmentModel,old))+'）');
+   if(actor&&old!==255)add('remove','卸下並回倉');
+   for(const item of actor?filterEquipmentRows(rows,{classIndex:actor.classIndex,category:String(index),sort:sort.value,local}):[]){
+    if(item.itemSlotId!==old)add(String(item.itemSlotId),local(item.nameJa)+' ×'+item.count);
+   }
+   const selected=actor?changes.get(key(actor.definitionIndex,index)):null;
+   if(selected)select.value=selected.itemSlotId===null?'remove':String(selected.itemSlotId);
+   select.disabled=!actor;
+  }
+  renderReview();
+ }
+ function renderOwners(preferred=owner.value){
+  owner.replaceChildren();
+  for(const actor of owners.filter(a=>filter.value==='all'||String(a.classIndex)===filter.value)){
+   const op=node(doc,'option',name(actor)+'（'+local(actor.classNameJa)+'）');op.value=String(actor.definitionIndex);owner.append(op);
+  }
+  if([...owner.options].some(o=>o.value===String(preferred)))owner.value=String(preferred);
+  renderSlots();
+ }
+ for(const [index,selector] of selectors.entries())selector.addEventListener('change',()=>{
+  const actor=activeOwner();if(!actor)return;
+  const id=key(actor.definitionIndex,index);
+  if(selector.value==='keep')changes.delete(id);
+  else changes.set(id,{definitionIndex:actor.definitionIndex,inventoryIndex:index,itemSlotId:selector.value==='remove'?null:Number(selector.value)});
+  renderReview();
+ });
+ filter.addEventListener('change',()=>renderOwners());owner.addEventListener('change',renderSlots);sort.addEventListener('change',renderSlots);
+ d.confirm.onclick=()=>{renderReview();if(!d.confirm.disabled)d.submit(intent(),submit)};
+ renderOwners(view.owner??'');
+ return d;
+}
 export function appendInventoryBatchControls(doc,parent,view,{current,submit,local=x=>x,disabled=false}){
  if(!view||!['owners','inventoryView'].includes(view.stage)||!Array.isArray(view.owners)||!Array.isArray(view.warehouse)||typeof current!=='function'||typeof submit!=='function')return false;
  if(parent.querySelector('[data-inventory-batch-controls]'))return true;
@@ -119,6 +201,8 @@ export function appendInventoryBatchControls(doc,parent,view,{current,submit,loc
  const name=a=>local(officerDisplayName(a.nameJa??'武將 '+a.definitionIndex));
  const browser=button(doc,'裝備瀏覽及比較',event=>openEquipmentBrowser(doc,view,{current,local,event}));
  browser.disabled=disabled||!view.owners.some(a=>a.equipmentModel);section.append(browser);
+ const equipBatch=button(doc,'批量配裝',event=>openBatchEquipmentDialog(doc,view,{current,submit,local,event}));
+ equipBatch.disabled=disabled||!view.owners.some(a=>a.equipmentModel);section.append(equipBatch);
  const bagQuantity=a=>(a.bag??[]).reduce((sum,item)=>sum+item.quantity,0);
  const itemQuantity=a=>a.equipmentCount+bagQuantity(a);
  const strip=(actor,event)=>{if(!current())return;const roster=actor?[actor]:view.owners;

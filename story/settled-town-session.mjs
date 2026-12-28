@@ -1,3 +1,4 @@
+import {validEquipmentBatchIntent} from "../engine/town-inventory-batch.mjs?v=0.73.297";
 // An exterior action is evaluated on a detached copy. The story owner can
 // reject a stale action or a failed native handoff without changing the
 // existing view, source room, or carried inventory.
@@ -12,6 +13,8 @@ export function decodeDetachedTownBatchChoice(key){
   if(JSON.stringify(intent)!==text)throw new RangeError('Noncanonical town batch input');
   if(intent?.type==='strip'||intent?.type==='stripAllCarried'){
     if(!own(intent,'definitionIndex,type')||!(intent.definitionIndex===null||int(intent.definitionIndex,511)))throw new RangeError('Invalid strip batch input');
+  }else if(intent?.type==='equipBatch'){
+    if(!validEquipmentBatchIntent(intent))throw new RangeError('Invalid equipment batch input');
   }else if(intent?.type==='allocate'){
     if(!own(intent,'definitionIndex,items,type')||!int(intent.definitionIndex,511)||!Array.isArray(intent.items)||intent.items.length>255||
       !intent.items.every(row=>own(row,'itemSlotId,quantity')&&int(row.itemSlotId,254)&&int(row.quantity,99)&&row.quantity>0)||

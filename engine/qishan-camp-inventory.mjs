@@ -6,7 +6,7 @@ import {stackCount} from "./item-stacks.mjs?v=0.73.249";
  */
 import {townItemOptions,chooseTownTradeOption,chooseTownInventoryOption} from './town-menu-core.mjs?v=0.73.57-qishan-camp';
 
-import {planInventoryBatch,inventoryBatchView} from './town-inventory-batch.mjs?v=0.73.250-all-carried';
+import {planInventoryBatch,inventoryBatchView,validEquipmentBatchIntent} from './town-inventory-batch.mjs?v=0.73.297';
 import {validateQishanCampInventoryOperations} from './qishan-camp-manual.mjs?v=0.73.249';
 
 const WAREHOUSE='warehouse', EMPTY=255;
@@ -90,6 +90,8 @@ export function createCampInventoryView({persistentState, inspectItem, validateP
       if(keys!=='definitionIndex,type')return false;
       if(menu.stage==='owners'&&intent.definitionIndex!==null)return false;
       if(menu.stage==='inventoryView'&&(!Number.isInteger(owner)||!members.has(owner)||intent.definitionIndex!==owner))return false;
+    } else if(intent?.type==='equipBatch'){
+      if(!validEquipmentBatchIntent(intent))return false;
     } else if(intent?.type==='allocate'){
       if(keys!=='definitionIndex,items,type'||!Number.isInteger(intent.definitionIndex)||!members.has(intent.definitionIndex)||
         !Array.isArray(intent.items)||intent.items.some(row=>Object.keys(row??{}).sort().join(',')!=='itemSlotId,quantity'))return false;
