@@ -77153,7 +77153,7 @@ export async function inspectFreeJietingSlot(raw,slot){
   if(typeof raw!=="string"||!raw.length||raw.length>2000550||
      !Number.isInteger(slot)||slot<1||slot>5)return status("invalid");
   YR();$C();
-  const {createJietingManualTransport}=await import("./free-mode/jieting-free-manual-transport.mjs?v=0.73.171-max");
+  const {createJietingManualTransport}=await import("./free-mode/jieting-free-manual-transport.mjs?v=0.73.281");
   const transport=createJietingManualTransport({codec:freeYizhouSaveCodec,readFrame:qr,wrapFrame:frameFreeJietingManual,finish:(old,next)=>markFreeStoryWin(old,next,5)});
   let selected;
   try{selected=transport.unpack(raw,slot);}
@@ -77263,7 +77263,7 @@ export async function inspectFreeChencangQishanSlot(raw,slot){
   if(typeof raw!=="string"||!raw.length||raw.length>2000550||!Number.isInteger(slot)||slot<1||slot>5)
     return status("invalid");
   YR();$C();
-  const {createChencangQishanManualTransport}=await import("./free-mode/chencang-qishan-free-manual-transport.mjs?v=0.73.171-max");
+  const {createChencangQishanManualTransport}=await import("./free-mode/chencang-qishan-free-manual-transport.mjs?v=0.73.281");
   const transport=createChencangQishanManualTransport({codec:freeYizhouSaveCodec,readFrame:qr,wrapFrame:frameFreeJietingManual,finish:(old,next)=>markFreeStoryWin(old,next,6)});
   let chosen;
   try{chosen=transport.unpack(raw,slot);}catch{return status("invalid");}
