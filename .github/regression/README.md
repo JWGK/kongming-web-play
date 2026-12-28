@@ -39,3 +39,14 @@ not attempt a mechanical full-bundle rewrite or change old save formats.
 The suite is not exhaustive story playthrough or real iPhone acceptance.
 Add public synthetic route/entry and mobile-browser fixtures in later batches;
 never upload real personal backups to this repository.
+
+### Mobile launcher regression
+
+`entry/title-handoff.mjs` is the independently testable lazy runtime loader
+and title/field ownership presenter. It does not load campaign assets itself.
+Four deterministic tests cover retry, title ownership and resume clone cleanup.
+The separate CI mobile-title job runs `title-browser.cjs` on an isolated
+390×844 touch-enabled Chrome context: normal cold title → main menu (no
+campaign bundle request), synthetic loading/field ownership on the actual DOM,
+and a real new game opening. It does not access a real save or claim a physical
+iPhone or a complete story/battle playthrough. Audio requests are excluded.

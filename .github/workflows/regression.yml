@@ -18,3 +18,24 @@ jobs:
         run: |
           node --check site.bundle.mjs
           node --test .github/regression/*.test.mjs
+  mobile-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test-only browser controller
+        run: npm install --prefix "${RUNNER_TEMP}/km-browser" --no-save --ignore-scripts playwright-core@1.51.1
+      - name: Mobile title and real new-game smoke
+        run: |
+          python3 -m http.server 18729 --bind 127.0.0.1 > "${RUNNER_TEMP}/km-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          export NODE_PATH="${RUNNER_TEMP}/km-browser/node_modules"
+          export KM_CHROME="$(command -v google-chrome || command -v chromium)"
+          for attempt in {1..20}; do
+            curl --fail --silent http://127.0.0.1:18729/ >/dev/null && break
+            sleep 1
+          done
+          node .github/regression/title-browser.cjs
