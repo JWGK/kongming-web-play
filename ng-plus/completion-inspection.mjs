@@ -1,7 +1,7 @@
 import {bindTownEquipmentCatalog} from "../engine/town-equipment-preview.mjs?v=0.73.296";
 import {stackCount} from "../engine/item-stacks.mjs?v=0.73.249";
-import {planInventoryBatch,inventoryBatchView} from "../engine/town-inventory-batch.mjs?v=0.73.296";
-import {appendInventoryBatchControls} from "../engine/town-inventory-batch-ui.mjs?v=0.73.296";
+import {planInventoryBatch,inventoryBatchView} from "../engine/town-inventory-batch.mjs?v=0.73.297";
+import {appendInventoryBatchControls} from "../engine/town-inventory-batch-ui.mjs?v=0.73.297";
 // Authenticated completion carry inspection and shared detached item transactions.
 // Reuses the same native stat calculation, locale and town party renderer.
 import {appendTownPartyInfo,townItemOptions,chooseTownTradeOption,chooseTownInventoryOption,backWithinTownMenu} from '../engine/town-menu-core.mjs?v=0.73.57-qishan-camp';

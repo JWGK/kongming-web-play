@@ -7,9 +7,57 @@ import {planStackAllocationActions,executeTownStackAction} from "./town-stack-ac
 const EMPTY=255,CAP=99;
 const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const failure=(reason,extra={})=>Object.freeze({ok:false,reason,...extra});
+const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
+export function validEquipmentBatchIntent(intent){
+ if(!exact(intent,'changes,type')||intent.type!=='equipBatch'||!Array.isArray(intent.changes)||intent.changes.length<1||intent.changes.length>255)return false;
+ const seen=new Set();
+ for(const row of intent.changes){
+  if(!exact(row,'definitionIndex,inventoryIndex,itemSlotId')||!int(row.definitionIndex,0,511)||!int(row.inventoryIndex,0,2)||!(row.itemSlotId===null||int(row.itemSlotId,0,254)))return false;
+  const key=row.definitionIndex+':'+row.inventoryIndex;if(seen.has(key))return false;seen.add(key);
+ }
+ return true;
+}
+// Plan one native equip/unequip receipt per changed slot, on a detached stock
+// simulation. Native equip returns the old item before decrementing the new
+// stock; preserve that order. Reorder only explicitly selected independent
+// slot changes to resolve stock dependencies; never remove unselected gear.
+export function planEquipmentBatch(state,intent,{inspect,isAvailable=()=>true}={}){
+ if(!validEquipmentBatchIntent(intent))return failure('invalid_selection');
+ if(!Array.isArray(state?.party)||!Array.isArray(state.warehouseCounts)||state.warehouseCounts.length!==255||typeof inspect!=='function')return failure('invalid_inventory');
+ const stock=[...state.warehouseCounts],pending=[];
+ try{
+  for(const row of intent.changes){
+   const actor=state.party.find(a=>a.definitionIndex===row.definitionIndex&&isAvailable(a));
+   if(!actor||!Array.isArray(actor.itemSlots)||actor.itemSlots.length!==13)return failure('no_available_owner');
+   const old=actor.itemSlots[row.inventoryIndex],next=row.itemSlotId===null?EMPTY:row.itemSlotId;
+   if(!int(old,0,255))return failure('invalid_inventory');
+   if(next!==EMPTY){
+    const inspected=inspect(next,actor.definitionIndex);
+    if(!inspected||inspected.itemSlotId!==next||inspected.category!==row.inventoryIndex||inspected.eligible!==true)return failure('incompatible_class',{definitionIndex:row.definitionIndex,itemSlotId:next});
+   }
+   if(old!==next)pending.push({...row,old,next});
+  }
+ }catch{return failure('invalid_selection');}
+ pending.sort((a,b)=>a.definitionIndex-b.definitionIndex||a.inventoryIndex-b.inventoryIndex);
+ const actions=[];
+ while(pending.length){
+  const runnable=pending.findIndex(r=>(r.old===EMPTY||stock[r.old]<CAP)&&(r.next===EMPTY||stock[r.next]>0));
+  if(runnable<0){
+   const blocked=pending.find(r=>r.old!==EMPTY&&stock[r.old]>=CAP);
+   return failure(blocked?'replaced_item_warehouse_capacity':'item_not_in_warehouse',{itemSlotId:blocked?.old??pending[0].next});
+  }
+  const r=pending.splice(runnable,1)[0];
+  if(r.old!==EMPTY)stock[r.old]++;
+  if(r.next!==EMPTY){stock[r.next]--;actions.push(Object.freeze({type:'equip',definitionIndex:r.definitionIndex,itemSlotId:r.next}));}
+  else actions.push(Object.freeze({type:'unequip',definitionIndex:r.definitionIndex,inventoryIndex:r.inventoryIndex}));
+ }
+ return Object.freeze({ok:true,actions:Object.freeze(actions)});
+}
+
 export function planInventoryBatch(state,intent,{inspect,isAvailable=()=>true}){
  const valid=Array.isArray(state?.party)&&state.party.every(a=>Number.isInteger(a.definitionIndex)&&Array.isArray(a.itemSlots)&&a.itemSlots.length===13&&a.itemSlots.every(x=>int(x,0,255)))&&new Set(state.party.map(a=>a.definitionIndex)).size===state.party.length&&Array.isArray(state?.warehouseCounts)&&state.warehouseCounts.length===255&&state.warehouseCounts.every(n=>int(n,0,255));
  if(!valid)throw Error('invalid_inventory');
+ if(intent?.type==='equipBatch')return planEquipmentBatch(state,intent,{inspect,isAvailable});
  const owner=id=>state.party.find(a=>a.definitionIndex===id&&isAvailable(a));
  const actions=[];
  if(intent.type==='strip'||intent.type==='stripAllCarried'){
