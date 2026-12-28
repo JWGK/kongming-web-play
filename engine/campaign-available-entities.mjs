@@ -2,15 +2,9 @@
  * This is a partition of known entity history, not a historical recruitment flag.
  */
 import {persistentEntityFields} from './campaign-entities.mjs';
-const clone=structuredClone,available=e=>[0,6].includes(e.entityControlClass);
-export function partitionKnownCampaignEntities(persistentState,overrides,entities=[]){
- if(overrides?.version!==2||overrides.unobserved!=='unknown')throw new TypeError('Explicit prior entity observations required');
- const p=clone(persistentState),o=clone(overrides),map=new Map();
- for(const e of [...p.party,...o.entries]){if(map.has(e.definitionIndex))throw new TypeError('Duplicate persistent entity identity');map.set(e.definitionIndex,clone(e));}
- for(const e of entities){if(!map.has(e.definitionIndex))o.origins[e.definitionIndex]='observed-current-battle';map.set(e.definitionIndex,persistentEntityFields(e));}
- const all=[...map.values()].sort((a,b)=>a.definitionIndex-b.definitionIndex);p.party=all.filter(available);o.entries=all.filter(e=>!available(e));o.origins=Object.fromEntries(o.entries.map(e=>[e.definitionIndex,o.origins[e.definitionIndex]??'observed-current-battle']));
- return {persistentState:p,campaignEntityOverrides:o};
-}
+import {partitionKnownCampaignEntities} from "./campaign-handoff.mjs?v=0.73.277";
+export {partitionKnownCampaignEntities};
+const clone=structuredClone;
 /** Mechanical operation only, not source-event admission. Callers must prove the
  * operation and (separately) any first writer before calling. Missing history is
  * never inferred from a definition ID. Initializers return a reviewed row; they
