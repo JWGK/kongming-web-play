@@ -24,19 +24,20 @@ export function applyBattleScalarStatus(value,statusByte){
   return Math.floor((Math.imul(value,factor)>>>0)/divisor);
 }
 
-function eligible(item,profile,slotId,universals){
+export function equipmentApplicable(item,profile,slotId,universals,{reject=unsupported,rank=rankPromotionCarryEligibility,change=classChangeEligibility}={}){
   if(universals.has(item.family))return true;
   // E79C→E2C4: mounts and carts use class-group category, not universal applicability.
   if(item.family===21||item.family===22){const c=profile.classIndex,g=c===17?7:c<=20?Math.floor(c/3):c<=28?Math.floor((c-21)/2)+7:({29:11,30:12,31:13,39:14}[c]??15);return item.family===21?[2,5,13,14].includes(g):[3,4,6,10].includes(g);}
-  if(item.family===26)return rankPromotionCarryEligibility({classIndex:profile.classIndex});
-  if(item.family===27)return classChangeEligibility({classIndex:profile.classIndex,destinationClass:item.primaryMagnitude}).eligible;
-  if(item.family>=16&&item.family<=20){if(profile.armorFamily===undefined)unsupported('missing_armor_profile');return item.family===profile.armorFamily;}
+  if(item.family===26)return rank({classIndex:profile.classIndex});
+  if(item.family===27)return change({classIndex:profile.classIndex,destinationClass:item.primaryMagnitude}).eligible;
+  if(item.family>=16&&item.family<=20){if(profile.armorFamily===undefined)reject('missing_armor_profile');return item.family===profile.armorFamily;}
   // Additional mount/promotion categories need their own proven predicates.
-  if(item.family<1||item.family>15)unsupported('first_battle_item_family');
+  if(item.family<1||item.family>15)reject('first_battle_item_family');
   return profile.allowedWeaponFamilies.includes(item.family)&&!profile.forbiddenOriginalSlots.includes(slotId)&&!(profile.classIndex===39&&item.family===14&&slotId===86); // E6DC: branch-specific original-slot exclusion.
 }
 
-export function createBattleStatsCalculator(rules){
+export function createBattleStatsCalculator(rules, policy={}){
+  const {reject=unsupported}=policy;
   if(rules?.purpose!=='private_first_battle_passive_stats_rules'||rules?.schema_version!=='1.0.0'||rules?.source_rom?.sha256!==SOURCE_SHA)throw new TypeError('Validated first-battle stats rules required');
   const classScope=rules.scopeClassIndices??[...CLASSES],itemScope=rules.scopeItemDefinitionIds??[...DEFINITIONS];
   if(!Array.isArray(classScope)||!Array.isArray(itemScope)||new Set(classScope).size!==classScope.length||new Set(itemScope).size!==itemScope.length)throw new TypeError('Unique declared rule scope required');
@@ -45,7 +46,7 @@ export function createBattleStatsCalculator(rules){
   if(![0,23,24,63].every(x=>universals.has(x))||[...universals].some(x=>![0,23,24,25,63].includes(x)))throw new TypeError('Unreviewed universal applicability'); // E7D8–E828: family25 accepts every class.
   const profiles=new Map(),definitions=new Map();
   for(const row of rules.classes){
-    const id=integer(row.classIndex,0,42,'classIndex');if(!classIds.has(id)||profiles.has(id))unsupported('first_battle_class_profile');
+    const id=integer(row.classIndex,0,42,'classIndex');if(!classIds.has(id)||profiles.has(id))reject('first_battle_class_profile');
     const coefficients={};for(const k of MAIN)coefficients[k]=integer(row.coefficients?.[k],0,28,`${k} coefficient`);
     // Exact legacy normalized bundle omitted these already-verified predicates.
     // Only its original six classes have a fallback; expanded profiles must declare them.
@@ -57,14 +58,14 @@ export function createBattleStatsCalculator(rules){
     p.attackSpeedBase=integer(row.attackSpeedBase,0,255,'attack speed base');profiles.set(id,Object.freeze(p));
   }
   for(const row of rules.itemDefinitions){
-    const id=integer(row.definitionId,0,255,'definitionId');if(!itemIds.has(id)||definitions.has(id))unsupported('first_battle_item_definition');
+    const id=integer(row.definitionId,0,255,'definitionId');if(!itemIds.has(id)||definitions.has(id))reject('first_battle_item_definition');
     definitions.set(id,Object.freeze({definitionId:id,family:integer(row.family,0,63,'family'),
       primaryEffectType:integer(row.primaryEffectType,0,15,'primary effect type'),primaryMagnitude:integer(row.primaryMagnitude,0,63,'primary magnitude'),
       secondaryEffectType:integer(row.secondaryEffectType,0,15,'secondary effect type'),secondaryMagnitude:integer(row.secondaryMagnitude,0,15,'secondary magnitude')}));
   }
   return function calculate(unit){
     if(!unit||typeof unit!=='object')throw new TypeError('Explicit current unit required');
-    const classIndex=integer(unit.classIndex,0,42,'classIndex');const profile=profiles.get(classIndex);if(!profile)unsupported('first_battle_stats_class');
+    const classIndex=integer(unit.classIndex,0,42,'classIndex');const profile=profiles.get(classIndex);if(!profile)reject('first_battle_stats_class');
     const level=integer(unit.level,0,255,'Lv');const source=unit.statsSource;
     if(!source?.baseFields||!Array.isArray(source.itemInstances))throw new TypeError('statsSource baseFields and explicit itemInstances required');
     const field08=integer(source.sourceField08,-32768,32767,'signed source field08');
@@ -75,15 +76,15 @@ export function createBattleStatsCalculator(rules){
       if(!Object.hasOwn(source.itemInstances,i))throw new TypeError('Item instances must not be sparse');
       const entry=source.itemInstances[i];const slot=integer(entry?.slotId,0,255,'slotId');const id=integer(entry.definitionId,0,255,'instance definitionId');
       if(instances.has(slot))throw new TypeError('Ambiguous repeated item slot');
-      if(!definitions.has(id))unsupported('first_battle_instance_definition');instances.set(slot,id);
+      if(!definitions.has(id))reject('first_battle_instance_definition');instances.set(slot,id);
     }
-    for(const slot of slots)if(!instances.has(slot))unsupported('missing_item_instance');
+    for(const slot of slots)if(!instances.has(slot))reject('missing_item_instance');
     const status24=integer(unit.status24,0,255,'status24'),status25=integer(unit.status25,0,255,'status25'),status26=integer(unit.status26,0,255,'status26');
     const baseClass={};for(const k of MAIN)baseClass[k]=base[k]+Math.floor(level*profile.coefficients[k]/10);baseClass.知力=Math.min(baseClass.知力,255);
     let attackAddition=0,defenseDelta=0,intelligenceAddition=0,speed=profile.attackSpeedBase;
     const breakdown=[];
     for(let position=0;position<13;position++){
-      const slot=slots[position],item=definitions.get(instances.get(slot));const allowed=eligible(item,profile,slot,universals);
+      const slot=slots[position],item=definitions.get(instances.get(slot));const allowed=equipmentApplicable(item,profile,slot,universals,policy);
       let a=0,d=0,iq=0,sp=0,special=false;
       if(allowed){
         const effects=[[item.primaryEffectType,item.primaryMagnitude],[item.secondaryEffectType,item.secondaryMagnitude]];
@@ -125,9 +126,10 @@ export function refreshUnit(unit,rules){
 
 /** E268/E830 item-category and class applicability for owned inventory UI. */
 export function equipmentCategory(item){const f=integer(item?.family,0,63,'item family');return f<=15?0:f<=20?1:f<=22?2:3;}
-export function equipmentEligibility({classIndex,itemSlotId,itemDefinitionId,rules}){
- createBattleStatsCalculator(rules);integer(classIndex,0,42,'classIndex');integer(itemSlotId,0,254,'item slot');
+export function equipmentEligibility({classIndex,itemSlotId,itemDefinitionId,rules},policy={}){
+ const {reject=unsupported}=policy;
+ createBattleStatsCalculator(rules,policy);integer(classIndex,0,42,'classIndex');integer(itemSlotId,0,254,'item slot');
  const profile=rules.classes.find(p=>p.classIndex===classIndex),item=rules.itemDefinitions.find(i=>i.definitionId===itemDefinitionId);
- if(!profile||!item)unsupported('equipment_profile_or_item');
- return Object.freeze({category:equipmentCategory(item),eligible:eligible(item,profile,itemSlotId,new Set(rules.universalApplicableFamilies??[0,23,24,63]))});
+ if(!profile||!item)reject('equipment_profile_or_item');
+ return Object.freeze({category:equipmentCategory(item),eligible:equipmentApplicable(item,profile,itemSlotId,new Set(rules.universalApplicableFamilies??[0,23,24,63]),policy)});
 }
