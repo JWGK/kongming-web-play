@@ -208,6 +208,27 @@ export function chooseTownTradeOption(state, option, go) {
   return true;
 }
 
+// Confirm a purchase or sale using the calling town controller's native
+// operation service and stock context. Resolve the shop only for a purchase.
+export function confirmTownTradeOption(state,row,go,operate,{getCityId,getShop,adaptAction}) {
+  if(state.stage!=='transactionConfirm')return false;
+  const tx=state.transaction;
+  if(row.id==='transaction:yes'){
+    const action=tx.type==='buy'?{
+      type:'buy',cityId:getCityId(),shop:getShop(),itemSlotId:tx.itemSlotId,
+      targetDefinitionIndex:tx.owner==='warehouse'?null:tx.owner
+    }:{
+      type:'sell',ownerDefinitionIndex:tx.owner==='warehouse'?null:tx.owner,
+      itemSlotId:tx.itemSlotId,inventoryIndex:tx.inventoryIndex
+    };
+    const result=operate(adaptAction(action,state.persistentState));
+    if(!result.applied)throw new RangeError(result.reason);
+  }
+  state.transaction=tx.type==='buy'?{type:'buy'}:{type:'sell',owner:tx.owner};
+  go(tx.type==='buy'?'buyItems':'sellItems');
+  return true;
+}
+
 // Shared no-shop equipment and trade choices. A caller supplies the currently
 // enabled row and its own transactional, validated operation service.
 export function chooseTownInventoryOption(state, row, go, operate) {
