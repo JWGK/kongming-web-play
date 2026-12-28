@@ -132,3 +132,12 @@ body.free-xinye-active #save-transfer,body.free-xinye-active #game-new,body.free
 /* Let the player keep their own page position while story UI changes. */
 html:has(#entry-content:not([hidden])){scroll-behavior:auto;overflow-anchor:none}
 
+
+/* 0.73.292: informational reach; the normal target, route and selected-cell marks remain authoritative. */
+.original-map-grid .map-cell[data-km-preview]::after{content:"";position:absolute;inset:3px;z-index:2;pointer-events:none;border-radius:2px;box-sizing:border-box}
+.original-map-grid .map-cell[data-km-preview~="attack"]::after{border:1px dotted #ffae7b;background:rgba(255,124,70,.13)}
+.original-map-grid .map-cell[data-km-preview~="cast"]::after{border:1px dotted #e3bdff;background:rgba(186,113,245,.14)}
+.original-map-grid .map-cell[data-km-preview~="effect"]::after{border:2px double #fff2a3;background:rgba(236,201,73,.25)}
+.movement-legend .legend-attack-preview{border:1px dotted #ffae7b!important;color:#ffae7b}
+.movement-legend .legend-cast-preview{border:1px dotted #e3bdff!important;color:#e3bdff}
+.movement-legend .legend-effect-preview{border:3px double #fff2a3!important;color:#fff2a3}
