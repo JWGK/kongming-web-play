@@ -141,3 +141,7 @@ html:has(#entry-content:not([hidden])){scroll-behavior:auto;overflow-anchor:none
 .movement-legend .legend-attack-preview{border:1px dotted #ffae7b!important;color:#ffae7b}
 .movement-legend .legend-cast-preview{border:1px dotted #e3bdff!important;color:#e3bdff}
 .movement-legend .legend-effect-preview{border:3px double #fff2a3!important;color:#fff2a3}
+
+/* Read-only target estimate; the original target/confirm controls remain authoritative. */
+#game-target-status[hidden]+#km-battle-outcome-preview,#km-battle-outcome-preview[hidden]{display:none!important}
+.km-battle-outcome-preview{margin:.35rem 0;padding:.45rem .55rem;border:1px solid #81724c;border-radius:.3rem;color:#e6d7ac;font-size:.87em;line-height:1.4}
