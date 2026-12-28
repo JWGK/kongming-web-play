@@ -23,25 +23,26 @@ export function learnedStrategies({unit,rules}){
  const c=int(unit.classIndex,0,39,'classIndex'),lv=int(unit.level,0,255,'Lv'),sp=int(unit.strategyPoints,0,0x7fffffff,'策略値');
  return Object.freeze(rulesOf(rules).strategies.filter(s=>s.requiredLevelByClass[c]>0&&s.requiredLevelByClass[c]<=lv).map(s=>Object.freeze({strategyIndex:s.strategyIndex,nameJa:s.nameJa,spCost:s.spCost,rangeCode:s.rangeCode,usable:(unit.status26&4)===0&&sp>=s.spCost})));
 }
-export function strategyTargets({actor,units,strategyIndex,rules,width,height,itemMode=false,itemInstanceId=null}){
+const rejectRule=rule=>{throw new UnsupportedRuleError(rule)};
+export function strategyTargets({actor,units,strategyIndex,rules,width,height,itemMode=false,itemInstanceId=null},{reject=rejectRule,protectionTargets=protectionBookTargets,targets=enumerateTargets}={}){
  const s=strategy(rules,strategyIndex);
- if(itemMode&&strategyIndex===51)return protectionBookTargets({itemInstanceId,actor,units,width,height});
+ if(itemMode&&strategyIndex===51)return protectionTargets({itemInstanceId,actor,units,width,height});
  const friendly=strategyIndex>=34&&strategyIndex<=51||strategyIndex===53;
  // Source callers use explicit side masks; unimplemented families cannot
  // inherit a universal friendly flag merely from their numerical index.
- if(!(strategyIndex<=19||[23,24,25,26,27,28,29,30,31,32,33,41,43,44,45,46,47,48,49,50,51,52,53].includes(strategyIndex)||(itemMode&&strategyIndex===43)||(strategyIndex>=34&&strategyIndex<=40)))throw new UnsupportedRuleError('strategy_target_family');
+ if(!(strategyIndex<=19||[23,24,25,26,27,28,29,30,31,32,33,41,43,44,45,46,47,48,49,50,51,52,53].includes(strategyIndex)||(itemMode&&strategyIndex===43)||(strategyIndex>=34&&strategyIndex<=40)))reject('strategy_target_family');
  // 21E6C -> 36DA4 has no selected target: actor-centred self + eight-neighbour healing.
  if(strategyIndex===37||strategyIndex===38)return Object.freeze([actor.slotIndex]);
- return enumerateTargets({actor,units,rangeCode:128|s.rangeCode,sideMask:([43,44,45].includes(strategyIndex)&&!itemMode)||strategyIndex===50?3:friendly?1:0,width,height});
+ return targets({actor,units,rangeCode:128|s.rangeCode,sideMask:([43,44,45].includes(strategyIndex)&&!itemMode)||strategyIndex===50?3:friendly?1:0,width,height});
 }
-function effectiveStrategyInt(unit,healing=false){
+export function effectiveStrategyInt(unit,healing=false){
  const n=int(unit.stats?.知力,0,500,'知力'),c=int(unit.classIndex,0,39,'classIndex');
  if([18,19,20,27,29,32,33].includes(c)||(!healing&&c===28))return n*2;
  if([28,38,39].includes(c))return Math.floor(n*3/2)+(healing&&c===28?int(unit.stats?.武力,0,969,'武力'):0);
  return n;
 }
-export function calculateElementalStrategyHit({actor,target,strategyIndex,rules,terrainId,weatherProfile,rngState,itemMode=false,shipSplash=false}){
- const s=strategy(rules,strategyIndex);if(strategyIndex>19)throw new UnsupportedRuleError('non_elemental_strategy');
+export function calculateElementalStrategyHit({actor,target,strategyIndex,rules,terrainId,weatherProfile,rngState,itemMode=false,shipSplash=false},{reject=rejectRule}={}){
+ const s=strategy(rules,strategyIndex);if(strategyIndex>19)reject('non_elemental_strategy');
  const element=strategyIndex<6?0:strategyIndex<12?1:strategyIndex<18?2:3;
  const tier=s.rangeCode;int(tier,0,2,'elemental tier');const shipWater=shipSplash&&[40,41,42].includes(target.classIndex)&&terrainId===17;int(terrainId,0,shipWater?17:16,'terrainId');int(weatherProfile,0,2,'weatherProfile');
  const effectiveInt=effectiveStrategyInt(actor),targetInt=int(target.stats?.知力,0,500,'target 知力')&255;
@@ -60,8 +61,8 @@ export function calculateElementalStrategyHit({actor,target,strategyIndex,rules,
  if(int(target.status26,0,255,'target status26')&8)damage=Math.floor(damage/2);
  return Object.freeze({hit,hitThreshold:threshold,effectiveCasterIntelligence:effectiveInt,targetIntelligenceLowByte:targetInt,damageBeforeCallerModifiers:damage,randomDraws:Object.freeze(draws),rngStateAfterCalculation:seed,stage:'elemental_strategy_core'});
 }
-export function calculateTroopHealing({actor,target,strategyIndex,rules,itemMode=false}){
- strategy(rules,strategyIndex);if(strategyIndex<34||strategyIndex>40)throw new UnsupportedRuleError('non_troop_healing_strategy');
+export function calculateTroopHealing({actor,target,strategyIndex,rules,itemMode=false},{reject=rejectRule}={}){
+ strategy(rules,strategyIndex);if(strategyIndex<34||strategyIndex>40)reject('non_troop_healing_strategy');
  int(target.troops,0,0x7fffffff,'兵数');const targetMax=int(target.stats?.最大兵数,0,0x7fffffff,'最大兵数');
  if(target.state15!==2||target.troops>=targetMax)return Object.freeze({applied:false,recovered:0,remainingTroops:target.troops,reason:'not_on_grid_or_full'});
  const mode=rules.healingModes[strategyIndex-34];let amount;
