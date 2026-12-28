@@ -107,6 +107,43 @@ const base = process.env.KM_TEST_URL || 'http://127.0.0.1:18729/';
     });
     assert.deepEqual(outcome,{text:true,shown:true,magic:true,hiddenWithTarget:true,cleared:true});
     console.log('PASS shared outcome estimate in mobile DOM, clears on lock and target dismissal');
+    const tempo=await page.evaluate(async()=>{
+      const {BATTLE_TEMPO_KEY,createBattleTempoPreference,createBattleTempoSettings}=await import('./engine/battle-presentation-tempo.mjs?v=0.73.295');
+      const selector=document.getElementById('setting-presentation-tempo');
+      const before=localStorage.getItem(BATTLE_TEMPO_KEY);
+      const saveKeys=Object.keys(localStorage).filter(k=>k!==BATTLE_TEMPO_KEY).map(k=>[k,localStorage.getItem(k)]);
+      try{
+        localStorage.removeItem(BATTLE_TEMPO_KEY);
+        const p=createBattleTempoPreference(),ui=createBattleTempoSettings(selector,p);ui.open();
+        const values=Array.from(selector.options,o=>o.value),initial=selector.value;
+        selector.value='fast';ui.cancel();const cancelled=selector.value==='normal'&&localStorage.getItem(BATTLE_TEMPO_KEY)===null;
+        selector.value='extreme';ui.apply();
+        return {values,initial,cancelled,reloaded:createBattleTempoPreference().get(),saveUnchanged:saveKeys.every(([k,v])=>localStorage.getItem(k)===v)};
+      }finally{if(before===null)localStorage.removeItem(BATTLE_TEMPO_KEY);else localStorage.setItem(BATTLE_TEMPO_KEY,before);selector.value='normal'}
+    });
+    assert.deepEqual(tempo,{values:['normal','fast','extreme'],initial:'normal',cancelled:true,reloaded:'extreme',saveUnchanged:true});
+    console.log('PASS actual mobile settings selector, browser-only preference and cancel');
+    // Real native animation surface with synthetic, immutable combat receipt.
+    // No audio playback: collect cue identifiers only. Compare the same final
+    // frame and cue order, not machine-dependent exact timing.
+    const playback=await page.evaluate(async()=>{
+      const {preparePhysicalScene}=await import('./assets/native-battle/physical-renderer.mjs?v=0.73.295');
+      const actor={slotIndex:0,definitionIndex:235,classIndex:0,troops:400,maximumTroops:500,terrainId:0,position:{x:2,y:2},name:'測試甲'};
+      const target={...actor,slotIndex:15,definitionIndex:236,position:{x:3,y:2},name:'測試乙'};
+      const event={attacker:actor,defender:target,afterTroops:250,animationSeed:123,critical:false,missed:false};
+      const original=JSON.stringify(event),scene=await preparePhysicalScene(event),canvas=document.createElement('canvas');
+      const results=[];
+      for(const normalSpeed of [1,2,3]){
+        const cues=[];let last=-1;const start=performance.now();
+        const success=await scene.play(canvas,{normalSpeed,sfx:id=>cues.push(id),onFrame:(_,i)=>{last=i}});
+        results.push({success,last,cues,duration:performance.now()-start,pixels:canvas.toDataURL()});
+      }
+      const abort=new AbortController();abort.abort();
+      const cancelled=await scene.play(canvas,{normalSpeed:3,signal:abort.signal});
+      return {same:results.every(x=>x.success&&x.last===scene.plan.frames.length-1&&x.pixels===results[0].pixels&&JSON.stringify(x.cues)===JSON.stringify(results[0].cues)),faster:results[1].duration<results[0].duration*.85&&results[2].duration<results[0].duration*.7,unchanged:JSON.stringify(event)===original,cancelled};
+    });
+    assert.deepEqual(playback,{same:true,faster:true,unchanged:true,cancelled:false});
+    console.log('PASS actual native physical animation at all three speeds, final frame/cue order and abort unchanged');
     await context.close();
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
