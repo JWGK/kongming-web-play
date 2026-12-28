@@ -3,9 +3,10 @@
  * This module never draws RNG or changes units. Source tie/byte order retained.
  */
 import {UnsupportedRuleError} from './abilities.mjs';
+const rejectRule=rule=>{throw new UnsupportedRuleError(rule)};
 import {learnedStrategies} from './strategies.mjs?v=0.73.271-held-items';
 import {enumerateTargets} from './targeting.mjs';
-import {scoreAISupportStrategy,applyAIStrategyAreaScore} from './battle-ai-support-score.mjs';
+import {scoreAISupportStrategy,applyAIStrategyAreaScore} from './battle-ai-support-score.mjs?v=0.73.287';
 const REVIEWED=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,43,44,45,46,47,48,49,50,51,52,53]);
 export const implementedAIStrategyIds=()=>Object.freeze([...REVIEWED].sort((a,b)=>a-b));
 const CARDINAL=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -22,7 +23,7 @@ export function aiStrategyAreaKind(id){
  if([37,38,47,49,51].includes(id))return 2;
  return 0;
 }
-function areaUnits(actor,target,units,id){
+export function areaUnits(actor,target,units,id){
  const kind=aiStrategyAreaKind(id);if(!kind)return [];
  return CARDINAL.flatMap(([dx,dy])=>{const u=units.find(u=>u.state15===2&&u.position?.x===target.position.x+dx&&u.position?.y===target.position.y+dy);return u&&((u.slotIndex<15)===(actor.slotIndex<15))===(kind===2)?[u]:[];});
 }
@@ -45,8 +46,8 @@ export function predictAIElementalDamage({actor,target,strategyIndex,rules,board
  if(target.status26&8)damage=Math.floor(damage/2);
  return damage;
 }
-export function scoreAIStrategy({actor,target,strategyIndex,units,board,rules,configurationScale=1,aggression=false,strategyContextIndex}){
- const id=integer(strategyIndex,0,55,'strategyIndex');if(!REVIEWED.has(id))throw new UnsupportedRuleError('ai_strategy_score_unreviewed_family');
+export function scoreAIStrategy({actor,target,strategyIndex,units,board,rules,configurationScale=1,aggression=false,strategyContextIndex},{reject=rejectRule}={}){
+ const id=integer(strategyIndex,0,55,'strategyIndex');if(!REVIEWED.has(id))reject('ai_strategy_score_unreviewed_family');
  integer(configurationScale,0,2,'configurationScale');
  // Difficulty rejection precedes collection and family scoring in 433B0.
  if(configurationScale===0&&((id>=23&&id<=33)||id===51||id===52))return 0;
@@ -77,22 +78,22 @@ export function scoreAIStrategy({actor,target,strategyIndex,units,board,rules,co
   if(target.status26&bit)return 0;
  }else{
   score=scoreAISupportStrategy({actor,target,strategyIndex:id,configurationScale,aggression,areaTargets});
-  if(score===null)throw new UnsupportedRuleError('ai_strategy_score_unreviewed_family');
+  if(score===null)reject('ai_strategy_score_unreviewed_family');
  }
  // 43A22 common named-unit bonus comes AFTER area and self adjustments.
  if(score>0&&target.definitionIndex<=235)score+=target.slotIndex===0||target.slotIndex===15?10:6;
  return score;
 }
-export function chooseAIStrategyAtPosition({actor,units,position=actor.position,board,rules,configurationScale=1,aggression=false,strategyContextIndex}){
+export function chooseAIStrategyAtPosition({actor,units,position=actor.position,board,rules,configurationScale=1,aggression=false,strategyContextIndex},{reject=rejectRule,learned=learnedStrategies,targets=enumerateTargets}={}){
  let best={score:0,strategyIndex:255,targetSlot:255};
  const bySlot=new Map(units.map(u=>[u.slotIndex,u]));
  // Ascending learning-table ID, then the existing original geometry order.
- const candidates=learnedStrategies({unit:actor,rules}).filter(s=>s.usable).sort((a,b)=>a.strategyIndex-b.strategyIndex);
+ const candidates=learned({unit:actor,rules}).filter(s=>s.usable).sort((a,b)=>a.strategyIndex-b.strategyIndex);
  for(const s of candidates){
-  if(!REVIEWED.has(s.strategyIndex))throw new UnsupportedRuleError('ai_strategy_score_unreviewed_family');
+  if(!REVIEWED.has(s.strategyIndex))reject('ai_strategy_score_unreviewed_family');
   const sideMask=s.strategyIndex<=33||s.strategyIndex===52?0:1;
-  for(const targetSlot of enumerateTargets({actor,units,position,rangeCode:s.rangeCode|128,sideMask,width:board.width,height:board.height})){
-   let score=Math.min(255,scoreAIStrategy({actor,target:bySlot.get(targetSlot),strategyIndex:s.strategyIndex,units,board,rules,configurationScale,aggression,strategyContextIndex}));
+  for(const targetSlot of targets({actor,units,position,rangeCode:s.rangeCode|128,sideMask,width:board.width,height:board.height})){
+   let score=Math.min(255,scoreAIStrategy({actor,target:bySlot.get(targetSlot),strategyIndex:s.strategyIndex,units,board,rules,configurationScale,aggression,strategyContextIndex},{reject}));
    if(score!==0&&targetSlot===actor.followSlot)score+=10;
    // Native compares the full follow bonus, THEN stores its low byte.
    if(score>best.score)best={score:score&255,strategyIndex:s.strategyIndex,targetSlot};

@@ -25,7 +25,7 @@ export function applyAIStrategyAreaScore(base,areaTargets,kind){
  return Math.max(base+delta,0);
 }
 
-function healingScore(actor,target,mode,sp){
+export function healingScore(actor,target,mode,sp){
  if(target.state15!==2)return 0;
  const maximum=sp?maxSP(target):maxHP(target),current=word(sp?target.strategyPoints:target.troops,'AI current resource');
  let recovered,score=sp?28:30;

@@ -23,17 +23,8 @@ function lowTroops(u){return u.troops>0&&u.troops<=Math.floor(u.stats.最大兵�
 function recoveryTerrain(t){return (t>=7&&t<=9)||t===12||t===13;}
 function classGroup(c){return c===17?7:c<=20?Math.floor(c/3):c<=28?Math.floor((c-21)/2)+7:({29:11,30:12,31:13,39:14}[c]??15);}
 
-/** 4786C sets priorities for EVERY slot in a partition, even inactive ones. */
-export function assignAIPhasePriorities({units,board,allied}){
-  if(typeof allied!=='boolean')throw new TypeError('Explicit allied partition required');
-  occupancyOf(board,units);
-  const ordered=units.filter(u=>(u.slotIndex<15)===allied).sort((a,b)=>a.slotIndex-b.slotIndex);
-  const priorities=new Map(ordered.map(u=>[u.slotIndex,255]));let rank=0;
-  const terrain=u=>u.position?board.terrain[u.position.x+board.width*u.position.y]:255;
-  for(const predicate of [u=>recoveryTerrain(terrain(u)),u=>u.definitionIndex!==null&&lowTroops(u),()=>true])
-    for(const u of ordered)if(priorities.get(u.slotIndex)===255&&predicate(u))priorities.set(u.slotIndex,rank++);
-  return units.map(u=>priorities.has(u.slotIndex)?{...u,priority20:priorities.get(u.slotIndex)}:{...u});
-}
+import {assignAIPhasePriorities} from "./ai-phase-priority.mjs?v=0.73.287";
+export {assignAIPhasePriorities};
 
 export function createBattleAI({rules,strategyRules}){
  rules=extendOwnedClassScope(rules);
