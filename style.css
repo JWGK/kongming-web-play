@@ -145,3 +145,12 @@ html:has(#entry-content:not([hidden])){scroll-behavior:auto;overflow-anchor:none
 /* Read-only target estimate; the original target/confirm controls remain authoritative. */
 #game-target-status[hidden]+#km-battle-outcome-preview,#km-battle-outcome-preview[hidden]{display:none!important}
 .km-battle-outcome-preview{margin:.35rem 0;padding:.45rem .55rem;border:1px solid #81724c;border-radius:.3rem;color:#e6d7ac;font-size:.87em;line-height:1.4}
+
+.equipment-comparison {margin:.5rem 0;padding:.5rem;background:#19221b;border:1px solid #7a6d49;border-radius:5px;overflow-x:auto}
+.equipment-comparison h4 {margin:.25rem 0 .5rem}
+.equipment-comparison table {border-collapse:collapse;width:100%;font-size:.85rem}
+.equipment-comparison th,.equipment-comparison td {padding:.35rem .2rem;text-align:right;border-bottom:1px solid #475448;white-space:nowrap}
+.equipment-comparison th:first-child {text-align:left}
+.equipment-comparison td[data-delta="positive"] {color:#a4e4ad}
+.equipment-comparison td[data-delta="negative"] {color:#ffada2}
+.equipment-browser label select {display:block;width:100%;max-width:100%;margin:.25rem 0 .6rem}

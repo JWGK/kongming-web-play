@@ -1,3 +1,4 @@
+import {equipmentOwnerModel,equipmentClassName} from "./town-equipment-preview.mjs?v=0.73.296";
 import {bagStack,stackCount,groupBagStacks,findBagDestination,validateItemStacks} from "./item-stacks.mjs?v=0.73.249";
 import {planStackAllocationActions,executeTownStackAction} from "./town-stack-actions.mjs?v=0.73.249";
 // Shared pure inventory planning. Existing native transactions remain canonical.
@@ -111,18 +112,20 @@ export function inventoryBatchView({persistentState,stage,transaction,inventory,
  if(transaction?.type!=='manage'||!['owners','inventoryView'].includes(stage))return null;
  try{
  const owners=persistentState.party.filter(isAvailable).map(actor=>({
-   definitionIndex:actor.definitionIndex,nameJa:actor.nameJa,
+   definitionIndex:actor.definitionIndex,nameJa:actor.nameJa,classIndex:actor.classIndex,classNameJa:equipmentClassName(actor.classIndex),equipmentModel:equipmentOwnerModel(actor,persistentState),
    equipmentCount:actor.itemSlots.slice(0,3).filter(x=>x!==EMPTY).length,
    bagFree:actor.itemSlots.slice(3).filter(x=>x===EMPTY).length,
    bag:actor.itemSlots.flatMap((id,index)=>index>=3&&id!==EMPTY?[{itemSlotId:id,inventoryIndex:index,quantity:stackCount(actor,index)}]:[])
  }));
- const warehouse=inventory('warehouse').filter(row=>row.category===3&&int(row.count,1,255)&&int(row.itemSlotId,0,254)).map(row=>({
+ const warehouseRows=inventory('warehouse');
+ const equipmentWarehouse=warehouseRows.filter(row=>int(row.category,0,2)&&int(row.count,1,255)&&int(row.itemSlotId,0,254)&&int(row.definitionId,0,254)).map(row=>({itemSlotId:row.itemSlotId,definitionId:row.definitionId,nameJa:row.nameJa,category:row.category,count:row.count}));
+ const warehouse=warehouseRows.filter(row=>row.category===3&&int(row.count,1,255)&&int(row.itemSlotId,0,254)).map(row=>({
    itemSlotId:row.itemSlotId,nameJa:row.nameJa,category:row.category,count:row.count
  }));
  const bag=Number.isInteger(transaction.owner)?inventory(transaction.owner).filter(row=>row.category===3&&row.inventoryIndex>=3).map(row=>({
    itemSlotId:row.itemSlotId,inventoryIndex:row.inventoryIndex,nameJa:row.nameJa,
    count:owners.find(a=>a.definitionIndex===transaction.owner)?.bag.find(r=>r.inventoryIndex===row.inventoryIndex)?.quantity??1,
    townUsable:!!row.townUsable,townUseEligible:row.townUseEligible!==false
- })):[];return {stage,owner:transaction.owner??null,owners,warehouse,bag};
+ })):[];return {stage,owner:transaction.owner??null,owners,warehouse,equipmentWarehouse,bag};
  }catch(error){console.warn('Batch inventory projection unavailable',error);return null;}
 }
