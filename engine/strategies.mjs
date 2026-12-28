@@ -101,7 +101,17 @@ export function implementedFirstBattleStrategyIds(rules){const ids=[...FIRST_CLA
 /** Apply one original first-battle-class strategy to a cloned canonical roster.
  * Scenario death/removal hooks stay with battle-state; no counters for strategies.
  */
-export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,board,rules,rngState,configurationScale=1,refreshUnit,itemUse=null,statsRules,itemInstances,warehouseCounts,physicalProfile=null,kmOffBookDraws=false,offStrategyRules=false}){
+export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,board,rules,rngState,configurationScale=1,refreshUnit,itemUse=null,statsRules,itemInstances,warehouseCounts,physicalProfile=null,kmOffBookDraws=false,offStrategyRules=false},{
+ // Native callers preserve their original legacy animation/RNG policy, error
+ // type and route-specific class admission without duplicating action effects.
+ runtime=false, legacyAllHpDraws=false, legacyBookHpDraws=false,
+ reject=rejectRule, targets=strategyTargets, facing=battleFacingPair,
+ capture=captureActionPresentation, targetPresentation=presentationForTarget,
+ promote=applyFamily26RankPromotion, supportPoints=calculateStrategyPointSupport,
+ protection=calculateProtectionSupport, growthFor=applyExperience,
+ physicalXp=calculatePhysicalExperience, healXp=calculateHealingExperience,
+ heldBooks=ITEM_STRATEGIES
+}={}){
  if(!Array.isArray(units)||!board?.terrain||board.terrain.length!==board.width*board.height)throw new TypeError('Explicit canonical units and board required');
  const updated=structuredClone(units),bySlot=new Map(updated.map(u=>[u.slotIndex,u]));
  if(bySlot.size!==updated.length)throw new TypeError('Duplicate slots');
@@ -109,33 +119,44 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
  for(const u of [actor,target])if(!u||u.state15!==2||!u.position||u.troops<=0)throw new RangeError('Actor and target must be alive and on-grid');
  const itemMode=itemUse!==null;let s;
  if(itemMode){
-  const map=itemStrategies(physicalProfile);
+  const map=heldBooks;
   const index=int(itemUse.inventoryIndex,3,12,'item inventory index'),slot=actor.itemSlots?.[index];
   const instance=actor.statsSource?.itemInstances?.find(x=>x.slotId===slot);
   if(!instance||instance.definitionId!==itemUse.definitionId||map[itemUse.definitionId]!==strategyIndex)throw new TypeError('Verified carried item dispatch required');
   s={...strategy(rules,strategyIndex),spCost:0};
  }else{s=learnedStrategies({unit:actor,rules}).find(x=>x.strategyIndex===strategyIndex);if(!s?.usable)throw new RangeError('Strategy not learned, sealed or insufficient 策略値');}
- if(!FIRST_CLASS_SKILLS.has(strategyIndex)&&!(itemMode&&strategyIndex===43))throw new UnsupportedRuleError('strategy_action_family');
- if(!strategyTargets({actor,units:updated,strategyIndex,rules,width:board.width,height:board.height,itemMode,itemInstanceId:itemUse?actor.itemSlots[itemUse.inventoryIndex]:null}).includes(targetSlot))throw new RangeError('Target outside original strategy range or side');
+ if(!FIRST_CLASS_SKILLS.has(strategyIndex)&&!(itemMode&&strategyIndex===43))reject('strategy_action_family');
+ if(!targets({actor,units:updated,strategyIndex,rules,width:board.width,height:board.height,itemMode,itemInstanceId:itemUse?actor.itemSlots[itemUse.inventoryIndex]:null}).includes(targetSlot))throw new RangeError('Target outside original strategy range or side');
  const originalBySlot=new Map(units.map(u=>[u.slotIndex,u]));
- let presentation=captureActionPresentation({actor:originalBySlot.get(actorSlot),target:originalBySlot.get(targetSlot),board});
+ let presentation=capture({actor:originalBySlot.get(actorSlot),target:originalBySlot.get(targetSlot),board});
  const events=[];let changedWarehouse,animationMetadata=null;let seed=int(rngState,0,0xffffffff,'rngState');
- function reward(amount){if(!amount)return;const previousLevel=actor.level,previousExperience=actor.experience,growth=applyExperience(actor,amount);actor.level=growth.level;actor.experience=growth.experience;
+ function reward(amount){if(!amount)return;const previousLevel=actor.level,previousExperience=actor.experience,growth=growthFor(actor,amount);actor.level=growth.level;actor.experience=growth.experience;
   if(growth.levelsGained){if(typeof refreshUnit!=='function')throw new TypeError('Level-up requires validated stats refresh');Object.assign(actor,refreshUnit(structuredClone(actor)));events.push({type:'levelUp',slotIndex:actorSlot,previousLevel,level:actor.level});}
   events.push({type:'experienceChange',slotIndex:actorSlot,previousLevel,previousExperience,level:actor.level,experience:actor.experience,total:amount});}
  function animateSupport(targets=[target]){const a=nativeSupportPrelude(seed,strategyIndex,actor,target,targets);seed=a.seed;animationMetadata=a.metadata;}
  function noEffect(reason){return {units:updated,rngState:seed,events,applied:false,reason};}
- function face(){const pair=battleFacingPair(actor,target,{physicalProfile});Object.assign(actor,pair.actor);Object.assign(target,pair.target);}
+ function face(){const pair=facing(actor,target,{physicalProfile});Object.assign(actor,pair.actor);Object.assign(target,pair.target);}
  function areaTargets(primary,friendly,area){const result=[primary];if(area)for(const [dx,dy]of rules.targetingOffsets.cardinal){const u=updated.find(u=>u.state15===2&&u.position?.x===primary.position.x+dx&&u.position?.y===primary.position.y+dy&&u.troops>0&&(((u.slotIndex<15)===(actorSlot<15))===friendly));if(u)result.push(u);}return result;}
- function present(targets){presentation=captureActionPresentation({actor:originalBySlot.get(actorSlot),target:originalBySlot.get(targetSlot),targets:targets.map(u=>originalBySlot.get(u.slotIndex)),board});}
+ function present(targets){presentation=capture({actor:originalBySlot.get(actorSlot),target:originalBySlot.get(targetSlot),targets:targets.map(u=>originalBySlot.get(u.slotIndex)),board});}
  if(strategyIndex<20){
-  face();const animation=nativeElementalPrelude(seed,strategyIndex,actor,target,updated);seed=animation.seed;animationMetadata=animation.metadata;const targets=areaTargets(target,false,(strategyIndex===19&&(nativeBattleRulesActive()||!(offStrategyRules===true&&!itemMode)))||(strategyIndex<18&&strategyIndex%6>=3));present(targets);
+  face();
+  const area=(strategyIndex===19&&(nativeBattleRulesActive()||!((runtime?legacyAllHpDraws:offStrategyRules)===true&&!itemMode)))||(strategyIndex<18&&strategyIndex%6>=3);
+  let animation, affected;
+  if(runtime){
+   affected=areaTargets(target,false,area);present(affected);
+   animation=nativeElementalPrelude(seed,strategyIndex,actor,target,[...originalBySlot.values()]);
+  }else{
+   animation=nativeElementalPrelude(seed,strategyIndex,actor,target,updated);
+   affected=areaTargets(target,false,area);present(affected);
+  }
+  seed=animation.seed;animationMetadata=animation.metadata;
+  const targets=affected;
   for(const victim of targets){const before=victim.troops,terrainId=board.terrain[victim.position.y*board.width+victim.position.x];
    const r=calculateElementalStrategyHit({actor,target:victim,strategyIndex,rules,terrainId,weatherProfile:board.weatherProfile,rngState:seed,itemMode,shipSplash:victim!==target});seed=r.rngStateAfterCalculation;
    let loss=r.damageBeforeCallerModifiers;int(configurationScale,0,2,'configurationScale');if(victim.slotIndex<15){if(configurationScale===0)loss=Math.floor(loss*8/10);else if(configurationScale===2)loss=Math.floor(loss*12/10);}loss=Math.min(before,loss);victim.troops-=loss;
-   if((nativeBattleRulesActive()||(itemMode?kmOffBookDraws===true:offStrategyRules===true))&&loss>0) seed=advanceOffPhysicalHpDisplay(seed);
-   events.push({type:'strategyHit',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,beforeTroops:before,afterTroops:victim.troops,troopLoss:loss,...r,...(animationMetadata??{}),presentation:presentationForTarget(presentation,victim.slotIndex)});
-   reward(calculatePhysicalExperience({attackerSlot:actorSlot,defenderSlot:victim.slotIndex,attackerLevel:actor.level,defenderLevel:victim.level,troopLoss:loss,defenderTroops:before}).total);
+   if((nativeBattleRulesActive()||(runtime?(legacyAllHpDraws===true||legacyBookHpDraws===true&&itemMode):(itemMode?kmOffBookDraws===true:offStrategyRules===true)))&&loss>0) seed=advanceOffPhysicalHpDisplay(seed);
+   events.push({type:'strategyHit',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,beforeTroops:before,afterTroops:victim.troops,troopLoss:loss,...r,...(animationMetadata??{}),presentation:targetPresentation(presentation,victim.slotIndex)});
+   reward(physicalXp({attackerSlot:actorSlot,defenderSlot:victim.slotIndex,attackerLevel:actor.level,defenderLevel:victim.level,troopLoss:loss,defenderTroops:before}).total);
    if(victim.troops===0)events.push({type:'deathCandidate',slotIndex:victim.slotIndex,bySlot:actorSlot});
   }
  }else if(strategyIndex>=34&&strategyIndex<=40){
@@ -144,10 +165,10 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
   if(!targets.some(u=>u.troops<u.stats.最大兵数))return noEffect('not_on_grid_or_full');
   present(targets);animateSupport(targets);
   for(const victim of targets){const r=calculateTroopHealing({actor,target:victim,strategyIndex,rules,itemMode});if(!r.applied)continue;
-   const beforeTroops=victim.troops;victim.troops=r.remainingTroops;events.push({type:'troopHealing',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,beforeTroops,afterTroops:victim.troops,...r,...(animationMetadata??{}),presentation:presentationForTarget(presentation,victim.slotIndex)});reward(calculateHealingExperience({attackerSlot:actorSlot,attackerLevel:actor.level,recoveredTroops:r.recovered}));
+   const beforeTroops=victim.troops;victim.troops=r.remainingTroops;events.push({type:'troopHealing',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,beforeTroops,afterTroops:victim.troops,...r,...(animationMetadata??{}),presentation:targetPresentation(presentation,victim.slotIndex)});reward(healXp({attackerSlot:actorSlot,attackerLevel:actor.level,recoveredTroops:r.recovered}));
   }
  }else if([43,44,45].includes(strategyIndex)){
-  const before=target.strategyPoints,support=calculateStrategyPointSupport({target,strategyIndex,itemMode});if(!support.applied)return noEffect(support.reason);
+  const before=target.strategyPoints,support=supportPoints({target,strategyIndex,itemMode});if(!support.applied)return noEffect(support.reason);
   animateSupport();target.strategyPoints=support.remainingStrategyPoints;
   events.push({type:'strategyPointHealing',actorSlot,targetSlot,strategyIndex,nameJa:s.nameJa,beforeStrategyPoints:before,afterStrategyPoints:target.strategyPoints,recovered:support.recovered,...(animationMetadata??{}),presentation});
   reward(calculateSupportExperience({actor,target}));
@@ -172,14 +193,14 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
     if([30,31,32,33,52].includes(strategyIndex)){const before=victim.status26;victim.status26|=strategyIndex===52?0x44:strategyIndex===32?0x42:strategyIndex===33?0x41:0x50;effect={field:'status26',before,after:victim.status26};}
    }
    if(r.success&&strategyIndex===32){if(typeof refreshUnit!=='function')throw new TypeError('Attack-speed reduction requires derived-stat refresh');Object.assign(victim,refreshUnit(structuredClone(victim)));}
-   events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,...r,...effect,...(animationMetadata??{}),presentation:presentationForTarget(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim,success:r.success}));
+   events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,...r,...effect,...(animationMetadata??{}),presentation:targetPresentation(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim,success:r.success}));
   }
  }else if(strategyIndex===51){
-  const primary=calculateProtectionSupport({target});if(!primary.applied)return noEffect(primary.reason);
+  const primary=protection({target});if(!primary.applied)return noEffect(primary.reason);
   const targets=areaTargets(target,true,true);present(targets);animateSupport(targets);
-  for(const victim of targets){const support=calculateProtectionSupport({target:victim,secondary:victim!==target});if(!support.applied)continue;const before=support.before;victim.status26=support.after;events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,success:true,field:'status26',before,after:victim.status26,randomDraws:[],...(animationMetadata??{}),presentation:presentationForTarget(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim}));}
+  for(const victim of targets){const support=protection({target:victim,secondary:victim!==target});if(!support.applied)continue;const before=support.before;victim.status26=support.after;events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,success:true,field:'status26',before,after:victim.status26,randomDraws:[],...(animationMetadata??{}),presentation:targetPresentation(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim}));}
  }else if(strategyIndex===53){
-  const change=applyFamily26RankPromotion({entity:target,itemInstances,warehouseCounts,rules:statsRules});if(!change.applied)return noEffect(change.reason);
+  const change=promote({entity:target,itemInstances,warehouseCounts,rules:statsRules});if(!change.applied)return noEffect(change.reason);
   animateSupport();const previousClassIndex=target.classIndex,beforeTroops=target.troops,beforeStrategyPoints=target.strategyPoints;Object.assign(target,change.entity);if(typeof refreshUnit!=='function')throw new TypeError('Rank strategy requires stats refresh');Object.assign(target,refreshUnit(structuredClone(target)));changedWarehouse=change.warehouseCounts;
   events.push({type:'classChanged',actorSlot,targetSlot,definitionIndex:target.definitionIndex,strategyIndex,nameJa:s.nameJa,previousClassIndex,classIndex:target.classIndex,equipmentChanges:change.equipmentChanges,beforeTroops,afterTroops:target.troops,beforeStrategyPoints,afterStrategyPoints:target.strategyPoints,source:'battle_strategy',...(animationMetadata??{}),presentation});reward(calculateSupportExperience({actor,target}));
  }else if([46,47,48,49].includes(strategyIndex)){
@@ -189,7 +210,7 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
   const targets=areaTargets(target,true,strategyIndex===47||strategyIndex===49);present(targets);animateSupport(targets);
   for(const victim of targets){if((victim[field]&0xbf)===0)continue;
    const before=victim[field];victim[field]=(((before&0xbf)-1)|64)&255;
-   events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,success:true,field,before,after:victim[field],randomDraws:[],...(animationMetadata??{}),presentation:presentationForTarget(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim}));
+   events.push({type:'strategyStatus',actorSlot,targetSlot:victim.slotIndex,strategyIndex,nameJa:s.nameJa,success:true,field,before,after:victim[field],randomDraws:[],...(animationMetadata??{}),presentation:targetPresentation(presentation,victim.slotIndex)});reward(calculateSupportExperience({actor,target:victim}));
   }
  }else if(strategyIndex===50){
   if(targetSlot===actorSlot)return noEffect('cannot_reactivate_self');
@@ -204,5 +225,5 @@ export function resolveStrategyAction({units,actorSlot,targetSlot,strategyIndex,
   if(typeof refreshUnit!=='function')throw new TypeError('Status cleanse requires validated stats refresh');Object.assign(target,refreshUnit(structuredClone(target)));
  }
  actor.strategyPoints-=s.spCost;actor.flags16|=128;finalizeNativeStrategyEvents(events);
- return {units:updated,rngState:seed,events,applied:true,...(changedWarehouse?{warehouseCounts:changedWarehouse}:{}),rngScope:animationMetadata?'original_algorithm_game_logic_with_native_strategy_animation_draws':'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
+ return {units:updated,rngState:seed,events,applied:true,...(changedWarehouse?{warehouseCounts:changedWarehouse}:{}),rngScope:!runtime&&animationMetadata?'original_algorithm_game_logic_with_native_strategy_animation_draws':'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
 }
