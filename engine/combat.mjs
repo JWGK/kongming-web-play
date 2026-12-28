@@ -1,3 +1,4 @@
+import {nativePhysicalProfile,physicalClassAllowed} from "./physical-profile.mjs?v=0.73.286";
 import {advanceOriginalLcg,advanceOffPhysicalHpDisplay} from "./original-rng.mjs";
 import {physicalAnimationPrelude,physicalAnimationPostlude,nativePhysicalAnimationActive} from "./physical-animation-mode.mjs?v=0.73.257-native-animation";
 /** One ROM-verified ordinary physical-hit calculation, NOT full battle orchestration.
@@ -6,6 +7,7 @@ import {physicalAnimationPrelude,physicalAnimationPostlude,nativePhysicalAnimati
  * are explicitly unsupported, never silently disabled.
  */
 import {UnsupportedRuleError} from './abilities.mjs';
+const rejectRule=rule=>{throw new UnsupportedRuleError(rule)};
 import {enumerateTargets,physicalRangeCode} from './targeting.mjs';
 
 function integer(value,min,max,label){
@@ -95,7 +97,7 @@ export function physicalMatchupCategory(classIndex){
   return [0,2,1,3,2,1,3,0,0,0,3,3,0,1,1,3][group];
 }
 
-function combatUnit(unit,label){
+export function combatUnit(unit,label){
   if(!unit?.stats)throw new TypeError(`${label} requires validated stats`);
   integer(unit.classIndex,0,42,`${label} class`);integer(unit.level,0,255,`${label} Lv`);
   integer(unit.status24,0,255,`${label} status24`);integer(unit.status25,0,255,`${label} status25`);
@@ -146,7 +148,7 @@ export function calculatePhysicalDamage({attacker,defender,terrainDefense,rngSta
 
 // Class15 additionally reviewed for the next battle; its on-hit path is inert
 // unless the weapon effect is15, which remains rejected below.
-const FIRST_BATTLE_CLASSES=Object.freeze([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,35,39]);
+
 
 /** Reviewed map18 physical status helper (3889C), not a learned strategy.
  * Current first-instance definition70; exact new-profile69 adds poison32.
@@ -154,7 +156,7 @@ const FIRST_BATTLE_CLASSES=Object.freeze([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
  * The caller invokes this after damage calculation and BEFORE committing HP.
  * Native division by zero returns0 here, unlike the learned-strategy API.
  */
-export function calculateMap18PhysicalStatusProc({attacker,defender,rngState,actionVariant=0,physicalProfile=null}={}){
+export function calculateMap18PhysicalStatusProc({attacker,defender,rngState,actionVariant=0,physicalProfile=null}={}, {reject=rejectRule}={}){
   integer(actionVariant,0,1,'action variant');let state=integer(rngState,0,0xffffffff,'RNG state');
   let status26=integer(defender?.status26,0,255,'target status26');const attempts=[];
   if(actionVariant===1)return Object.freeze({status26,rngState:state,attempts:Object.freeze(attempts)});
@@ -164,7 +166,7 @@ export function calculateMap18PhysicalStatusProc({attacker,defender,rngState,act
   const weapon=attacker.stats.firstWeapon;
   if(!weapon||!Number.isInteger(weapon.definitionId)||weapon.definitionId<0||weapon.definitionId>255||
     !([0,1,2,6,14].includes(weapon.primaryEffectType)||((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57))))
-    throw new UnsupportedRuleError('non_map18_on_hit_weapon');
+    reject('non_map18_on_hit_weapon');
   function attempt(source,bit){
     if(status26&bit){attempts.push(Object.freeze({source,bit,skipped:'already_present',randomDraws:Object.freeze([])}));return;}
     // The source quotient is unsigned, then clamped using signed comparisons.
@@ -190,10 +192,11 @@ export function calculateMap18PhysicalStatusProc({attacker,defender,rngState,act
  * Exotic non-roster class36/37/type15 weapon side-effects are not silently omitted.
  */
 export function calculateFirstBattleHit({attacker,defender,terrainDefense,rngState,
-  actionVariant=0,callerMode=0,configurationScale=1,physicalProfile=null}={}){
+  actionVariant=0,callerMode=0,configurationScale=1,physicalProfile=null}={}, {reject=rejectRule,runtime=false}={}){
+  const admittedProfile=nativePhysicalProfile(physicalProfile,runtime);
   for(const unit of [attacker,defender]){
     combatUnit(unit,'unit');integer(unit.slotIndex,0,44,'slotIndex');
-    if(!(unit.definitionIndex===0&&unit.classIndex===32)&&!FIRST_BATTLE_CLASSES.includes(unit.classIndex)&&!(physicalProfile==='second-chencang'&&unit.slotIndex>=15&&unit.definitionIndex===149&&unit.classIndex===32)&&!((['fengming','nanan-tianshui','jicheng','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[34,36,37,38].includes(unit.classIndex))||(['qishan','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)&&[33,38].includes(unit.classIndex))||(physicalProfile==='mandu'&&[36,37].includes(unit.classIndex))||(['taohuashui','panshegu'].includes(physicalProfile)&&[34,36,37].includes(unit.classIndex))))throw new UnsupportedRuleError('non_first_battle_physical_class');
+    if(!physicalClassAllowed(unit,physicalProfile,runtime))reject('non_first_battle_physical_class');
   }
   integer(actionVariant,0,1,'action variant');integer(callerMode,0,255,'caller mode');
   integer(configurationScale,0,2,'configuration scale');
@@ -201,13 +204,13 @@ export function calculateFirstBattleHit({attacker,defender,terrainDefense,rngSta
   // 3889C branches on special classes36/37 and effect type15, not item ID.
   // Passive stats already require the trusted current-definition catalog.
   if(!weapon||!Number.isInteger(weapon.definitionId)||weapon.definitionId<0||weapon.definitionId>255||!([0,1,2,6,14].includes(weapon.primaryEffectType)||((weapon.definitionId===70&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===31)||(weapon.definitionId===69&&weapon.primaryEffectType===15&&weapon.primaryMagnitude===57))))
-    throw new UnsupportedRuleError('non_first_battle_on_hit_weapon');
+    reject('non_first_battle_on_hit_weapon');
   const troops=integer(defender.troops,1,0x7fffffff,'current 兵数');
   const maximum=integer(defender.stats.最大兵数,1,0x7fffffff,'maximum 兵数');
   const core=calculatePhysicalDamage({attacker,defender,terrainDefense,rngState,mode:1});
   let damage=core.damage;
   if(callerMode===0&&actionVariant===1)damage=Math.floor(damage/2);
-  const statusProc=weapon.primaryEffectType===15||['mandu','taohuashui','panshegu','fengming','nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(physicalProfile)?calculateMap18PhysicalStatusProc({attacker,defender,rngState:core.rngStateAfterCalculation,actionVariant,physicalProfile}):null;
+  const statusProc=weapon.primaryEffectType===15||['mandu','taohuashui','panshegu','fengming','nanan-tianshui','jicheng','qishan','xiping','jieting','hanzhong-retreat','chencang','second-chencang'].includes(admittedProfile)?calculateMap18PhysicalStatusProc({attacker,defender,rngState:core.rngStateAfterCalculation,actionVariant,physicalProfile:admittedProfile},{reject}):null;
   if(defender.slotIndex<=14){
     if(configurationScale===0)damage=Math.floor(damage*8/10);
     else if(configurationScale===2)damage=Math.floor(damage*12/10);
@@ -258,7 +261,8 @@ export function checkExtraStrike({attackerSpeed,defenderSpeed,defenderTroops,rng
  * RNG comprises game-logic draws; original animation-only draws are not replayed.
  */
 export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rngState,
-  configurationScale=1,refreshUnit,physicalProfile=null,offHpDraws=false,physicalAnimation=nativePhysicalAnimationActive()}={}){
+  configurationScale=1,refreshUnit,physicalProfile=null,offHpDraws=false,physicalAnimation=nativePhysicalAnimationActive()}={}, {reject=rejectRule,runtime=false,targetEnumerator=enumerateTargets,rangeCodeFor=physicalRangeCode}={}){
+  const animationActive=()=>runtime?nativePhysicalAnimationActive():physicalAnimation;
   if(!Array.isArray(units)||!board||!Array.isArray(board.terrain)||!Array.isArray(board.terrainDefense))
     throw new TypeError('Explicit units and validated terrain/defense tables required');
   integer(board.width,1,255,'width');integer(board.height,1,255,'height');
@@ -269,8 +273,8 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
   if(bySlot.size!==updated.length)throw new TypeError('Duplicate battle slots');
   const actor=bySlot.get(attackerSlot),target=bySlot.get(defenderSlot);
   for(const u of [actor,target])if(!u||u.state15!==2||!u.position||u.troops<=0)throw new RangeError('Both attack units must be alive and on-grid');
-  const legal=(a,d)=>enumerateTargets({actor:a,units:updated.filter(u=>u.definitionIndex!==null),
-    rangeCode:physicalRangeCode(a.classIndex),sideMask:0,width:board.width,height:board.height}).includes(d.slotIndex);
+  const legal=(a,d)=>targetEnumerator({actor:a,units:updated.filter(u=>u.definitionIndex!==null),
+    rangeCode:rangeCodeFor(a.classIndex),sideMask:0,width:board.width,height:board.height}).includes(d.slotIndex);
   if(!legal(actor,target))throw new RangeError('Target outside original physical range or side');
   let state=integer(rngState,0,0xffffffff,'RNG state');const events=[];
   const terrainFor=u=>{
@@ -280,14 +284,14 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
   };
   function hit(a,d,variant,kind){
     const before=d.troops;
-    const animation=physicalAnimationPrelude(state,physicalAnimation);state=animation.seed;
+    const animation=physicalAnimationPrelude(state,animationActive());state=animation.seed;
     const result=calculateFirstBattleHit({attacker:a,defender:d,terrainDefense:terrainFor(d),
-      rngState:state,actionVariant:variant,callerMode:0,configurationScale,physicalProfile});
+      rngState:state,actionVariant:variant,callerMode:0,configurationScale,physicalProfile},{reject,runtime});
     state=result.rngStateAfterCalculation;
     if(result.statusProc)d.status26=result.statusProc.status26; // pre-HP native setter, including lethal/missed hits
     d.troops=result.remainingTroops;
-    state=physicalAnimationPostlude(state,before-d.troops,offHpDraws===true,physicalAnimation);
-    events.push({type:'physicalHit',kind,...animation.metadata,attackerSlot:a.slotIndex,defenderSlot:d.slotIndex,
+    state=physicalAnimationPostlude(state,before-d.troops,offHpDraws===true,animationActive());
+    events.push({type:'physicalHit',...(runtime?{...animation.metadata,kind}:{kind,...animation.metadata}),attackerSlot:a.slotIndex,defenderSlot:d.slotIndex,
       beforeTroops:before,afterTroops:d.troops,
       attackerPosition:{...a.position},defenderPosition:{...d.position},
       attackerBeforeTroops:a.troops,attackerMaximumTroops:a.stats.最大兵数,defenderMaximumTroops:d.stats.最大兵数,
@@ -329,7 +333,7 @@ export function resolvePhysicalAttack({units,attackerSlot,defenderSlot,board,rng
     hit(target,actor,1,'counter');extra(target,actor,counterSpeed,receiverSpeed,1,'counterExtra');
   }
   return {units:updated,rngState:state,events,counterEligible,applied:true,
-    rngScope:physicalAnimation?'original_algorithm_native_physical_animation_on':'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
+    rngScope:animationActive()?'original_algorithm_native_physical_animation_on':'original_algorithm_game_logic_draws_excluding_visual_animation_draws'};
 }
 
 /** 352D4: healing action EXP, including the original uint8 truncation. */
