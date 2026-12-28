@@ -1,7 +1,8 @@
 /** Source persistent entity writes and 49DD8 faction transfer, independent of ownership. */
 import {refreshUnit} from './battle-stats.mjs';
 const clone=structuredClone;
-export function synchronizeFieldEntityRegistry(registry,units){const out=clone(registry);for(const u of units)if(u.definitionIndex!==null&&u.state15!==0){const i=out.findIndex(e=>e.definitionIndex===u.definitionIndex);if(i<0)throw new TypeError('Unbound field entity');out[i]=clone(u);}return out;}
+import {synchronizeFieldEntityRegistry} from "./campaign-handoff.mjs?v=0.73.278";
+export {synchronizeFieldEntityRegistry};
 export function writeCampaignEntity({registry,units,definition,field,value,rules}){
  if(!['entityControlClass','classIndex','level'].includes(field))throw new TypeError('Unsupported persistent entity write');const entries=clone(registry),out=clone(units),e=entries.find(e=>e.definitionIndex===definition);if(!e)throw new TypeError('Unknown persistent entity history');const before=e[field];e[field]=value;if(field==='classIndex'||field==='level')Object.assign(e,refreshUnit(e,rules));for(const u of out)if(u.definitionIndex===definition){u[field]=value;if(field==='classIndex'||field==='level')Object.assign(u,refreshUnit(u,rules));}return {registry:entries,units:out,before,after:value};
 }

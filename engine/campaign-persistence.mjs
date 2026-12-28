@@ -38,9 +38,4 @@ export function applyPersistentParty(data,value){
 }
 /** Merge all present battle entities into the full party; never discard optional
  * members who were not deployed. Native context flags remain a separate ledger. */
-export function synchronizePersistentParty(previous,state){
- const out=clone(previous),units=new Map(state.units.filter(u=>u.definitionIndex!==null&&u.slotIndex<15).map(u=>[u.definitionIndex,u]));
- out.party=out.party.map(p=>{const u=units.get(p.definitionIndex);if(!u)return p;for(const row of u.statsSource.itemInstances){if(row.slotId===255)continue;const i=out.itemInstances[row.slotId];i.definitionId=row.definitionId;i.bytes[0]=row.definitionId;}
- return {...p,classIndex:u.classIndex,level:u.level,experience:u.experience,lastLearnedStrategyMarker:u.lastLearnedStrategyMarker??p.lastLearnedStrategyMarker,entityControlClass:u.entityControlClass,itemSlots:[...u.itemSlots],baseFields:{...u.statsSource.baseFields}};});
- out.currency=state.currency;out.warehouseCounts=[...state.warehouseCounts];out.discoveryBytes=[...state.discoveryBytes];return out;
-}
+export {synchronizePersistentParty} from "./campaign-handoff.mjs?v=0.73.278";

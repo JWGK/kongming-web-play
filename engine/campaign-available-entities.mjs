@@ -2,7 +2,7 @@
  * This is a partition of known entity history, not a historical recruitment flag.
  */
 import {persistentEntityFields} from './campaign-entities.mjs';
-import {partitionKnownCampaignEntities} from "./campaign-handoff.mjs?v=0.73.277";
+import {partitionKnownCampaignEntities} from "./campaign-handoff.mjs?v=0.73.278";
 export {partitionKnownCampaignEntities};
 const clone=structuredClone;
 /** Mechanical operation only, not source-event admission. Callers must prove the
