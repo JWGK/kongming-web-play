@@ -1,7 +1,8 @@
 /** Sparse persistent non-owned entities. Absence means unobserved, never zero. */
 import {normalizePersistentParty} from './campaign-persistence.mjs';
 const clone=structuredClone,stable=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(stable):Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])]))):x;
-export function persistentEntityFields(u){return{definitionIndex:u.definitionIndex,nameJa:u.nameJa,classIndex:u.classIndex,level:u.level,experience:u.experience,lastLearnedStrategyMarker:u.lastLearnedStrategyMarker,entityControlClass:u.entityControlClass,itemSlots:clone(u.itemSlots),baseFields:clone(u.statsSource?.baseFields??u.baseFields)};}
+import {persistentEntityFields} from "./campaign-handoff.mjs?v=0.73.277";
+export {persistentEntityFields};
 export function emptyEntityOverrides(){return{version:2,unobserved:'unknown',entries:[],origins:{}};}
 export function mergeObservedEntities(overrides,units,ownedDefinitions,origin,{onlyDefinitions=null}={}){const out=clone(overrides),entries=new Map(out.entries.map(e=>[e.definitionIndex,e]));for(const u of units){if(u.definitionIndex===null||ownedDefinitions.includes(u.definitionIndex)||(onlyDefinitions&&!onlyDefinitions.includes(u.definitionIndex)))continue;entries.set(u.definitionIndex,persistentEntityFields(u));out.origins[u.definitionIndex]=origin;}out.entries=[...entries.values()].sort((a,b)=>a.definitionIndex-b.definitionIndex);return out;}
 export function validateEntityOverrides(value,persistent,data){
