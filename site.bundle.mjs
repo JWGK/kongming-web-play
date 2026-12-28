@@ -75845,9 +75845,9 @@ async function freeYizhouInspectionContext(context) {
   }
   return freeYizhouInspectionResources;
 }
-export async function inspectFreeYizhouSlot(raw,slot) {
-  const typed=await inspectTypedFreeEarlySlot(raw,1,slot);
-  if(typed)return typed;
+// Read the common legacy story envelope without authenticating the route itself.
+// The individual stage owner still validates its graph, checkpoint and carry.
+async function readLegacyFreeStoryFrame(raw,chapterId,graphId){
   const status=code=>Object.freeze({status:code});
   if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
   let wire=raw;
@@ -75871,9 +75871,18 @@ export async function inspectFreeYizhouSlot(raw,slot) {
     if(Object.keys(value??{}).sort().join(",")!=="battleSettings,entry,kind,version"||value.version!==1||value.kind!=="entry")return status("unsupported");
     ln(value.battleSettings);
     candidate=value.entry;
-    if(candidate?.kind!=="campaign-story-graph"||candidate.chapterId!=="yizhou"||
-       candidate.graphId!=="root1-section2-yizhou-aftermath-v1")return status("unsupported");
+    if(candidate?.kind!=="campaign-story-graph"||candidate.chapterId!==chapterId||
+       candidate.graphId!==graphId)return status("unsupported");
   }catch{return status("invalid");}
+  return {wire,frame,candidate,value};
+}
+export async function inspectFreeYizhouSlot(raw,slot) {
+  const typed=await inspectTypedFreeEarlySlot(raw,1,slot);
+  if(typed)return typed;
+  const status=code=>Object.freeze({status:code});
+  const admitted=await readLegacyFreeStoryFrame(raw,"yizhou","root1-section2-yizhou-aftermath-v1");
+  if(admitted.status)return admitted;
+  const {wire,frame,candidate,value}=admitted;
   const context=await freeXinyeInspectionContext07340();
   const source=await freeYizhouInspectionContext(context);
   let carry;
@@ -75936,13 +75945,14 @@ function reframeFreeYizhou(header,value){
   const prefix=JSON.stringify({...shape,checksum:HVe(shape,inner)});
   return ac+prefix.length+"\n"+prefix+inner;
 }
-async function rewardFreeYizhou({wire,frame,source,slot,raw,receipt,selectedIds,storage}){
+// Keep the reward owner, native projection and victory bit scoped to its route.
+async function writeLegacyFreeStoryReward({wire,frame,source,slot,raw,storage,stageId,projectEntry}){
   const {createFreeRewardWriter}=await import("./free-mode/reward-write.mjs?v=0.73.171-max");
   const header=qr(wire);
-  const project=old=>reframeFreeYizhou(header,{...old,entry:applyYizhouReward(old.entry,receipt,selectedIds)});
+  const project=old=>reframeFreeYizhou(header,{...old,entry:projectEntry(old.entry)});
   const expected=project(frame);
   const writer=createFreeRewardWriter({storage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
-    finish:(old,next)=>markFreeStoryWin(old,next,1),
+    finish:(old,next)=>markFreeStoryWin(old,next,stageId),
     validateSuccessor(previous,next){
       if(previous!==wire||next!==expected)return false;
       const checked=qr(next);
@@ -75954,6 +75964,11 @@ async function rewardFreeYizhou({wire,frame,source,slot,raw,receipt,selectedIds,
     }
   });
   return writer.write(expected);
+}
+
+async function rewardFreeYizhou({wire,frame,source,slot,raw,receipt,selectedIds,storage}){
+  return writeLegacyFreeStoryReward({wire,frame,source,slot,raw,storage,stageId:1,
+    projectEntry:entry=>applyYizhouReward(entry,receipt,selectedIds)});
 }
 
 // Exact finished Yangping native story owner, detached from menus and storage.
@@ -76004,31 +76019,9 @@ export async function inspectFreeYangpingSlot(raw,slot) {
   const typed=await inspectTypedFreeEarlySlot(raw,2,slot);
   if(typed)return typed;
   const status=code=>Object.freeze({status:code});
-  if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
-  let wire=raw;
-  if(raw.startsWith("KONGMING-LOCAL-COMPACT/1\n")){
-    const [{createCampaignStorage},codec]=await Promise.all([
-      import("./campaign-storage.mjs"),import("./entry/local-record-codec.mjs"),
-    ]);
-    const detached=createCampaignStorage({getItem:()=>raw},{
-      expand:value=>codec.decompressRecordText(value).text,checksum:codec.recordTextChecksum,
-    });
-    wire=detached.getItem("kongming-first-battle.slot.v1.1");
-    if(wire===raw)return status("invalid");
-  }
-  if(!wire.startsWith("KONGMING-DISPLAY-STATS/1\n"))return status("unsupported");
-  YR();
-  let frame,candidate,value;
-  try{
-    frame=qr(wire);
-    if(!frame.wrapped||frame.channel!=="manual"||frame.outerText!==wire)return status("unsupported");
-    value=JSON.parse(frame.innerText);
-    if(Object.keys(value??{}).sort().join(",")!=="battleSettings,entry,kind,version"||value.version!==1||value.kind!=="entry")return status("unsupported");
-    ln(value.battleSettings);
-    candidate=value.entry;
-    if(candidate?.kind!=="campaign-story-graph"||candidate.chapterId!=="yangping"||
-       candidate.graphId!=="root2-section1-yangping-aftermath-v1")return status("unsupported");
-  }catch{return status("invalid");}
+  const admitted=await readLegacyFreeStoryFrame(raw,"yangping","root2-section1-yangping-aftermath-v1");
+  if(admitted.status)return admitted;
+  const {wire,frame,candidate,value}=admitted;
   const context=await freeXinyeInspectionContext07340();
   const source=await freeYangpingInspectionContext(context);
   let carry;
@@ -76078,23 +76071,8 @@ export async function inspectFreeYangpingSlot(raw,slot) {
   })});
 }
 async function rewardFreeYangping({wire,frame,source,slot,raw,receipt,selectedIds,storage}){
-  const {createFreeRewardWriter}=await import("./free-mode/reward-write.mjs?v=0.73.171-max");
-  const header=qr(wire);
-  const project=old=>reframeFreeYizhou(header,{...old,entry:applyYangpingReward(old.entry,receipt,selectedIds)});
-  const expected=project(frame);
-  const writer=createFreeRewardWriter({storage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
-    finish:(old,next)=>markFreeStoryWin(old,next,2),
-    validateSuccessor(previous,next){
-      if(previous!==wire||next!==expected)return false;
-      const checked=qr(next);
-      if(checked.turns!==header.turns||checked.runCycle!==header.runCycle||checked.totalTurns!==header.totalTurns)return false;
-      const exact=JSON.parse(checked.innerText);
-      const owner=source.createAftermath();
-      owner.restore(JSON.stringify(exact.entry));
-      return true;
-    }
-  });
-  return writer.write(expected);
+  return writeLegacyFreeStoryReward({wire,frame,source,slot,raw,storage,stageId:2,
+    projectEntry:entry=>applyYangpingReward(entry,receipt,selectedIds)});
 }
 
 
@@ -76151,31 +76129,9 @@ export async function inspectFreeSanjiangSlot(raw,slot) {
   const typed=await inspectTypedFreeEarlySlot(raw,3,slot);
   if(typed)return typed;
   const status=code=>Object.freeze({status:code});
-  if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
-  let wire=raw;
-  if(raw.startsWith("KONGMING-LOCAL-COMPACT/1\n")){
-    const [{createCampaignStorage},codec]=await Promise.all([
-      import("./campaign-storage.mjs"),import("./entry/local-record-codec.mjs"),
-    ]);
-    const detached=createCampaignStorage({getItem:()=>raw},{
-      expand:value=>codec.decompressRecordText(value).text,checksum:codec.recordTextChecksum,
-    });
-    wire=detached.getItem("kongming-first-battle.slot.v1.1");
-    if(wire===raw)return status("invalid");
-  }
-  if(!wire.startsWith("KONGMING-DISPLAY-STATS/1\n"))return status("unsupported");
-  YR();
-  let frame,candidate,value;
-  try{
-    frame=qr(wire);
-    if(!frame.wrapped||frame.channel!=="manual"||frame.outerText!==wire)return status("unsupported");
-    value=JSON.parse(frame.innerText);
-    if(Object.keys(value??{}).sort().join(",")!=="battleSettings,entry,kind,version"||value.version!==1||value.kind!=="entry")return status("unsupported");
-    ln(value.battleSettings);
-    candidate=value.entry;
-    if(candidate?.kind!=="campaign-story-graph"||candidate.chapterId!=="sanjiangcheng"||
-       candidate.graphId!=="root2-section3-sanjiangcheng-aftermath-v1")return status("unsupported");
-  }catch{return status("invalid");}
+  const admitted=await readLegacyFreeStoryFrame(raw,"sanjiangcheng","root2-section3-sanjiangcheng-aftermath-v1");
+  if(admitted.status)return admitted;
+  const {wire,frame,candidate,value}=admitted;
   const context=await freeXinyeInspectionContext07340();
   const source=await freeSanjiangInspectionContext(context);
   let carry;
@@ -76225,23 +76181,8 @@ export async function inspectFreeSanjiangSlot(raw,slot) {
   })});
 }
 async function rewardFreeSanjiang({wire,frame,source,slot,raw,receipt,selectedIds,storage}){
-  const {createFreeRewardWriter}=await import("./free-mode/reward-write.mjs?v=0.73.171-max");
-  const header=qr(wire);
-  const project=old=>reframeFreeYizhou(header,{...old,entry:applySanjiangReward(old.entry,receipt,selectedIds)});
-  const expected=project(frame);
-  const writer=createFreeRewardWriter({storage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
-    finish:(old,next)=>markFreeStoryWin(old,next,3),
-    validateSuccessor(previous,next){
-      if(previous!==wire||next!==expected)return false;
-      const checked=qr(next);
-      if(checked.turns!==header.turns||checked.runCycle!==header.runCycle||checked.totalTurns!==header.totalTurns)return false;
-      const exact=JSON.parse(checked.innerText);
-      const owner=source.createAftermath();
-      owner.restore(JSON.stringify(exact.entry));
-      return true;
-    }
-  });
-  return writer.write(expected);
+  return writeLegacyFreeStoryReward({wire,frame,source,slot,raw,storage,stageId:3,
+    projectEntry:entry=>applySanjiangReward(entry,receipt,selectedIds)});
 }
 
 
@@ -76309,31 +76250,9 @@ export async function inspectFreeNanmanTotalSlot(raw,slot) {
   const typed=await inspectTypedFreeEarlySlot(raw,4,slot);
   if(typed)return typed;
   const status=code=>Object.freeze({status:code});
-  if(typeof raw!=="string"||!raw.length||raw.length>2000550)return status("invalid");
-  let wire=raw;
-  if(raw.startsWith("KONGMING-LOCAL-COMPACT/1\n")){
-    const [{createCampaignStorage},codec]=await Promise.all([
-      import("./campaign-storage.mjs"),import("./entry/local-record-codec.mjs"),
-    ]);
-    const detached=createCampaignStorage({getItem:()=>raw},{
-      expand:value=>codec.decompressRecordText(value).text,checksum:codec.recordTextChecksum,
-    });
-    wire=detached.getItem("kongming-first-battle.slot.v1.1");
-    if(wire===raw)return status("invalid");
-  }
-  if(!wire.startsWith("KONGMING-DISPLAY-STATS/1\n"))return status("unsupported");
-  YR();
-  let frame,candidate,value;
-  try{
-    frame=qr(wire);
-    if(!frame.wrapped||frame.channel!=="manual"||frame.outerText!==wire)return status("unsupported");
-    value=JSON.parse(frame.innerText);
-    if(Object.keys(value??{}).sort().join(",")!=="battleSettings,entry,kind,version"||value.version!==1||value.kind!=="entry")return status("unsupported");
-    ln(value.battleSettings);
-    candidate=value.entry;
-    if(candidate?.kind!=="campaign-story-graph"||candidate.chapterId!=="nanman-resolution"||
-       candidate.graphId!==nanmanTotalGraph)return status("unsupported");
-  }catch{return status("invalid");}
+  const admitted=await readLegacyFreeStoryFrame(raw,"nanman-resolution",nanmanTotalGraph);
+  if(admitted.status)return admitted;
+  const {wire,frame,candidate,value}=admitted;
   const context=await freeXinyeInspectionContext07340();
   const source=await freeNanmanTotalInspectionContext();
   let carry,stockCarry;
@@ -76389,23 +76308,8 @@ export async function inspectFreeNanmanTotalSlot(raw,slot) {
   })});
 }
 async function rewardFreeNanmanTotal({wire,frame,source,slot,raw,receipt,selectedIds,stockCarry,storage}){
-  const {createFreeRewardWriter}=await import("./free-mode/reward-write.mjs?v=0.73.171-max");
-  const header=qr(wire);
-  const project=old=>reframeFreeYizhou(header,{...old,entry:applyNanmanTotalReward(old.entry,receipt,selectedIds,stockCarry)});
-  const expected=project(frame);
-  const writer=createFreeRewardWriter({storage,slot,expectedRaw:raw,codec:freeYizhouSaveCodec,
-    finish:(old,next)=>markFreeStoryWin(old,next,4),
-    validateSuccessor(previous,next){
-      if(previous!==wire||next!==expected)return false;
-      const checked=qr(next);
-      if(checked.turns!==header.turns||checked.runCycle!==header.runCycle||checked.totalTurns!==header.totalTurns)return false;
-      const exact=JSON.parse(checked.innerText);
-      const owner=source.createAftermath();
-      owner.restore(JSON.stringify(exact.entry));
-      return true;
-    }
-  });
-  return writer.write(expected);
+  return writeLegacyFreeStoryReward({wire,frame,source,slot,raw,storage,stageId:4,
+    projectEntry:entry=>applyNanmanTotalReward(entry,receipt,selectedIds,stockCarry)});
 }
 
 
