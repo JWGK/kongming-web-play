@@ -8,7 +8,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.297-batch-equipment', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.298-previous-record', import.meta.url);
 const loadRuntime = createRuntimeLoader(gameUrl);
 
 async function prepareTitle() {
@@ -22,7 +22,7 @@ async function prepareTitle() {
     const data = await response.json();
     // Boot does not inspect saves. The main menu can fetch the classifiers on demand.
     let recordsRequest;
-    const loadRecords = () => recordsRequest ??= import('./title-records.mjs?v=0.73.264-nanman-clear')
+    const loadRecords = () => recordsRequest ??= import('./title-records.mjs?v=0.73.298')
       .then(({createTitleRecords}) => createTitleRecords(window))
       .catch(error => { recordsRequest = undefined; throw error; });
     sound = createTitleAudio(document);
