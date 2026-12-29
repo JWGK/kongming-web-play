@@ -248,6 +248,30 @@ const base = process.env.KM_TEST_URL || 'http://127.0.0.1:18729/';
     await backup.getByRole('status').filter({hasText:'已複製至第 3 格'}).waitFor();
     assert.deepEqual(await page.evaluate(async()=>{const {a,b,key,archive,suspend}=window.__qaPrevious;return {main:localStorage.getItem(key(1))===b,occupied:localStorage.getItem(key(2))==='occupied',restored:localStorage.getItem(key(3))===a,archive:(await archive.read(1))?.text===a,suspend:localStorage.getItem(suspend)==='synthetic-suspend'}}),{main:true,occupied:true,restored:true,archive:true,suspend:true});
     console.log('PASS mobile IndexedDB previous-record backup: actual local persistence, verification, occupied-slot rejection, empty-slot restore');
+    // Actual 390x844 touch-DOM deployment cards; raw Japanese/gaiji inputs
+    // are synthetic, and the shared UI must retain a canonical name on tap.
+    const names=await page.evaluate(async()=>{
+      const {renderDeploymentCard,updateDeploymentCardButton}=await import('./story/deployment-picker.mjs?v=0.73.299-deployment-names');
+      const host=document.createElement('section');host.id='qa-deployment-names';document.body.append(host);
+      const cases=[[13,'\ue00c統','龐統'],[30,'李厳','李嚴'],[45,'趙広','趙廣'],[91,'張\ue003','張郃'],[131,'\ue00a艾','鄧艾']];
+      return cases.map(([definitionIndex,name,expected])=>{
+        const button=document.createElement('button');
+        button.dataset.definitionIndex=String(definitionIndex);
+        const identity={definitionIndex,name,level:49};
+        host.append(renderDeploymentCard(document,button,identity));
+        button.addEventListener('click',()=>updateDeploymentCardButton(button,{...identity,selected:true}));
+        return {definitionIndex,expected,actual:button.textContent};
+      });
+    });
+    for(const {definitionIndex,expected,actual} of names){
+      assert.equal(actual,expected+' Lv.49　未選擇');
+      const card=page.locator('#qa-deployment-names button[data-definition-index="'+definitionIndex+'"]');
+      await card.tap();
+      assert.equal(await card.textContent(),expected+' Lv.49　已選擇');
+      assert.equal(await card.getAttribute('aria-pressed'),'true');
+    }
+    await page.evaluate(()=>document.getElementById('qa-deployment-names').remove());
+    console.log('PASS actual shared deployment UI: difficult names, Free level, selection and touch');
     await context.close();
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

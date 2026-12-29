@@ -1097,7 +1097,7 @@ if(!u.picker&&j==="no"){let q=E(u,T.reduce(N,{type:"choose",arg:"no"}));return W
      for(const [id,button] of controls){
        const selected=state.selection.includes(id),atCapacity=!selected&&!state.selection.includes(null);
        button.disabled=atCapacity;
-       updateRosterCard(button,{name:roster.get(id).nameJa,selected,atCapacity});
+       updateRosterCard(button,{definitionIndex:id,name:roster.get(id).nameJa,selected,atCapacity});
      }
    }
    const tx=drawFrame({view:{...view,menuOptions},media,isCurrent,callbacks:{activate(key){
@@ -1135,14 +1135,14 @@ if(!u.picker&&j==="no"){let q=E(u,T.reduce(N,{type:"choose",arg:"no"}));return W
          require(character&&key==="member:"+id&&!controls.has(id),"Only unique source-allowed formation controls");
          const index=state.selection.indexOf(id),placeholder=document.createElement("span");
          button.replaceWith(placeholder);
-         placeholder.replaceWith(renderRosterCard(document,button,{name:character.nameJa,selected:index>=0,portraitUrl:character.portraitUrl}));
+         placeholder.replaceWith(renderRosterCard(document,button,{definitionIndex:id,name:character.nameJa,selected:index>=0,portraitUrl:character.portraitUrl}));
          controls.set(id,button);
        }
        const required=formation.requiredDefinitions.map(id=>{
          const unit=resolveCharacter(id),button=document.createElement("button");
          require(typeof unit?.nameJa==="string"&&unit.nameJa.length>0,"Exact fixed preparation identity "+id);
          button.dataset.imperialPost="required:"+id;
-         return renderRosterCard(document,button,{name:unit.nameJa,required:true,portraitUrl:unit.portraitUrl});
+         return renderRosterCard(document,button,{definitionIndex:id,name:unit.nameJa,required:true,portraitUrl:unit.portraitUrl});
        });
        options.prepend(...required);
        update();return true;

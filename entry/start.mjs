@@ -1,4 +1,4 @@
-import {mountTitle} from './title.mjs?v=0.73.274-shared-deployment';
+import {mountTitle} from './title.mjs?v=0.73.299-deployment-names';
 import {createTitleAudio} from './title-audio.mjs?v=0.73.252-shared-title';
 import {returnToMainMenu} from './title-navigation.mjs?v=0.73.252';
 import {createRuntimeLoader, watchBattleTitleOwnership, keepResumeMenuInView} from './title-handoff.mjs?v=1';
@@ -8,7 +8,7 @@ const heading = document.getElementById('title-handoff-heading');
 const progress = document.getElementById('title-handoff-status');
 const gate = document.getElementById('entry-begin');
 const gateStatus = document.getElementById('entry-loading-status');
-const gameUrl = new URL('../site.bundle.mjs?v=0.73.298-previous-record', import.meta.url);
+const gameUrl = new URL('../site.bundle.mjs?v=0.73.299-event-dialogue', import.meta.url);
 const loadRuntime = createRuntimeLoader(gameUrl);
 
 async function prepareTitle() {

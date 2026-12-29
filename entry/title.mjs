@@ -425,10 +425,9 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     if (!disposed) { refreshVisible(); back.focus({preventScroll:true}); }
   }
   async function showFreePreparation(preparation, current) {
-    const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait},{officerDisplayName}] = await Promise.all([
-      import("../story/deployment-picker.mjs?v=0.73.274-shared-deployment"),
-      import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster"),
-      import("../story/officer-display-name.mjs?v=0.73.183-officer-names")
+    const [{renderDeploymentCard,updateDeploymentCardButton},{campaignPreparationPortrait}] = await Promise.all([
+      import("../story/deployment-picker.mjs?v=0.73.299-deployment-names"),
+      import("../story/campaign-preparation-portraits.mjs?v=0.73.85-pursuit-roster")
     ]);
     if (!current()) return;
     const panel = byId('game-preparation').cloneNode(true);
@@ -445,21 +444,21 @@ export async function mountTitle({data, launch, loadRecords, sound, freeInspect 
     result.setAttribute('role','status');
     const selected = new Set(), optionalButtons = new Map();
     const pickedIds = () => preparation.optional.map(a => a.definitionIndex).filter(id => selected.has(id));
-    const displayName = actor => officerDisplayName(actor.name) + ' Lv.' + actor.level;
+    const displayIdentity = actor => ({definitionIndex:actor.definitionIndex,name:actor.name,level:actor.level});
     const update = () => {
       count.textContent = '出陣人數：' + (preparation.required.length + selected.size) +
         ' / ' + (preparation.required.length + preparation.capacity);
       for (const [actor, control] of optionalButtons) {
         const picked=selected.has(actor.definitionIndex);
         control.disabled = false;
-        updateDeploymentCardButton(control,{name:displayName(actor),selected:picked,atCapacity:!picked && selected.size>=preparation.capacity});
+        updateDeploymentCardButton(control,{...displayIdentity(actor),selected:picked,atCapacity:!picked && selected.size>=preparation.capacity});
       }
     };
     const appendActor = (actor,required) => {
       const control=document.createElement('button');
       const path=campaignPreparationPortrait(actor.definitionIndex);
       roster.append(renderDeploymentCard(document,control,{
-        name:displayName(actor),required,portraitUrl:path?new URL('../'+path,import.meta.url).href:null
+        ...displayIdentity(actor),required,portraitUrl:path?new URL('../'+path,import.meta.url).href:null
       }));
       if(required)return;
       optionalButtons.set(actor,control);
